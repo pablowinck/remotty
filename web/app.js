@@ -45,7 +45,7 @@ async function main() {
   document.getElementById('app').hidden = false;
   followVisualViewport();
   wireSidebar();
-  wireSidebarToggle({ onHide: () => terminal.focus() });
+  const sidebar = wireSidebarToggle({ onHide: () => terminal.focus() });
   const drawer = wireDrawer();
   // App shortcuts (rebindable in Settings, see shortcuts.js). The terminal is
   // told which keys are ours so it never sends them to the shell (see
@@ -64,6 +64,7 @@ async function main() {
     prev: () => sessions.step(-1),
     moveDown: () => sessions.shift(1),
     moveUp: () => sessions.shift(-1),
+    sidebar: () => sidebar.toggle(),
   };
   const isShortcut = (e) => Boolean(actionFor(e));
   const MOVES = ['next', 'prev', 'moveDown', 'moveUp']; // these may repeat while held

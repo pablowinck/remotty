@@ -67,16 +67,27 @@ export function wireSidebarToggle({ onHide }) {
     try { localStorage.setItem(HIDDEN_KEY, on ? '1' : ''); } catch {}
   };
   try { set(localStorage.getItem(HIDDEN_KEY) === '1'); } catch {}
-  document.getElementById('tabs-close').addEventListener('click', () => {
+  const hidden = () => document.body.classList.contains('sidebar-closed');
+  const hide = () => {
     set(true);
     onHide(); // the focus would stay in the list and float it right back
-  });
+  };
+  document.getElementById('tabs-close').addEventListener('click', hide);
+  const menu = document.getElementById('menu');
   // Registered before wireDrawer: wide, this button is no drawer toggle.
-  document.getElementById('menu').addEventListener('click', (e) => {
-    if (!matchMedia(WIDE).matches || !document.body.classList.contains('sidebar-closed')) return;
+  menu.addEventListener('click', (e) => {
+    if (!matchMedia(WIDE).matches || !hidden()) return;
     e.stopImmediatePropagation();
     set(false);
   });
+  // The shortcut: wide, hide or show the list; narrow, the top bar's button opens or closes the drawer.
+  return {
+    toggle() {
+      if (!matchMedia(WIDE).matches) menu.click();
+      else if (hidden()) set(false);
+      else hide();
+    },
+  };
 }
 
 // The width at which no name is cut: each row keeps its chips and padding, and

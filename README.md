@@ -93,7 +93,8 @@ remotty revoke ID   # unpair; its open terminals close within a second
   creates a new agent with the name you typed; `Enter` on an empty finder
   creates an unnamed one. `Esc` goes back to the terminal.
 - On a wide screen the icon next to "remotty" hides the list and the terminal
-  takes the whole width; the same icon, top left, brings it back. With the list
+  takes the whole width; the same icon, top left, brings it back, and so does
+  ⌘B (`Alt+Shift+B` off Apple; on a phone it opens the drawer). With the list
   hidden, `Ctrl+Shift+K` (or New agent) floats the finder in the middle of the screen,
   like Spotlight: the same search, create, folders and `Alt+N` chips, gone again
   once you open an agent or press `Esc`.

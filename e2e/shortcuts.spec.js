@@ -205,6 +205,34 @@ test('an Option letter that types a dead key is recorded as its letter', async (
   await expect(keysOf(page, 'Duplicate the open agent')).toHaveText('Alt⇧U');
 });
 
+test('a shortcut hides and shows the agent list, sends nothing to the shell, and can be rebound', async ({ page, host }) => {
+  const sent = [];
+  page.on('websocket', (ws) => ws.on('framesent', (f) => { if (typeof f.payload !== 'string') sent.push(Buffer.from(f.payload).toString()); }));
+  await pair(page, host);
+  await typeInTerminal(page, 'x');
+  await expect.poll(() => sent.includes('x')).toBe(true); // anchor: keys reach the socket
+  const hidden = () => page.evaluate(() => document.body.classList.contains('sidebar-closed'));
+  const stage = async () => (await page.locator('#stage').boundingBox()).width;
+  sent.length = 0;
+  await page.keyboard.press('Alt+Shift+B');
+  await expect.poll(hidden).toBe(true);
+  await expect.poll(stage).toBeGreaterThan(1400);
+  await page.keyboard.press('Alt+Shift+B');
+  await expect.poll(hidden).toBe(false);
+  await expect.poll(stage).toBeLessThan(1300);
+  expect(sent).toEqual([]); // xterm would send ESC B
+
+  await openShortcuts(page);
+  await expect(keysOf(page, 'Show or hide the agent list')).toHaveText('Alt⇧B');
+  await keysOf(page, 'Show or hide the agent list').click();
+  await page.keyboard.press('Alt+Shift+L');
+  await done(page);
+  await page.locator('#terminal .xterm-helper-textarea').focus();
+  await page.keyboard.press('Alt+Shift+B');
+  await page.keyboard.press('Alt+Shift+L');
+  await expect.poll(hidden).toBe(true); // only the new keys toggled it: the old ones did nothing
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 

@@ -21,6 +21,8 @@ export const ACTIONS = [
   { id: 'prev', group: 'Moving around', label: 'Previous agent', combo: 'Alt+ArrowUp' },
   { id: 'moveDown', group: 'Moving around', label: 'Move the open agent down', combo: 'Alt+Shift+ArrowDown' },
   { id: 'moveUp', group: 'Moving around', label: 'Move the open agent up', combo: 'Alt+Shift+ArrowUp' },
+  // ⌘B as in VS Code; not Ctrl+B, the terminal's control key (and tmux's prefix).
+  { id: 'sidebar', group: 'View', label: 'Show or hide the agent list', combo: `${AGENT_MOD}+B` },
 ];
 const byId = new Map(ACTIONS.map((a) => [a.id, a]));
 // Keys a browser tab keeps for itself, whatever the page asks; an installed app gets them.

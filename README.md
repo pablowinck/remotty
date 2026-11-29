@@ -90,13 +90,14 @@ remotty revoke ID   # unpair; its open terminals close within a second
   ⌘W closes the open agent, ⌘E duplicates it, and ⌘Z reopens the last one
   closed, still running, for 5 minutes. Off Apple ⌘ is the Win or Super key,
   which the system keeps, so there they are `Alt+Shift+N`, `W`, `D` and `Z`. If nothing is named exactly that, the last row
-  creates a new agent with the name you typed; `Enter` on an empty finder
-  creates an unnamed one. `Esc` goes back to the terminal.
+  creates a new agent with the name you typed. The top row starts marked, so
+  `Enter` on an empty finder opens it. `Esc` goes back to the terminal.
 - On a wide screen the icon next to "remotty" hides the list and the terminal
   takes the whole width; the same icon, top left, brings it back, and so does
   ⌘B (`Alt+Shift+B` off Apple; on a phone it opens the drawer). With the list
   hidden, `Ctrl+Shift+K` (or New agent) floats the finder in the middle of the screen,
-  like Spotlight: the same search, create, folders and `Alt+N` chips, gone again
+  like Spotlight: the same search, create, folders and `Alt+N` chips, `↑`/`↓` to
+  move between the agents shown (folder headers are skipped) and `Enter` to open, gone again
   once you open an agent or press `Esc`.
 - These are the defaults. **Settings → Shortcuts** rebinds any of them, per
   device: click a row and press the new keys (`Esc` cancels, `Backspace` leaves

@@ -229,6 +229,37 @@ test('Alt+1..9 follow the filtered list while the finder has text', async ({ pag
 // shortcut floats it in the middle of the screen, like Spotlight.
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+  // Arrows walk the rows as shown, skipping folder headers and the agents a
+  // collapsed folder hides; Enter opens the one marked.
+  test('in the Spotlight finder the arrows walk the rows shown and Enter opens one', async ({ page, host }) => {
+    for (const n of ['a-um', 'b-dois', 'c-tres']) host.tmux('new-window', '-d', '-t', '=main:', '-n', n);
+    const id = (name) => host.windows().find((w) => w.name === name).id;
+    host.tmux('set-option', '-t', '=main:', '@remotty-folders', 'topo');
+    host.tmux('set-option', '-w', '-t', id('c-tres'), '@remotty-folder', 'topo');
+    await pair(page, host);
+    await page.locator('#tab-list li.folder').click(); // collapse "topo": c-tres is hidden
+    await page.getByRole('button', { name: 'Hide the agent list' }).click();
+    await page.keyboard.press('Control+Shift+K');
+    await expect.poll(() => page.locator('#tabs').evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1); // anchor: the finder is up
+    const marked = page.locator('#tab-list li.highlighted .name');
+    await expect(marked).toHaveText('bash'); // like Spotlight, the top row is marked: Enter opens it
+    for (const [key, name] of [['ArrowDown', 'a-um'], ['ArrowDown', 'b-dois'], ['ArrowDown', 'bash'], ['ArrowUp', 'b-dois']]) {
+      await page.keyboard.press(key);
+      await expect(marked, `${key} -> ${name}`).toHaveText(name);
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tab-list li[aria-current="true"] .name')).toHaveText('b-dois');
+    await page.keyboard.type('echo em-b-$((4*4))\n');
+    await expect.poll(() => host.capture(id('b-dois'))).toContain('em-b-16');
+
+    await page.keyboard.press('Control+Shift+K');
+    await page.keyboard.press('ArrowDown');
+    await expect(marked).toHaveText('a-um');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+Shift+K');
+    await expect(marked).toHaveText('bash'); // each opening starts at the top again
+  });
+
   test('a hidden sidebar comes back as a Spotlight-like finder, and stays hidden after a reload', async ({ page, host }) => {
     await pair(page, host);
     const tabs = page.locator('#tabs');

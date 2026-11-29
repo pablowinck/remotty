@@ -152,13 +152,17 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   // typing in the finder renumbers the agents, and the ones hidden get no key.
   const hotkeyOrder = () => shownRows().filter((row) => row.id).slice(0, 9);
 
+  // What the arrows walk and Enter opens: the rows on screen, less the headers.
+  const pickable = () => shownRows().filter((row) => row.header === undefined && !row.pinnedHeader);
+
   function render() {
     const all = shownRows();
-    highlighted = Math.min(highlighted, Math.max(all.length - 1, 0));
-    const searching = document.activeElement === find && (query() !== '' || naming);
-    list.replaceChildren(...all.map((row, i) => {
+    const picks = pickable();
+    highlighted = Math.min(highlighted, Math.max(picks.length - 1, 0));
+    const marked = document.activeElement === find && picks[highlighted];
+    list.replaceChildren(...all.map((row) => {
       const li = rowElement(row);
-      li.classList.toggle('highlighted', searching && i === highlighted);
+      li.classList.toggle('highlighted', row === marked);
       return li;
     }));
     list.querySelector('.highlighted')?.scrollIntoView({ block: 'nearest' });
@@ -644,7 +648,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   }
 
   function onFindKey(e) {
-    const all = rows();
+    const all = pickable();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const step = e.key === 'ArrowDown' ? 1 : -1;
@@ -757,6 +761,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
       open(order[(at + delta + order.length) % order.length].id);
     },
     focusFind() {
+      highlighted = 0; // each opening starts at the top, as Spotlight does
       find.focus();
       find.select();
       render();

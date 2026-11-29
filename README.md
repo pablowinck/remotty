@@ -99,6 +99,11 @@ remotty revoke ID   # unpair; its open terminals close within a second
   like Spotlight: the same search, create, folders and `Alt+N` chips, `↑`/`↓` to
   move between the agents shown (folder headers are skipped) and `Enter` to open, gone again
   once you open an agent or press `Esc`.
+- **On a tablet the screen stays on** while remotty is open, as for a video
+  (a desktop keeps its own sleep). Installed from Edge or Chrome on Android it
+  opens full screen, without the status and navigation bars; an app installed
+  before this needs reinstalling to pick it up. In a browser tab, **Settings →
+  Appearance → Full screen** does the same until the app goes to the background.
 - These are the defaults. **Settings → Shortcuts** rebinds any of them, per
   device: click a row and press the new keys (`Esc` cancels, `Backspace` leaves
   it without one). Keys another action had move over, with an Undo. Keys the

@@ -3,7 +3,7 @@
   "short_name": "remotty",
   "start_url": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay"],
+  "display_override": ["window-controls-overlay", "fullscreen"],
   "background_color": "#181818",
   "theme_color": "#181818",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]

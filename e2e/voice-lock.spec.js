@@ -27,16 +27,17 @@ const lock = (page) => page.evaluate(() => window.__lock);
 
 test('recording keeps the screen awake until the note is sent', async ({ page, host }) => {
   await pair(page, host);
+  await expect.poll(() => lock(page)).toEqual({ requested: 1, released: 0 }); // the tablet's own, while the app is open (screen.js)
   const mic = page.getByRole('button', { name: 'Record a voice note' });
   await mic.click();
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => lock(page)).toEqual({ requested: 1, released: 0 });
+  await expect.poll(() => lock(page)).toEqual({ requested: 2, released: 0 });
   await page.waitForTimeout(800);
   await mic.click();
 
   const window = host.windows()[0].id;
   await expect.poll(() => host.capture(window)).toMatch(NOTE);
-  await expect.poll(() => lock(page)).toEqual({ requested: 1, released: 1 });
+  await expect.poll(() => lock(page)).toEqual({ requested: 2, released: 1 }); // the note's, not the app's
 });
 
 test('the phone locking mid-note sends what was recorded', async ({ page, host }) => {

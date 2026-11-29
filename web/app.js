@@ -2,6 +2,7 @@
 import { api, Unauthorized } from './features/api.js';
 import { showPairing } from './features/access.js';
 import { createSessions } from './features/sessions.js';
+import { keepScreenAwake, wireFullscreen } from './features/screen.js';
 import { wireDrawer, wireSidebar, wireSidebarToggle } from './features/sidebar.js';
 import { savedTheme, wireSettings } from './features/settings.js';
 import { actionFor, comboLabel, comboOf } from './features/shortcuts.js';
@@ -44,6 +45,8 @@ async function main() {
   }
   document.getElementById('app').hidden = false;
   followVisualViewport();
+  keepScreenAwake();
+  wireFullscreen();
   wireSidebar();
   const sidebar = wireSidebarToggle({ onHide: () => terminal.focus() });
   const drawer = wireDrawer();

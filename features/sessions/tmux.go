@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -192,11 +193,14 @@ func (t Tmux) Move(id, target string, after bool) error {
 	return err
 }
 
-// hasWindow reports whether window id exists. display-message exits 0 with
-// empty output for a missing target, so it compares the id, not the exit status.
+// hasWindow reports whether window id is in this session. Existing anywhere on
+// the server is not enough: a window closed undoably waits in the hidden
+// session, and attaching to it left the tab on the session's active window, so
+// its keystrokes reached another agent; a drop next to it moved the dragged
+// window into hiding with no timer to ever end it.
 func (t Tmux) hasWindow(id string) bool {
-	out, _ := t.run("display-message", "-p", "-t", id, "#{window_id}")
-	return strings.TrimSpace(out) == id
+	out, _ := t.run("list-windows", "-t", "="+t.Session, "-F", "#{window_id}")
+	return slices.Contains(strings.Fields(out), id)
 }
 
 // Close kills a window and whatever runs in it.

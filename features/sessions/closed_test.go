@@ -100,6 +100,29 @@ func TestGraceEndsTheWindowUnlessReopened(t *testing.T) {
 	}
 }
 
+// A closed window still exists, in the hidden session, but it is no longer one
+// of ours: a tab reconnecting to it, or a drop beside it, must be refused.
+func TestAClosedWindowIsNoLongerAddressable(t *testing.T) {
+	tm := newTestTmux(t)
+	id, _ := tm.Create("fechada")
+	other, _ := tm.Create("outra")
+	if _, err := tm.AttachCommand(id); err != nil {
+		t.Fatalf("anchor: attaching before the close failed: %v", err)
+	}
+	if err := tm.CloseUndoable(id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tm.AttachCommand(id); err != ErrNoWindow {
+		t.Errorf("AttachCommand(closed) = %v, want ErrNoWindow", err)
+	}
+	if err := tm.Move(other, id, false); err != ErrNoWindow {
+		t.Errorf("Move next to a closed window = %v, want ErrNoWindow", err)
+	}
+	if !hasWindow(t, tm, other) {
+		t.Error("the dragged window left the session")
+	}
+}
+
 func TestCloseUndoableRejectsBadAndMissingIDs(t *testing.T) {
 	tm := newTestTmux(t)
 	if err := tm.CloseUndoable("@1;x"); err != ErrBadWindowID {

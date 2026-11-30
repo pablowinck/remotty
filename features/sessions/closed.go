@@ -28,7 +28,7 @@ func (t Tmux) CloseUndoable(id string) error {
 	if !windowIDPattern.MatchString(id) {
 		return ErrBadWindowID
 	}
-	if out, _ := t.run("display-message", "-p", "-t", id, "#{window_id}"); strings.TrimSpace(out) != id {
+	if !t.hasWindow(id) {
 		return ErrNoWindow
 	}
 	hidden := t.closedSession()

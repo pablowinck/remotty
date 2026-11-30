@@ -66,6 +66,39 @@ covers restarts and dropped connections; `e2e/fixtures.js` holds the helpers
   Ctrl+X is the letter's code minus 64, arrows are `\x1b[A`..`\x1b[D`.
 - **No new dependency** for what a few lines of stdlib do.
 
+## Versions and releases
+
+remotty follows [Semantic Versioning 2.0.0](https://semver.org). Its public API
+is what a user or a script relies on across an upgrade: the CLI (subcommands,
+flags, `pair --json`, the `remotty version` line), the `remotty mcp` tools with
+their arguments and results, a paired device staying paired (cookie names,
+the pairing link), and what an upgrade must read back (`~/.local/state/remotty`,
+the `@remotty-*` tmux options). The `/api/*` routes and `web/` are not: they
+ship inside the same binary.
+
+- **MAJOR**: an upgrade breaks it. 98e0001 renamed the localhost cookie, which
+  would have unpaired every desktop browser; b130216 kept the old name accepted,
+  so it shipped as a fix. Mark a breaking commit `feat(x)!:`.
+- **MINOR**: something new, old use unchanged: 3405df9 added `pin_agent` and an
+  optional `pinned` to `create_agent`.
+- **PATCH**: a fix, same API: 669fbbc stopped a long file name panicking the upload.
+
+`go install ...@latest` takes the highest tag, not `main`, so a fix reaches
+users only once tagged. Tag the commit you pushed, after `./scripts/check.sh`
+was green on it; the bump follows the commits since the last tag:
+
+```sh
+git log --oneline $(git describe --tags --abbrev=0)..origin/main
+git tag -a v1.2.0 -m "v1.2.0" <sha> && git push origin v1.2.0
+```
+
+Never move or delete a pushed tag: the Go module proxy keeps the first one
+forever; ship the next PATCH instead. A v2 needs the module path to end in `/v2`,
+or `go install ...@v2.0.0` refuses it. The version comes from Go's build info,
+nothing to bump by hand: `remotty version` prints the tag, a pseudo-version
+(`v1.2.1-0.<date>-<commit>`) for commits past it, and `+dirty` for uncommitted
+changes.
+
 ## Every test must be seen failing
 
 A test counts only after you have watched it fail: break the code it covers,

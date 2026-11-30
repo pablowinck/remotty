@@ -24,6 +24,11 @@ tailscale serve --bg 7681   # HTTPS on your tailnet, private to your devices
 remotty serve
 ```
 
+`@latest` is the latest release; `remotty version` says which one you have.
+Use `@main` for the newest commit, or `@v1.0.0` for a given release. Releases
+follow [Semantic Versioning](https://semver.org): only a new major version can
+break your flags, MCP tools or pairings.
+
 `remotty serve` finds this machine's tailnet name by itself and prints the URL to
 open. On a Mac, the Tailscale app's own CLI is found too, even when `tailscale`
 is not on your PATH. To keep it running across reboots and crashes, install it

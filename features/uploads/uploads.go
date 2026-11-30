@@ -73,6 +73,9 @@ func fileName(original string, now time.Time) string {
 	base = strings.Trim(unsafeChars.ReplaceAllString(base, "_"), "._")
 	if len(base) > 60 {
 		ext := filepath.Ext(base)
+		if len(ext) > 16 { // "Mr. Smith's notes..." has no extension, only a dot: slicing by it panicked
+			ext = ""
+		}
 		base = base[:60-len(ext)] + ext
 	}
 	if base == "" {

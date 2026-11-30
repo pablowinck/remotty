@@ -65,6 +65,11 @@ func TestFileNameIsBounded(t *testing.T) {
 	if len(name) > 90 || !strings.HasSuffix(name, ".jpeg") {
 		t.Fatalf("fileName = %q (%d chars)", name, len(name))
 	}
+	// A dot early in a long name is not an extension: it must not decide the cut.
+	name = fileName("Mr. Smith's notes about the meeting with the architecture team on monday", time.Now())
+	if len(name) > 90 || !strings.Contains(name, "Mr._Smith") {
+		t.Fatalf("fileName = %q (%d chars)", name, len(name))
+	}
 }
 
 func upload(h http.Handler, name string, body []byte) *httptest.ResponseRecorder {

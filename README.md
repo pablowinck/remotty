@@ -214,8 +214,9 @@ the page shows what it does within a couple of seconds. Pass the same
 
 - `list_agents`: every window (id like `@3`, name, folder, idle or ringing) and
   every folder; the agent's own window is marked `self`.
-- `create_agent` (name, optional folder, dir and command, e.g. `claude`),
-  `rename_agent`, `close_agent`, `duplicate_agent`, `move_agent`.
+- `create_agent` (name, optional folder, dir, command, e.g. `claude`, and
+  `pinned`), `rename_agent`, `close_agent`, `duplicate_agent`, `move_agent`,
+  `pin_agent` (`pinned:false` unpins).
 - `create_folder` (optionally inside a parent), `rename_folder`, `delete_folder`,
   `nest_folder`. A nested folder is written `jobs/seo`.
 - `send_text`: types a prompt into a window as a paste, then Enter.

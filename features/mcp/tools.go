@@ -27,6 +27,7 @@ type args struct {
 	Command    string   `json:"command"`
 	Text       string   `json:"text"`
 	Enter      *bool    `json:"enter"`
+	Pinned     *bool    `json:"pinned"`
 	Keys       []string `json:"keys"`
 	Scrollback int      `json:"scrollback"`
 	Until      string   `json:"until"`
@@ -62,7 +63,8 @@ var tools = []tool{
 		InputSchema: schema(nil, map[string]any{}), run: listAgents},
 	{Name: "create_agent", Description: "Open a new window, optionally in a folder and directory, optionally typing a command into it (e.g. \"claude\"). Returns its id.",
 		InputSchema: schema([]string{"name"}, map[string]any{"name": nameProp, "folder": folderProp,
-			"dir": map[string]any{"type": "string", "description": "starting directory"}, "command": map[string]any{"type": "string", "description": "typed and run in the new shell"}}),
+			"dir": map[string]any{"type": "string", "description": "starting directory"}, "command": map[string]any{"type": "string", "description": "typed and run in the new shell"},
+			"pinned": map[string]any{"type": "boolean", "default": false, "description": "pin it above every folder"}}),
 		run: createAgent},
 	{Name: "rename_agent", Description: "Rename a window.", InputSchema: schema([]string{"id", "name"}, map[string]any{"id": idProp, "name": nameProp}),
 		run: func(b Toolbox, a args) (any, error) { return ok(b.Tmux.Rename(a.ID, a.Name)) }},
@@ -73,6 +75,9 @@ var tools = []tool{
 		run:         func(b Toolbox, a args) (any, error) { return idResult(b.Tmux.Duplicate(a.ID)) }},
 	{Name: "move_agent", Description: "Put a window in a folder; \"\" takes it out of any.", InputSchema: schema([]string{"id", "folder"}, map[string]any{"id": idProp, "folder": folderProp}),
 		run: func(b Toolbox, a args) (any, error) { return ok(b.Tmux.SetFolder(a.ID, toPath(a.Folder))) }},
+	{Name: "pin_agent", Description: "Pin a window above every folder (pinned:false unpins); its folder stays.",
+		InputSchema: schema([]string{"id"}, map[string]any{"id": idProp, "pinned": map[string]any{"type": "boolean", "default": true}}),
+		run:         func(b Toolbox, a args) (any, error) { return ok(b.Tmux.SetPinned(a.ID, a.Pinned == nil || *a.Pinned)) }},
 	{Name: "create_folder", Description: "Create a folder, inside parent when given.", InputSchema: schema([]string{"name"}, map[string]any{"name": nameProp, "parent": folderProp}),
 		run: createFolder},
 	{Name: "rename_folder", Description: "Rename a folder; what is inside goes along.", InputSchema: schema([]string{"folder", "name"}, map[string]any{"folder": folderProp, "name": nameProp}),
@@ -208,6 +213,11 @@ func createAgent(b Toolbox, a args) (any, error) {
 	}
 	if a.Folder != "" {
 		if err := b.Tmux.SetFolder(id, toPath(a.Folder)); err != nil {
+			return idResult(id, err)
+		}
+	}
+	if a.Pinned != nil && *a.Pinned {
+		if err := b.Tmux.SetPinned(id, true); err != nil {
 			return idResult(id, err)
 		}
 	}

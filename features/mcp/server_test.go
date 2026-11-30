@@ -105,7 +105,7 @@ func TestHandshakeAndToolsList(t *testing.T) {
 			t.Errorf("%s: inputSchema type is %s", tl.Name, tl.InputSchema["type"])
 		}
 	}
-	for _, want := range []string{"list_agents", "create_agent", "send_text", "send_keys", "read_screen", "create_folder", "move_agent"} {
+	for _, want := range []string{"list_agents", "create_agent", "send_text", "send_keys", "read_screen", "create_folder", "move_agent", "pin_agent"} {
 		if !names[want] {
 			t.Errorf("tools/list misses %s", want)
 		}
@@ -216,6 +216,40 @@ func TestCreateInMissingFolderLeavesNothing(t *testing.T) {
 	if strings.Contains(list, `"name":"x"`) {
 		t.Errorf("orphan window x left behind: %s", list)
 	}
+}
+
+// An orchestrator pins the chat it creates, and pin_agent unpins and pins
+// again; each step is read back from list_agents.
+func TestCreatePinnedThenPinAgent(t *testing.T) {
+	b := newToolbox(t)
+	got := session(t, b, call(1, "create_agent", `{"name":"fixo","pinned":true}`), call(2, "create_agent", `{"name":"solto"}`))
+	var fixo, solto struct{ ID string }
+	json.Unmarshal([]byte(text(t, got[0])), &fixo)
+	json.Unmarshal([]byte(text(t, got[1])), &solto)
+	pinned := func(want string) {
+		t.Helper()
+		var list struct {
+			Agents []struct {
+				Name   string
+				Pinned bool
+			}
+		}
+		json.Unmarshal([]byte(text(t, session(t, b, call(1, "list_agents", `{}`))[0])), &list)
+		var got []string
+		for _, a := range list.Agents {
+			if a.Pinned {
+				got = append(got, a.Name)
+			}
+		}
+		if len(list.Agents) != 3 || strings.Join(got, ",") != want {
+			t.Fatalf("pinned = %v of %+v, want %s", got, list.Agents, want)
+		}
+	}
+	pinned("fixo")
+	if r := session(t, b, call(1, "pin_agent", `{"id":"`+fixo.ID+`","pinned":false}`), call(2, "pin_agent", `{"id":"`+solto.ID+`"}`)); r[0].Result.IsError || r[1].Result.IsError {
+		t.Fatalf("pin_agent failed: %+v", r)
+	}
+	pinned("solto")
 }
 
 func TestListMarksTheCallersOwnWindow(t *testing.T) {

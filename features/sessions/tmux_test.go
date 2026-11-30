@@ -63,6 +63,31 @@ func TestCreateRenameClose(t *testing.T) {
 	}
 }
 
+// tmux expands formats in a window's name and starting directory: "#h" is the
+// host name, "#{...}" vanishes. A name or path with a "#" must stay as typed.
+func TestNamesAndDirsWithAHashStayAsTyped(t *testing.T) {
+	tm := newTestTmux(t)
+	dir, _ := filepath.EvalSymlinks(t.TempDir()) // macOS: /var is a link to /private/var
+	dir = filepath.Join(dir, "C#hdir")
+	os.Mkdir(dir, 0o700)
+	id, err := tm.CreateAt("#hotfix", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name := nameOf(t, tm, id); name != "#hotfix" {
+		t.Errorf("created as %q, want #hotfix", name)
+	}
+	if got, _ := tm.run("display-message", "-p", "-t", id, "#{pane_start_path}"); strings.TrimSpace(got) != dir {
+		t.Errorf("started in %q, want %q", strings.TrimSpace(got), dir)
+	}
+	if err := tm.Rename(id, "ticket #{42} #S"); err != nil {
+		t.Fatal(err)
+	}
+	if name := nameOf(t, tm, id); name != "ticket #{42} #S" {
+		t.Errorf("renamed to %q, want it as typed", name)
+	}
+}
+
 func nameOf(t *testing.T, tm Tmux, id string) string {
 	t.Helper()
 	windows, err := tm.List()

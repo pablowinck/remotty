@@ -28,9 +28,9 @@ func (t Tmux) Duplicate(id string) (string, error) {
 		return "", ErrNoWindow
 	}
 	pid, _ := strconv.Atoi(f[0])
-	args := []string{"new-window", "-d", "-a", "-P", "-F", "#{window_id}", "-t", id, "-c", f[1]}
+	args := []string{"new-window", "-d", "-a", "-P", "-F", "#{window_id}", "-t", id, "-c", literal(f[1])}
 	if f[2] != "" && validName(f[2]) == nil { // programs inside set the name
-		args = append(args, "-n", f[2])
+		args = append(args, "-n", literal(f[2]))
 	}
 	if line := foreground(pid); line != "" {
 		shell := userShell()

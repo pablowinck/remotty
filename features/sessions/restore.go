@@ -288,7 +288,7 @@ func (r *Restorer) open(c Conversation) error {
 	shell := userShell()
 	line := r.Claude.Command + " " + c.ID + "; exec " + strconv.Quote(shell)
 	out, err := r.Tmux.inSession("new-window", "-d", "-P", "-F", "#{window_id}", "-t", "="+r.Tmux.Session+":",
-		"-n", windowName(c), "-c", c.Dir, shell, "-ic", line)
+		"-n", literal(windowName(c)), "-c", literal(c.Dir), shell, "-ic", line)
 	if err != nil || c.Folder == "" {
 		return err
 	}

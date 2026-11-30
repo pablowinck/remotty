@@ -75,10 +75,14 @@ func (t Tmux) Ensure() error {
 // inHome starts new windows in ~: under launchd the server's own directory is /.
 func inHome() []string {
 	if home, err := os.UserHomeDir(); err == nil {
-		return []string{"-c", home}
+		return []string{"-c", literal(home)}
 	}
 	return nil
 }
+
+// literal keeps a name or directory as given: tmux expands formats in -n, -c
+// and rename-window, so a tab named "#hotfix" became the host name plus "otfix".
+func literal(s string) string { return strings.ReplaceAll(s, "#", "##") }
 
 // inSession runs a command that needs the session. If the session vanished
 // (kill-server over ssh, the last window exiting), it recreates it and retries
@@ -130,12 +134,12 @@ func (t Tmux) CreateAt(name, dir string) (string, error) {
 	}
 	args := []string{"new-window", "-d", "-P", "-F", "#{window_id}", "-t", "=" + t.Session + ":"}
 	if dir != "" {
-		args = append(args, "-c", dir)
+		args = append(args, "-c", literal(dir))
 	} else {
 		args = append(args, inHome()...)
 	}
 	if name != "" {
-		args = append(args, "-n", name)
+		args = append(args, "-n", literal(name))
 	}
 	out, err := t.inSession(args...)
 	return strings.TrimSpace(out), err
@@ -149,7 +153,7 @@ func (t Tmux) Rename(id, name string) error {
 	if err := t.checkWindow(id); err != nil {
 		return err
 	}
-	_, err := t.run("rename-window", "-t", id, name)
+	_, err := t.run("rename-window", "-t", id, literal(name))
 	return err
 }
 

@@ -121,6 +121,22 @@ func TestAClosedWindowIsNoLongerAddressable(t *testing.T) {
 	if !hasWindow(t, tm, other) {
 		t.Error("the dragged window left the session")
 	}
+	// Nor can it be renamed or killed for good, behind the undo.
+	if err := tm.Rename(id, "renomeada"); err != ErrNoWindow {
+		t.Errorf("Rename(closed) = %v, want ErrNoWindow", err)
+	}
+	if err := tm.Close(id); err != ErrNoWindow {
+		t.Errorf("Close(closed) = %v, want ErrNoWindow", err)
+	}
+	if !alive(tm, id) {
+		t.Error("Close killed a window outside the session")
+	}
+	if back, err := tm.ReopenLast(); err != nil || back != id {
+		t.Errorf("reopen = %q, %v; want %q", back, err, id)
+	}
+	if err := tm.Rename(id, "renomeada"); err != nil {
+		t.Errorf("anchor: renaming it once back failed: %v", err)
+	}
 }
 
 func TestCloseUndoableRejectsBadAndMissingIDs(t *testing.T) {

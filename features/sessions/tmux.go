@@ -143,11 +143,11 @@ func (t Tmux) CreateAt(name, dir string) (string, error) {
 
 // Rename changes a window's name.
 func (t Tmux) Rename(id, name string) error {
-	if !windowIDPattern.MatchString(id) {
-		return ErrBadWindowID
-	}
 	if err := validName(name); err != nil || name == "" {
 		return ErrBadName
+	}
+	if err := t.checkWindow(id); err != nil {
+		return err
 	}
 	_, err := t.run("rename-window", "-t", id, name)
 	return err
@@ -203,10 +203,11 @@ func (t Tmux) hasWindow(id string) bool {
 	return slices.Contains(strings.Fields(out), id)
 }
 
-// Close kills a window and whatever runs in it.
+// Close kills a window and whatever runs in it. Only one of this session's:
+// the socket is the user's own tmux, where other sessions are not ours to kill.
 func (t Tmux) Close(id string) error {
-	if !windowIDPattern.MatchString(id) {
-		return ErrBadWindowID
+	if err := t.checkWindow(id); err != nil {
+		return err
 	}
 	_, err := t.run("kill-window", "-t", id)
 	return err

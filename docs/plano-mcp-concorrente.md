@@ -1,7 +1,12 @@
 # Plano: `remotty mcp` não trava atrás de um `wait_agent`
 
-Estado: **plano, nada implementado.** Aguarda o OK do Pablo.
-Data: 2026-11-30.
+Estado: **implementado em `e9b051c`** (2026-11-30), como decidido abaixo. A
+reprodução, que antes devolvia o `ping` só aos 4,1 s junto com o `wait_agent`,
+agora devolve o `ping` aos 0,3 s, e o `cancelled` encerra a espera sem
+resposta. Além dos testes do item 4, entrou `TestWaitsEndingTogetherAnswerWhole`:
+os testes 1 e 2 não acusavam a remoção do mutex sob `-race`, porque nunca
+escrevem duas respostas ao mesmo tempo, e este escreve oito de uma vez.
+Data do plano: 2026-11-30.
 
 ## Sintoma
 

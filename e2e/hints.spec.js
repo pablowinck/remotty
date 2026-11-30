@@ -12,8 +12,11 @@ for (const [label, use] of [['tablet', {}], ['desktop', { viewport: { width: 144
       const ctx = document.createElement('canvas').getContext('2d');
       ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
       const text = ctx.measureText(input.placeholder).width;
-      const room = input.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
-      const textEnd = input.getBoundingClientRect().left + input.clientLeft + parseFloat(s.paddingLeft) + text;
+      // Box edges from CSS, not clientLeft/clientWidth: Chromium 159 (Playwright 1.65) counts an input's padding in them.
+      const px = (...props) => props.reduce((sum, p) => sum + parseFloat(s[p]), 0);
+      const box = input.getBoundingClientRect();
+      const room = box.width - px('borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight');
+      const textEnd = box.left + px('borderLeftWidth', 'paddingLeft') + text;
       return { text, room, textEnd, placeholder: input.placeholder };
     });
     expect(fit.placeholder.length).toBeGreaterThan(5); // anchor: there is a hint to fit

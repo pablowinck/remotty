@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+
+	"github.com/pablowinck/remotty/internal/buildinfo"
 )
 
 const latestProtocol = "2025-06-18"
@@ -101,7 +103,7 @@ func initialize(params json.RawMessage) map[string]any {
 	return map[string]any{
 		"protocolVersion": version,
 		"capabilities":    map[string]any{"tools": map[string]any{}},
-		"serverInfo":      map[string]string{"name": "remotty", "version": "1"},
+		"serverInfo":      map[string]string{"name": "remotty", "version": buildinfo.Version()},
 		"instructions":    instructions,
 	}
 }

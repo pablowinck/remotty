@@ -14,6 +14,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/pablowinck/remotty/features/access"
+	"github.com/pablowinck/remotty/internal/buildinfo"
 )
 
 const usage = `remotty — your tmux windows in a browser tab.
@@ -24,6 +25,7 @@ const usage = `remotty — your tmux windows in a browser tab.
   remotty devices            list paired devices (expiry moves 30 days ahead on each use)
   remotty revoke ID|--all    unpair a device, closing its open terminals
   remotty mcp [flags]        MCP server on stdio: lets an agent drive the other windows (claude mcp add remotty -- remotty mcp)
+  remotty version            print this binary's version
 `
 
 func main() {
@@ -56,6 +58,9 @@ func run(args []string, out io.Writer) error {
 		return revoke(args[1:], store, out)
 	case "mcp":
 		return runMCP(args[1:])
+	case "version", "--version":
+		fmt.Fprintln(out, "remotty", buildinfo.Version())
+		return nil
 	case "-h", "--help", "help":
 		fmt.Fprint(out, usage)
 		return nil

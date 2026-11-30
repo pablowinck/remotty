@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -281,6 +282,110 @@ func TestWaitAgentReturnsTheAnswer(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(text(t, got[0])), &waited); err != nil || !waited.Ready || !strings.Contains(waited.Screen, "resposta-64") {
 		t.Fatalf("wait_agent = %s", text(t, got[0]))
+	}
+}
+
+// replyWriter hands each reply to the test the moment Serve writes it. Like a
+// plain buffer it has no lock, so -race catches two writers that skip Serve's.
+type replyWriter struct {
+	partial []byte
+	ch      chan reply
+}
+
+func (w *replyWriter) Write(p []byte) (int, error) {
+	w.partial = append(w.partial, p...)
+	for i := bytes.IndexByte(w.partial, '\n'); i >= 0; i = bytes.IndexByte(w.partial, '\n') {
+		var r reply
+		json.Unmarshal(w.partial[:i], &r)
+		w.ch <- r
+		w.partial = w.partial[i+1:]
+	}
+	return len(p), nil
+}
+
+// serveLive runs Serve as a client does: requests go in while earlier ones run.
+// Closing in is the client hanging up; finished closes when Serve returns.
+func serveLive(t *testing.T, b Toolbox) (in *os.File, got chan reply, finished chan struct{}) {
+	t.Helper()
+	inR, in, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := &replyWriter{ch: make(chan reply, 10)}
+	finished = make(chan struct{})
+	go func() { Serve(inR, out, b); close(finished) }()
+	t.Cleanup(func() { in.Close(); <-finished; inR.Close() })
+	return in, out.ch, finished
+}
+
+func nextReply(t *testing.T, got chan reply, within time.Duration) reply {
+	t.Helper()
+	select {
+	case r := <-got:
+		return r
+	case <-time.After(within):
+		t.Fatalf("no reply within %v", within)
+		return reply{}
+	}
+}
+
+// A wait_agent can take minutes, and the calls behind it waited that long (an
+// urgent send_text did, in real use). Now they answer at once; the wait too.
+func TestReadScreenAnswersWhileWaitAgentWaits(t *testing.T) {
+	b := newToolbox(t)
+	id, _ := b.Tmux.Create("alvo")
+	in, got, _ := serveLive(t, b)
+	fmt.Fprintln(in, call(1, "wait_agent", `{"id":"`+id+`","until":"nunca-chega","timeout_seconds":2}`))
+	fmt.Fprintln(in, call(2, "read_screen", `{"id":"`+id+`"}`))
+	if r := nextReply(t, got, time.Second); r.ID != 2 || r.Result.IsError {
+		t.Fatalf("first reply = %+v, want read_screen's (id 2)", r)
+	}
+	if r := nextReply(t, got, 5*time.Second); r.ID != 1 || !strings.Contains(text(t, r), `"ready":false`) {
+		t.Fatalf("wait_agent = %+v, want its timeout", r)
+	}
+}
+
+// Waits on one still screen end together and answer from their goroutines at
+// once; each answer still comes out whole (go test -race sees a missing lock).
+func TestWaitsEndingTogetherAnswerWhole(t *testing.T) {
+	b := newToolbox(t)
+	id, _ := b.Tmux.Create("alvo")
+	in, got, _ := serveLive(t, b)
+	for n := 1; n <= 8; n++ {
+		fmt.Fprintln(in, call(n, "wait_agent", `{"id":"`+id+`","quiet_seconds":1,"timeout_seconds":10}`))
+	}
+	seen := map[int]bool{}
+	for range 8 {
+		r := nextReply(t, got, 5*time.Second)
+		if seen[r.ID] || !strings.Contains(text(t, r), `"ready":true`) {
+			t.Fatalf("reply %+v (seen %v)", r, seen)
+		}
+		seen[r.ID] = true
+	}
+}
+
+// notifications/cancelled ends the wait: no answer to it (the spec says so),
+// and Serve returns as soon as stdin closes, so the wait really stopped.
+func TestCancelledEndsWaitAgent(t *testing.T) {
+	b := newToolbox(t)
+	id, _ := b.Tmux.Create("alvo")
+	in, got, finished := serveLive(t, b)
+	fmt.Fprintln(in, call(1, "wait_agent", `{"id":"`+id+`","until":"nunca-chega","timeout_seconds":30}`))
+	fmt.Fprintln(in, `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1,"reason":"t"}}`)
+	fmt.Fprintln(in, `{"jsonrpc":"2.0","id":3,"method":"ping"}`)
+	if r := nextReply(t, got, time.Second); r.ID != 3 || r.Error != nil {
+		t.Fatalf("first reply = %+v, want the ping's (id 3)", r)
+	}
+	in.Close()
+	select {
+	case <-finished:
+	case <-time.After(time.Second):
+		t.Fatal("Serve still running after stdin closed: the cancelled wait goes on")
+	}
+	select {
+	case r := <-got:
+		t.Fatalf("answered after the cancel: %+v", r)
+	default:
 	}
 }
 

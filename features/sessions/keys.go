@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -101,10 +102,11 @@ var WaitPoll = 250 * time.Millisecond
 // with until empty, when the screen has not changed for quiet. A working agent
 // keeps its screen moving (Claude Code's spinner and timer tick every second),
 // so a still screen means it is at its prompt or asking something. ready is
-// false when timeout came first. screen is what it showed last.
+// false when timeout came first. screen is what it showed last. Cancelling ctx
+// ends it with ctx.Err().
 // shortcut: a still screen is a guess, not a signal; a program that sits silent
 // while it works (a long command with no output) looks done after quiet.
-func (t Tmux) Wait(id, until string, quiet, timeout time.Duration) (screen string, ready bool, err error) {
+func (t Tmux) Wait(ctx context.Context, id, until string, quiet, timeout time.Duration) (screen string, ready bool, err error) {
 	deadline := time.Now().Add(timeout)
 	stillSince := time.Now()
 	var before map[string]bool
@@ -125,7 +127,11 @@ func (t Tmux) Wait(id, until string, quiet, timeout time.Duration) (screen strin
 		if time.Now().After(deadline) {
 			return screen, false, nil
 		}
-		time.Sleep(WaitPoll)
+		select {
+		case <-ctx.Done():
+			return screen, false, ctx.Err()
+		case <-time.After(WaitPoll):
+		}
 	}
 }
 

@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -33,6 +34,8 @@ type args struct {
 	Until      string   `json:"until"`
 	Quiet      float64  `json:"quiet_seconds"`
 	Timeout    float64  `json:"timeout_seconds"`
+
+	ctx context.Context // the request's; notifications/cancelled ends it
 }
 
 type tool struct {
@@ -108,11 +111,11 @@ var tools = []tool{
 const (
 	defaultQuiet = 3 * time.Second
 	defaultWait  = 120 * time.Second
-	maxWait      = 600 * time.Second // the call blocks every other tool call meanwhile
+	maxWait      = 600 * time.Second // other calls keep running meanwhile (Serve)
 )
 
 func waitAgent(b Toolbox, a args) (any, error) {
-	screen, ready, err := b.Tmux.Wait(a.ID, a.Until, seconds(a.Quiet, defaultQuiet, maxWait), seconds(a.Timeout, defaultWait, maxWait))
+	screen, ready, err := b.Tmux.Wait(a.ctx, a.ID, a.Until, seconds(a.Quiet, defaultQuiet, maxWait), seconds(a.Timeout, defaultWait, maxWait))
 	if err != nil {
 		return nil, err
 	}
@@ -133,12 +136,12 @@ func (b Toolbox) list() []tool { return tools }
 // call runs a tool. A tool's own failure (a missing window, a bad name) is a
 // result with isError, so the model reads it and corrects itself; only an
 // unknown tool or unreadable arguments are protocol errors.
-func (b Toolbox) call(name string, raw json.RawMessage) (any, *rpcError) {
+func (b Toolbox) call(ctx context.Context, name string, raw json.RawMessage) (any, *rpcError) {
 	for _, t := range tools {
 		if t.Name != name {
 			continue
 		}
-		var a args
+		a := args{ctx: ctx}
 		if len(raw) > 0 {
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return nil, &rpcError{-32602, "invalid arguments: " + err.Error()}

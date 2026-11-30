@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"context"
 	"errors"
 	"os"
 	"strings"
@@ -138,7 +139,7 @@ func TestWaitReturnsWhenTheScreenSettles(t *testing.T) {
 	// Ticks for ~1.5 s like a spinner, then prints a result only execution makes.
 	tm.SendText(id, `for i in 1 2 3 4 5 6; do echo tick-$i; sleep 0.25; done; echo fim-$((5*5))`, true)
 	start := time.Now()
-	screen, ready, err := tm.Wait(id, "", time.Second, 10*time.Second)
+	screen, ready, err := tm.Wait(context.Background(), id, "", time.Second, 10*time.Second)
 	if err != nil || !ready {
 		t.Fatalf("wait = ready %v, err %v", ready, err)
 	}
@@ -151,7 +152,7 @@ func TestWaitUntilTextReturnsAsSoonAsItShows(t *testing.T) {
 	tm, id := readyWindow(t)
 	tm.SendText(id, `sleep 1; echo vez-$((2+5)); sleep 30`, true)
 	start := time.Now()
-	screen, ready, err := tm.Wait(id, "vez-7", time.Minute, 10*time.Second)
+	screen, ready, err := tm.Wait(context.Background(), id, "vez-7", time.Minute, 10*time.Second)
 	if err != nil || !ready || !strings.Contains(screen, "vez-7") {
 		t.Fatalf("wait = ready %v, err %v:\n%s", ready, err, screen)
 	}
@@ -165,7 +166,7 @@ func TestWaitTimesOut(t *testing.T) {
 	tm, id := readyWindow(t)
 	tm.SendText(id, `while :; do date +%N; sleep 0.1; done`, true)
 	start := time.Now()
-	screen, ready, err := tm.Wait(id, "", 2*time.Second, 1500*time.Millisecond)
+	screen, ready, err := tm.Wait(context.Background(), id, "", 2*time.Second, 1500*time.Millisecond)
 	if err != nil || ready {
 		t.Fatalf("wait = ready %v, err %v", ready, err)
 	}
@@ -175,8 +176,26 @@ func TestWaitTimesOut(t *testing.T) {
 	if !strings.Contains(screen, "while :") {
 		t.Fatalf("no screen with the timeout:\n%s", screen)
 	}
-	if _, _, err := tm.Wait("@999", "", time.Second, time.Second); err != ErrNoWindow {
+	if _, _, err := tm.Wait(context.Background(), "@999", "", time.Second, time.Second); err != ErrNoWindow {
 		t.Fatalf("missing window = %v", err)
+	}
+}
+
+// A client that gave up on a wait (notifications/cancelled) ends it at once,
+// not at its timeout. The same wait, not cancelled, still finds the text.
+func TestWaitStopsWhenCancelled(t *testing.T) {
+	tm, id := readyWindow(t)
+	tm.SendText(id, `sleep 1.5; echo vez-$((3*3)); sleep 30`, true)
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(200*time.Millisecond, cancel)
+	start := time.Now()
+	_, ready, err := tm.Wait(ctx, id, "vez-9", time.Minute, 20*time.Second)
+	if err != context.Canceled || ready || time.Since(start) > time.Second {
+		t.Fatalf("cancelled wait = ready %v, err %v after %v", ready, err, time.Since(start))
+	}
+	screen, ready, err := tm.Wait(context.Background(), id, "vez-9", time.Minute, 10*time.Second)
+	if err != nil || !ready || !strings.Contains(screen, "\nvez-9\n") {
+		t.Fatalf("wait = ready %v, err %v:\n%s", ready, err, screen)
 	}
 }
 
@@ -185,7 +204,7 @@ func TestWaitUntilIgnoresTheMarkerAlreadyOnScreen(t *testing.T) {
 	tm, id := readyWindow(t)
 	tm.SendText(id, `sleep 1.5; echo marca`, true)
 	start := time.Now()
-	screen, ready, err := tm.Wait(id, "marca", time.Minute, 10*time.Second)
+	screen, ready, err := tm.Wait(context.Background(), id, "marca", time.Minute, 10*time.Second)
 	if err != nil || !ready {
 		t.Fatalf("wait = ready %v, err %v", ready, err)
 	}

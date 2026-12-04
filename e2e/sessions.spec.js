@@ -260,6 +260,26 @@ test.describe('desktop', () => {
     await expect(marked).toHaveText('bash'); // each opening starts at the top again
   });
 
+  // The ⋯ menu takes the focus out of the finder: the finder must stay up, and
+  // the menu clickable (it inherited the hidden finder's pointer-events: none).
+  test("an agent's ⋯ in the Spotlight finder keeps the finder up and its menu clickable", async ({ page, host }) => {
+    await pair(page, host);
+    const opacity = () => page.locator('#tabs').evaluate((e) => Number(getComputedStyle(e).opacity));
+    await page.getByRole('button', { name: 'Hide the agent list' }).click();
+    await page.keyboard.press('Control+Shift+K');
+    await expect.poll(opacity).toBe(1); // anchor: the finder is up
+    await page.getByRole('button', { name: 'Options for bash' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused(); // anchor: the menu is open
+    expect(await opacity()).toBe(1);
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click({ timeout: 3000 });
+    await expect.poll(() => host.windows().length).toBe(2);
+    const copy = () => host.windows()[1];
+    await expect(page.locator('#tab-list li[aria-current="true"]')).toHaveAttribute('data-id', copy().id);
+    await expect.poll(opacity).toBe(0); // the copy has the keys, the finder goes
+    await page.keyboard.type('echo dup-$((6*7))\n');
+    await expect.poll(() => host.capture(copy().id)).toContain('dup-42');
+  });
+
   test('a hidden sidebar comes back as a Spotlight-like finder, and stays hidden after a reload', async ({ page, host }) => {
     await pair(page, host);
     const tabs = page.locator('#tabs');

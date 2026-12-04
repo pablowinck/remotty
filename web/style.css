@@ -282,7 +282,8 @@ kbd {
     border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 30px 80px #0009, 0 0 0 .5px #ffffff14 inset;
     opacity: 0; scale: .98; pointer-events: none; transition: opacity .12s ease-out, scale .12s ease-out;
   }
-  body.sidebar-closed #tabs:focus-within { opacity: 1; scale: 1; pointer-events: auto; }
+  /* Its ⋯ menu takes the focus, and would inherit pointer-events: none. */
+  body.sidebar-closed #tabs:is(:focus-within, :has(#tab-menu:popover-open)) { opacity: 1; scale: 1; pointer-events: auto; }
   body.sidebar-closed :is(#tabs-head, #tabs-foot, #tabs-resize, #find-key) { display: none; }
   body.sidebar-closed #find-box { padding-bottom: .45rem; margin-bottom: .15rem; border-bottom: 1px solid var(--line); }
   body.sidebar-closed #find { font-size: 1.3rem; padding: .55rem .7rem .55rem 2.6rem; background-color: transparent; background-size: 1.2rem; background-position: .75rem 50%; border: 0; }

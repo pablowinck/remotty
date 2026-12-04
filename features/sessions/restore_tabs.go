@@ -98,7 +98,7 @@ func (t Tmux) panes() (map[int]tabMemory, error) {
 }
 
 // paneOf climbs from a claude process to the pane whose shell started it.
-func paneOf(pid int, panes map[int]tabMemory, parents map[int]int) (tabMemory, bool) {
+func paneOf[T any](pid int, panes map[int]T, parents map[int]int) (T, bool) {
 	for range 64 { // a cycle in a racy ps listing must not hang us
 		if tab, ok := panes[pid]; ok {
 			return tab, true
@@ -107,7 +107,8 @@ func paneOf(pid int, panes map[int]tabMemory, parents map[int]int) (tabMemory, b
 			break
 		}
 	}
-	return tabMemory{}, false
+	var none T
+	return none, false
 }
 
 // parentPIDs maps every pid to its parent, from one ps (Linux and macOS alike).

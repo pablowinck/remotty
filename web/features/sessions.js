@@ -23,7 +23,14 @@ const conversationName = (c) => c.name || c.id.slice(0, 8);
 
 function ago(iso) {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  return min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`; // the picker reaches one day back
+  if (min < 60) return `${min} min ago`;
+  return min < 48 * 60 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`; // snapshots reach back days
+}
+
+// A snapshot as the Restore picker's "When" offers it.
+function pointLabel(p) {
+  const at = new Date(p.taken).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  return `As it was ${ago(p.taken)} (${at}) · ${p.missing} to reopen`;
 }
 
 // One line of the Restore picker. textContent throughout: names and prompts are
@@ -44,6 +51,13 @@ function restoreRow(c) {
   meta.textContent = c.prompt ? `${where} — ${c.prompt}` : where;
   label.append(box, name, meta);
   li.append(label);
+  return li;
+}
+
+// One tab of a snapshot that is not open now, ticked: the point is going back.
+function snapshotRow(t) {
+  const li = restoreRow({ id: String(t.index), name: t.name || t.dir.split('/').pop(), folder: t.folder, dir: t.dir, last: new Date().toISOString(), recent: true });
+  li.querySelector('.meta').textContent = [pathLabel(t.folder), t.dir.split('/').pop(), t.claude ? 'Claude Code' : 'shell'].filter(Boolean).join(' · ');
   return li;
 }
 
@@ -690,12 +704,17 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     render(); // drop the highlight
   }));
 
-  // Restore: after a crash, pick which stopped Claude Code conversations come back.
+  // Restore: after a crash, pick which stopped Claude Code conversations come
+  // back, or go back to the layout as it was at a snapshot (every 30 min).
   // The host answers 404 when it runs without -restore-command; then the button goes.
   const restoreButton = document.getElementById('restore');
   const restoreDialog = document.getElementById('restore-dialog');
   const restoreList = document.getElementById('restore-list');
   const restoreGo = document.getElementById('restore-go');
+  const restoreWhen = document.getElementById('restore-when');
+  const restoreHint = document.getElementById('restore-hint');
+  const STOPPED_HINT = restoreHint.textContent;
+  let stopped = [];
   const picked = () => [...restoreList.querySelectorAll('input:checked')].map((box) => box.value);
   const countPicked = () => {
     const n = picked().length;
@@ -704,13 +723,27 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   };
   restoreList.addEventListener('change', countPicked);
 
+  // '' in the "When" select is the stopped conversations; a number, a snapshot.
+  async function showWhen() {
+    const id = restoreWhen.value;
+    restoreHint.textContent = id ? 'Opens what is not open now, in its folder, name and directory. Open agents stay as they are.' : STOPPED_HINT;
+    const rows = id ? (await api('GET', `/api/snapshots/${id}`)).map(snapshotRow) : stopped.map(restoreRow);
+    restoreList.replaceChildren(...rows);
+    countPicked();
+  }
+  restoreWhen.addEventListener('change', () => showWhen().catch(onError));
+
   restoreButton.addEventListener('click', async () => {
     restoreButton.disabled = true;
     try {
-      const stopped = await api('GET', '/api/restore');
-      if (!stopped.length) return onStatus('Nothing to reopen');
-      restoreList.replaceChildren(...stopped.map(restoreRow));
-      countPicked();
+      const [conversations, points] = await Promise.all([api('GET', '/api/restore'), api('GET', '/api/snapshots')]);
+      stopped = conversations;
+      const options = points.filter((p) => p.missing).map((p) => new Option(pointLabel(p), p.id));
+      if (!stopped.length && !options.length) return onStatus('Nothing to reopen');
+      restoreWhen.replaceChildren(new Option('Stopped in the last 24 hours', ''), ...options);
+      restoreWhen.value = stopped.length ? '' : options[0].value;
+      restoreWhen.parentElement.hidden = !options.length;
+      await showWhen();
       restoreDialog.showModal();
     } catch (e) {
       if (e.message.includes('404')) restoreButton.hidden = true;
@@ -723,8 +756,11 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   restoreDialog.addEventListener('close', async () => {
     if (restoreDialog.returnValue !== 'go') return;
     try {
-      const opened = await api('POST', '/api/restore', { ids: picked() });
-      onStatus(opened.length ? `Reopened ${opened.length}: ${opened.map(conversationName).join(', ')}` : 'Nothing to reopen');
+      const id = restoreWhen.value;
+      const opened = id
+        ? await api('POST', `/api/snapshots/${id}`, { tabs: picked().map(Number) })
+        : (await api('POST', '/api/restore', { ids: picked() })).map(conversationName);
+      onStatus(opened.length ? `Reopened ${opened.length}: ${opened.join(', ')}` : 'Nothing to reopen');
       await refresh();
     } catch (e) {
       onError(e);

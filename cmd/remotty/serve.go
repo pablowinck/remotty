@@ -63,6 +63,7 @@ func serve(args []string, store access.Store) error {
 	if f.restore != "" {
 		home, _ := os.UserHomeDir()
 		restorer = sessions.NewRestorer(tm, filepath.Join(home, ".claude"), f.restore, filepath.Join(store.Dir, "restore-tabs.json"))
+		restorer.SnapshotsFile = filepath.Join(store.Dir, "snapshots.json")
 		go rememberTabs(restorer)
 	}
 	srv := &http.Server{Handler: guard.Wrap(routes(guard, tm, uploadDir, restorer)), ReadHeaderTimeout: 10 * time.Second}
@@ -73,13 +74,17 @@ func serve(args []string, store access.Store) error {
 }
 
 // rememberTabs keeps the tab name and folder of each running conversation, so
-// Restore can bring them back after tmux goes down.
+// Restore can bring them back after tmux goes down, and the whole layout every
+// 30 min, so a restore can go back to it days later.
 // shortcut: a tab renamed less than 30 s before a crash comes back with its old
 // name; hook rename/move instead if that bites.
 func rememberTabs(r *sessions.Restorer) {
 	for {
 		if err := r.Remember(); err != nil {
 			log.Printf("restore: remembering tabs: %v", err)
+		}
+		if err := r.Snapshot(time.Now()); err != nil {
+			log.Printf("restore: snapshot: %v", err)
 		}
 		time.Sleep(30 * time.Second)
 	}

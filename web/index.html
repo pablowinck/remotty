@@ -74,7 +74,8 @@
     <dialog id="restore-dialog" aria-labelledby="restore-title">
       <form method="dialog">
         <h2 id="restore-title">Restore</h2>
-        <p class="hint">Stopped in the last 24 hours. Ticked: the last 2 hours.</p>
+        <label id="restore-when-row" hidden>When <select id="restore-when"></select></label>
+        <p class="hint" id="restore-hint">Stopped in the last 24 hours. Ticked: the last 2 hours.</p>
         <ul id="restore-list"></ul>
         <footer>
           <button value="cancel" formnovalidate>Cancel</button>

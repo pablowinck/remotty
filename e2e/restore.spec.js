@@ -1,5 +1,5 @@
 import { test, expect, pair } from './fixtures.js';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // After a crash, Restore lists the Claude Code conversations that stopped and
@@ -83,5 +83,54 @@ test.describe('with -restore-command ""', () => {
     await button.click();
     await expect(page.locator('#restore')).toBeHidden();
     await expect(page.locator('#status')).not.toContainText('JSON');
+  });
+});
+
+// Every 30 min the host freezes the layout into state/snapshots.json. Days
+// later, "As it was 3 days ago" reopens what of it is not open now: folders,
+// names, pins and directories, Claude Code conversations through the restore
+// command. The point here comes from an older tmux (another `session`), as
+// after a reboot. echo stands for claude: only running it prints the flags unquoted.
+test.describe('with a snapshot from before a reboot', () => {
+  test.use({ hostArgs: ['-restore-command', 'echo ran'] });
+
+  test('Restore goes back to the layout of a snapshot', async ({ page, host }) => {
+    const work = fakeConversations(host);
+    const file = join(host.dir, 'state', 'snapshots.json');
+    await expect.poll(() => existsSync(file)).toBe(true); // the host's first tick, which a write of ours must not race
+    const taken = new Date(Date.now() - 3 * 86400e3);
+    const api = 'proj\x1fapi';
+    const point = {
+      id: Math.floor(taken / 1000), taken: taken.toISOString(), session: 'before-the-reboot',
+      folders: ['proj', api, 'vazia'],
+      tabs: [{ name: 'logs', folder: api, pinned: true, dir: work }, { name: 'deploy', folder: 'proj', dir: work, conv: ids.deploy, flags: ['--model', 'opus'] }],
+    };
+    writeFileSync(file, JSON.stringify([...JSON.parse(readFileSync(file, 'utf8')), point]));
+    await pair(page, host);
+
+    await page.getByRole('button', { name: 'Restore' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Restore' });
+    const when = dialog.getByLabel('When');
+    const option = when.locator('option', { hasText: /^As it was 3 days ago .* · 2 to reopen$/ });
+    await when.selectOption({ label: await option.textContent() });
+    await expect(dialog.getByRole('checkbox', { name: 'logs' })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: 'deploy' })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Reopen 2' }).click();
+
+    await expect(page.locator('#status')).toContainText('Reopened 2: logs, deploy');
+    await expect(page.locator('#tab-list .name', { hasText: 'logs' })).toBeVisible();
+    const of = (name) => host.windows().find((x) => x.name === name).id;
+    const show = (name) => host.tmux('display-message', '-p', '-t', of(name), '#{@remotty-folder}|#{@remotty-pinned}|#{pane_current_path}').trim();
+    await expect.poll(() => show('logs')).toBe(`${api}|1|${work}`);
+    await expect.poll(() => show('deploy')).toBe(`proj||${work}`);
+    await expect.poll(() => host.capture(of('deploy'))).toContain(`ran ${ids.deploy} --model opus`);
+    expect(host.tmux('show-options', '-v', '-t', '=main:', '@remotty-folders').trim().split('\n')).toEqual(['proj', api, 'vazia']);
+
+    // Nothing of the point is missing now: it is not offered, and nothing opens twice.
+    await page.getByRole('button', { name: 'Restore' }).click();
+    await expect(dialog.getByRole('checkbox', { name: 'Crashes no FIFA' })).toBeVisible(); // anchor: the picker is open
+    await expect(page.locator('#restore-when-row')).toBeHidden();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    expect(host.windows().filter((x) => x.name === 'logs' || x.name === 'deploy')).toHaveLength(2);
   });
 });

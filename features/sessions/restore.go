@@ -275,7 +275,7 @@ func (r *Restorer) Restore(ids []string) ([]Conversation, error) {
 			continue
 		}
 		c = tabs.apply(c)
-		if err := r.open(c); err != nil {
+		if _, err := r.open(c, nil); err != nil {
 			return opened, err
 		}
 		r.recent[c.ID] = now
@@ -284,17 +284,23 @@ func (r *Restorer) Restore(ids []string) ([]Conversation, error) {
 	return opened, nil
 }
 
-func (r *Restorer) open(c Conversation) error {
+// open reopens c in a new window and returns its id. flags (claude's own,
+// already through claudeFlags) go after the id, each quoted.
+func (r *Restorer) open(c Conversation, flags []string) (string, error) {
 	shell := userShell()
-	line := r.Claude.Command + " " + c.ID + "; exec " + strconv.Quote(shell)
+	line := r.Claude.Command + " " + c.ID
+	for _, f := range flags {
+		line += " " + shellQuote(f)
+	}
 	out, err := r.Tmux.inSession("new-window", "-d", "-P", "-F", "#{window_id}", "-t", "="+r.Tmux.Session+":",
-		"-n", literal(windowName(c)), "-c", literal(c.Dir), shell, "-ic", line)
+		"-n", literal(windowName(c)), "-c", literal(c.Dir), shell, "-ic", line+"; exec "+strconv.Quote(shell))
+	id := strings.TrimSpace(out)
 	if err != nil || c.Folder == "" {
-		return err
+		return id, err
 	}
 	r.Tmux.EnsureFolder(c.Folder) // a folder that cannot come back leaves the agent outside one, still open
-	r.Tmux.SetFolder(strings.TrimSpace(out), c.Folder)
-	return nil
+	r.Tmux.SetFolder(id, c.Folder)
+	return id, nil
 }
 
 // Restorer serialises restores so two taps cannot race each other.
@@ -302,8 +308,10 @@ type Restorer struct {
 	Tmux     Tmux
 	Claude   Claude
 	TabsFile string // where Remember keeps each conversation's tab name and folder
-	mu       sync.Mutex
-	recent   map[string]time.Time
+	// SnapshotsFile keeps the layout every 30 min (snapshot.go); "" keeps none.
+	SnapshotsFile string
+	mu            sync.Mutex
+	recent        map[string]time.Time
 }
 
 // NewRestorer wires a Restorer; command is what reopens one conversation.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -174,6 +175,42 @@ func (r *Restorer) Routes(mux *http.ServeMux, wrap func(http.HandlerFunc) http.H
 			writeJSON(w, http.StatusOK, opened)
 		}
 	}))
+	r.snapshotRoutes(mux, wrap)
+}
+
+// snapshotRoutes: GET /api/snapshots lists the frozen layouts, GET
+// /api/snapshots/{id} the tabs of one not open now, POST reopens those picked.
+func (r *Restorer) snapshotRoutes(mux *http.ServeMux, wrap func(http.HandlerFunc) http.HandlerFunc) {
+	mux.HandleFunc("GET /api/snapshots", wrap(func(w http.ResponseWriter, req *http.Request) {
+		list, err := r.Points()
+		if respond(w, err) {
+			writeJSON(w, http.StatusOK, list)
+		}
+	}))
+	mux.HandleFunc("GET /api/snapshots/{id}", wrap(func(w http.ResponseWriter, req *http.Request) {
+		rows, err := r.Point(snapshotID(req))
+		if respond(w, err) {
+			writeJSON(w, http.StatusOK, rows)
+		}
+	}))
+	mux.HandleFunc("POST /api/snapshots/{id}", wrap(func(w http.ResponseWriter, req *http.Request) {
+		var body struct {
+			Tabs []int `json:"tabs"`
+		}
+		if !decode(w, req, &body) {
+			return
+		}
+		opened, err := r.RestorePoint(snapshotID(req), body.Tabs)
+		if respond(w, err) {
+			writeJSON(w, http.StatusOK, opened)
+		}
+	}))
+}
+
+// snapshotID is 0, which names no snapshot, when the path holds no number.
+func snapshotID(req *http.Request) int64 {
+	id, _ := strconv.ParseInt(req.PathValue("id"), 10, 64)
+	return id
 }
 
 // respond maps domain errors to HTTP. It returns false when it wrote an error.
@@ -183,7 +220,7 @@ func respond(w http.ResponseWriter, err error) bool {
 		return true
 	case errors.Is(err, ErrBadWindowID), errors.Is(err, ErrBadName):
 		http.Error(w, err.Error(), http.StatusBadRequest)
-	case errors.Is(err, ErrNoWindow), errors.Is(err, ErrNoFolder):
+	case errors.Is(err, ErrNoWindow), errors.Is(err, ErrNoFolder), errors.Is(err, ErrNoSnapshot):
 		http.Error(w, err.Error(), http.StatusNotFound)
 	default:
 		http.Error(w, err.Error(), http.StatusInternalServerError)

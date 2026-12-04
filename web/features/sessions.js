@@ -143,8 +143,9 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   function tree() {
     const shown = (f) => inFolder(f).filter((w) => !folded(f) || w.id === current);
     const header = (f) => (ancestorFolded(f) ? [] : [{ header: f }]);
-    const top = pinned().length ? [{ pinnedHeader: true }, ...pinned()] : [];
-    if (recentFirst()) return [...top, ...byRecent()];
+    const top = pinned().length ? [{ section: 'Pinned' }, ...pinned()] : [];
+    // Recent first has no folder header to end the pinned ones: it gets its own.
+    if (recentFirst()) return [...top, ...(top.length ? [{ section: 'Recent' }] : []), ...byRecent()];
     return [...top, ...folders.flatMap((f) => [...header(f), ...shown(f)]), ...inFolder('')];
   }
 
@@ -156,7 +157,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   const hotkeyOrder = () => shownRows().filter((row) => row.id).slice(0, 9);
 
   // What the arrows walk and Enter opens: the rows on screen, less the headers.
-  const pickable = () => shownRows().filter((row) => row.header === undefined && !row.pinnedHeader);
+  const pickable = () => shownRows().filter((row) => row.header === undefined && !row.section);
 
   function render() {
     const all = shownRows();
@@ -186,7 +187,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     if (row.create !== undefined) return createRow('create', row.create ? `+ New agent "${row.create}"` : '+ New agent', () => create(row.create));
     if (row.createFolder !== undefined) return createRow('create-folder', `+ New folder "${row.createFolder}"`, () => addFolder(row.createFolder));
     if (row.header !== undefined) return folderRow(row.header);
-    if (row.pinnedHeader) return pinnedHeader();
+    if (row.section) return sectionHeader(row.section);
     return item(row);
   }
 
@@ -198,10 +199,10 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     return li;
   }
 
-  function pinnedHeader() {
+  function sectionHeader(label) {
     const li = document.createElement('li');
-    li.className = 'pinned-header';
-    li.textContent = 'Pinned';
+    li.className = 'section-header';
+    li.textContent = label;
     return li;
   }
 

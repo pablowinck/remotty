@@ -132,7 +132,7 @@ test('a pinned agent sits under Pinned, above every folder, and goes back to its
   const names = page.locator('#tab-list li[data-id] .name');
   const pinnedOption = () => host.tmux('show-options', '-wqv', '-t', id('boletos'), '@remotty-pinned').trim();
   await expect(names).toHaveText([/faturas/, /boletos/, /./]);
-  await expect(page.locator('#tab-list li.pinned-header')).toHaveCount(0);
+  await expect(page.locator('#tab-list li.section-header')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Options for boletos' }).click();
   await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
@@ -145,7 +145,7 @@ test('a pinned agent sits under Pinned, above every folder, and goes back to its
 
   await page.getByRole('button', { name: 'Options for boletos' }).click();
   await page.getByRole('menuitem', { name: 'Unpin' }).click();
-  await expect(page.locator('#tab-list li.pinned-header')).toHaveCount(0);
+  await expect(page.locator('#tab-list li.section-header')).toHaveCount(0);
   await expect(rows.nth(0)).toHaveClass(/folder/);
   await expect(names).toHaveText([/faturas/, /boletos/, /./]);
   await expect(page.locator('#tab-list li[data-id]', { hasText: 'boletos' })).toHaveClass(/in-folder/);
@@ -497,6 +497,16 @@ test('recent first lists the agents last opened on top, ignoring folders', async
   await expect(row('beta')).not.toHaveClass(/in-folder/);
   const alfa = host.windows().find((w) => w.name === 'alfa');
   expect(Number(host.tmux('show-options', '-wv', '-t', alfa.id, '@remotty-seen'))).toBeGreaterThan(0);
+
+  // Pinned ones stay above, and a "Recent" header parts them from the rest.
+  await expect(page.locator('#tab-list li.section-header')).toHaveCount(0); // nothing pinned: no headers at all
+  host.tmux('set-option', '-w', '-t', host.windows()[0].id, '@remotty-pinned', '1');
+  await expect(page.locator('#tab-list li.section-header')).toHaveText(['Pinned', 'Recent']);
+  const rows = page.locator('#tab-list li');
+  await expect(rows.nth(2)).toHaveText('Recent');
+  await expect(rows.nth(3).locator('.name')).toHaveText('alfa');
+  host.tmux('set-option', '-w', '-u', '-t', host.windows()[0].id, '@remotty-pinned');
+  await expect(page.locator('#tab-list li.section-header')).toHaveCount(0);
 
   await page.reload(); // the choice sticks on this device
   await expect.poll(async () => (await names()).slice(0, 2)).toEqual(['alfa', 'beta']);

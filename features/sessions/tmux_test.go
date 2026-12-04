@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // newTestTmux runs against a private tmux server so it never touches the user's sessions.
@@ -130,15 +131,15 @@ func TestRejectsBadNames(t *testing.T) {
 
 func TestParseWindows(t *testing.T) {
 	// tmux escapes a tab in window_name; one in the folder option arrives raw.
-	out := "@1\t1\t1\t0\t0\t1\t\tbash\t\n@7\t2\t0\t1\t1\t1\t1\tnome\\tcom tab\tbill\ting\n"
+	out := "@1\t1\t1\t0\t0\t1\t\t\tbash\t\n@7\t2\t0\t1\t1\t1\t1\t1733300000\tnome\\tcom tab\tbill\ting\n"
 	got := parseWindows(out)
 	if len(got) != 2 {
 		t.Fatalf("want 2 windows, got %d", len(got))
 	}
-	if !got[0].Active || got[0].Bell || got[0].Name != "bash" || got[0].Folder != "" || got[0].Pinned {
+	if !got[0].Active || got[0].Bell || got[0].Name != "bash" || got[0].Folder != "" || got[0].Pinned || got[0].Seen != 0 {
 		t.Errorf("window 1 flags wrong: %+v", got[0])
 	}
-	if got[1].ID != "@7" || !got[1].Bell || !got[1].Silence || got[1].Name != `nome\tcom tab` || got[1].Folder != "bill\ting" || !got[1].Pinned {
+	if got[1].ID != "@7" || !got[1].Bell || !got[1].Silence || got[1].Name != `nome\tcom tab` || got[1].Folder != "bill\ting" || !got[1].Pinned || got[1].Seen != 1733300000 {
 		t.Errorf("window 2 parsed wrong: %+v", got[1])
 	}
 }
@@ -153,6 +154,30 @@ func TestAttachToMissingWindowIsRefused(t *testing.T) {
 	windows, _ := tm.List()
 	if _, err := tm.AttachCommand(windows[0].ID); err != nil {
 		t.Fatalf("anchor: attaching to a live window failed: %v", err)
+	}
+}
+
+// "Recent first" sorts by the last attach: only the window opened is stamped.
+func TestAttachStampsSeen(t *testing.T) {
+	tm := newTestTmux(t)
+	other, err := tm.Create("other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	windows, _ := tm.List()
+	opened := windows[0].ID
+	before := time.Now().UnixMilli()
+	if _, err := tm.AttachCommand(opened); err != nil {
+		t.Fatal(err)
+	}
+	windows, _ = tm.List()
+	for _, w := range windows {
+		if w.ID == opened && w.Seen < before {
+			t.Errorf("opened window seen = %d, want >= %d", w.Seen, before)
+		}
+		if w.ID == other && w.Seen != 0 {
+			t.Errorf("window never opened has seen = %d, want 0", w.Seen)
+		}
 	}
 }
 

@@ -4,7 +4,7 @@ import { showPairing } from './features/access.js';
 import { createSessions } from './features/sessions.js';
 import { keepScreenAwake, wireFullscreen } from './features/screen.js';
 import { wireDrawer, wireSidebar, wireSidebarToggle } from './features/sidebar.js';
-import { savedFontSize, savedTheme, wireSettings } from './features/settings.js';
+import { recentFirst, savedFontSize, savedTheme, wireSettings } from './features/settings.js';
 import { actionFor, comboLabel, comboOf } from './features/shortcuts.js';
 import { createTerminal } from './features/terminal.js';
 
@@ -89,6 +89,7 @@ async function main() {
     focusTerminal: () => terminal.focus(),
     holdKeys: () => terminal.hold(),
     onOpen: () => drawer.close(),
+    recentFirst,
     // The host answers again: drop the poll's error, and the terminal need not wait out its backoff.
     onReachable: () => {
       setStatus('');
@@ -109,6 +110,7 @@ async function main() {
     },
     onFontSize: (px) => terminal.setFontSize(px),
     fontSize: () => terminal.fontSize,
+    onRecent: () => sessions.redraw(),
     onShortcuts: () => {
       showFindKey();
       sessions.redraw(); // the Alt+N chips on the rows

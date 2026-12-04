@@ -130,6 +130,11 @@ remotty revoke ID   # unpair; its open terminals close within a second
   shows the tab you have open, and its dot lights up when an agent inside rings.
   Folders are kept in tmux, so every device sees them. Whether a folder is
   collapsed is remembered per browser.
+- **Settings → Appearance → Recent first** lists the agents you opened last on
+  top, so the ones you no longer visit sink to the bottom. Pinned agents stay
+  above; folders are not shown and dragging is off in that mode. When an agent
+  was last opened is kept in tmux, so every device sorts the same; the switch
+  itself is per device.
 - 📎 attaches a photo or file: it is saved on the host (`~/.local/state/remotty/uploads`,
   private to you) and its path is pasted at the prompt, the way a desktop
   terminal pastes a dropped file, so Claude Code attaches an image as

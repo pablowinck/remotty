@@ -11,7 +11,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // Window is one tmux window, which the UI shows as one agent tab.
@@ -25,6 +27,7 @@ type Window struct {
 	Silence  bool   `json:"silence"` // idle long enough that the agent is probably waiting on you
 	Folder   string `json:"folder"`  // "" when the window is in no folder
 	Pinned   bool   `json:"pinned"`  // listed above every folder; its folder stays for when it is unpinned
+	Seen     int64  `json:"seen"`    // unix ms a browser last opened it, 0 if never
 }
 
 // Tmux drives one session on one server socket. Socket is a tmux -S path, so
@@ -47,7 +50,7 @@ var (
 // and a folder with a tab in it (validName refuses one, but tmux set by hand
 // does not) split "jobs\tmovvia" + "seo" into folder "jobs", name "movvia\tseo":
 // the agent showed outside the folder however often it was moved in.
-const listFormat = "#{window_id}\t#{window_index}\t#{window_active}\t#{window_bell_flag}\t#{window_activity_flag}\t#{window_silence_flag}\t#{" + pinnedOption + "}\t#{window_name}\t#{" + folderOption + "}"
+const listFormat = "#{window_id}\t#{window_index}\t#{window_active}\t#{window_bell_flag}\t#{window_activity_flag}\t#{window_silence_flag}\t#{" + pinnedOption + "}\t#{" + seenOption + "}\t#{window_name}\t#{" + folderOption + "}"
 
 func (t Tmux) run(args ...string) (string, error) {
 	out, err := exec.Command("tmux", append([]string{"-S", t.Socket}, args...)...).CombinedOutput()
@@ -110,15 +113,16 @@ func (t Tmux) List() ([]Window, error) {
 func parseWindows(out string) []Window {
 	windows := []Window{}
 	for _, line := range strings.Split(strings.TrimRight(out, "\n"), "\n") { // not TrimSpace: it eats the tab before an empty folder
-		f := strings.SplitN(line, "\t", 9)
-		if len(f) != 9 {
+		f := strings.SplitN(line, "\t", 10)
+		if len(f) != 10 {
 			continue
 		}
 		var index int
 		fmt.Sscan(f[1], &index)
+		seen, _ := strconv.ParseInt(f[7], 10, 64) // empty: never opened
 		windows = append(windows, Window{
 			ID: f[0], Index: index, Active: f[2] == "1",
-			Bell: f[3] == "1", Activity: f[4] == "1", Silence: f[5] == "1", Pinned: f[6] == "1", Name: f[7], Folder: f[8],
+			Bell: f[3] == "1", Activity: f[4] == "1", Silence: f[5] == "1", Pinned: f[6] == "1", Seen: seen, Name: f[8], Folder: f[9],
 		})
 	}
 	return windows
@@ -158,6 +162,10 @@ func (t Tmux) Rename(id, name string) error {
 }
 
 const pinnedOption = "@remotty-pinned"
+
+// seenOption is when a browser last opened the window, for the "Recent first"
+// list. In tmux, not the browser, so every device sees the same order.
+const seenOption = "@remotty-seen"
 
 // SetPinned pins window id above the folders, or unpins it. A window option,
 // like its folder, so every client sees the same pins.
@@ -233,6 +241,7 @@ func (t Tmux) AttachCommand(id string) ([]string, error) {
 		return nil, ErrNoWindow
 	}
 	t.forwardLinks()
+	t.run("set-option", "-w", "-t", id, seenOption, strconv.FormatInt(time.Now().UnixMilli(), 10)) // best effort: only the order suffers
 	return []string{
 		"tmux", "-S", t.Socket,
 		"new-session", "-t", "=" + t.Session,

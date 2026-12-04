@@ -65,7 +65,7 @@ function saveCollapsed(set) {
 
 const stateOf = (w) => (w.bell ? 'bell' : w.silence ? 'waiting' : w.activity ? 'activity' : 'idle');
 
-export function createSessions({ onSelect, onError, onStatus = () => {}, focusTerminal, holdKeys = () => {}, onOpen = () => {}, onReachable = () => {} }) {
+export function createSessions({ onSelect, onError, onStatus = () => {}, focusTerminal, holdKeys = () => {}, onOpen = () => {}, onReachable = () => {}, recentFirst = () => false }) {
   const list = document.getElementById('tab-list');
   const find = document.getElementById('find');
   const menu = document.getElementById('tab-menu');
@@ -114,7 +114,9 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   const ancestorFolded = (f) => folded(parentOf(f)) && parentOf(f) !== '';
 
   // Display order: the pinned ones, each folder with its windows, in creation order, then the loose ones.
-  const ordered = () => [...pinned(), ...folders.flatMap(inFolder), ...inFolder('')];
+  // Recent first (Settings): the pinned ones, then the rest by when a browser last opened them, folders ignored.
+  const byRecent = () => windows.filter((w) => !w.pinned).sort((a, b) => b.seen - a.seen);
+  const ordered = () => [...pinned(), ...(recentFirst() ? byRecent() : [...folders.flatMap(inFolder), ...inFolder('')])];
 
   // A number matches the window index exactly; anything else matches the name.
   function visible() {
@@ -142,6 +144,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     const shown = (f) => inFolder(f).filter((w) => !folded(f) || w.id === current);
     const header = (f) => (ancestorFolded(f) ? [] : [{ header: f }]);
     const top = pinned().length ? [{ pinnedHeader: true }, ...pinned()] : [];
+    if (recentFirst()) return [...top, ...byRecent()];
     return [...top, ...folders.flatMap((f) => [...header(f), ...shown(f)]), ...inFolder('')];
   }
 
@@ -321,7 +324,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     li.dataset.state = stateOf(w);
     li.dataset.folder = folderOf(w);
     li.dataset.pinned = String(w.pinned);
-    const indent = !query() && !w.pinned && folderOf(w) !== '';
+    const indent = !query() && !recentFirst() && !w.pinned && folderOf(w) !== '';
     li.classList.toggle('in-folder', indent);
     li.style.setProperty('--depth', indent ? depthOf(folderOf(w)) : 0);
     li.setAttribute('aria-current', String(w.id === current));
@@ -369,7 +372,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
 
   list.addEventListener('pointerdown', (e) => {
     const li = e.target.closest('li[data-id], li.folder');
-    if (!li || e.button !== 0 || e.target.closest('.more') || query()) return;
+    if (!li || e.button !== 0 || e.target.closest('.more') || query() || recentFirst()) return; // recent first: the order is automatic
     drag = { li, x: e.clientX, y: e.clientY, on: false, moved: false, pointerId: e.pointerId, pointerType: e.pointerType };
     dragged = false;
     if (e.pointerType === 'touch') drag.hold = setTimeout(() => startDrag(), HOLD_MS);
@@ -747,7 +750,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
       const order = ordered();
       const at = order.findIndex((w) => w.id === current);
       const neighbour = order[at + delta];
-      if (at < 0 || !neighbour) return;
+      if (at < 0 || !neighbour || recentFirst()) return;
       await move(current, neighbour.id, delta > 0, false);
       if (neighbour.pinned !== order[at].pinned) await setPinned(current, neighbour.pinned, false);
       if (!neighbour.pinned && folderOf(neighbour) !== folderOf(order[at])) await setFolder(current, folderOf(neighbour));

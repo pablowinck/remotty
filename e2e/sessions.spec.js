@@ -470,3 +470,40 @@ test('on a touch screen every agent shows its ⋯; with a mouse only the row poi
     await context.close();
   }
 });
+
+// Recent first (Settings): the agent opened last goes to the top, on every
+// device, since the stamp lives in tmux; folders are not shown in that mode.
+test('recent first lists the agents last opened on top, ignoring folders', async ({ page, host }) => {
+  host.tmux('new-window', '-d', '-t', '=main:', '-n', 'alfa');
+  host.tmux('new-window', '-d', '-t', '=main:', '-n', 'beta');
+  host.tmux('set-option', '-t', '=main:', '@remotty-folders', 'billing');
+  const beta = host.windows().find((w) => w.name === 'beta');
+  host.tmux('set-option', '-w', '-t', beta.id, '@remotty-folder', 'billing');
+  await pair(page, host);
+  const names = () => page.locator('#tab-list li[data-id] .name').allTextContents();
+  const row = (name) => page.locator('#tab-list li', { has: page.locator('.name', { hasText: name }) });
+  await expect(page.locator('#tab-list li.folder')).toHaveText(/billing/); // anchor: folders show by default
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Appearance' }).click();
+  await page.getByRole('switch', { name: /Recent first/ }).check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#tab-list li.folder')).toHaveCount(0);
+
+  await row('beta').click();
+  await expect.poll(async () => (await names())[0]).toBe('beta');
+  await row('alfa').click();
+  await expect.poll(async () => (await names()).slice(0, 2)).toEqual(['alfa', 'beta']);
+  await expect(row('beta')).not.toHaveClass(/in-folder/);
+  const alfa = host.windows().find((w) => w.name === 'alfa');
+  expect(Number(host.tmux('show-options', '-wv', '-t', alfa.id, '@remotty-seen'))).toBeGreaterThan(0);
+
+  await page.reload(); // the choice sticks on this device
+  await expect.poll(async () => (await names()).slice(0, 2)).toEqual(['alfa', 'beta']);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Appearance' }).click();
+  await page.getByRole('switch', { name: /Recent first/ }).uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#tab-list li.folder')).toHaveText(/billing/);
+  await expect(row('beta')).toHaveClass(/in-folder/);
+});

@@ -7,6 +7,7 @@ import { wireShortcutsPane } from './shortcuts.js';
 
 const KEYS_KEY = 'remotty.keys';
 const THEME_KEY = 'remotty.theme';
+const RECENT_KEY = 'remotty.recent';
 const THEMES = ['graphite', 'ghostty'];
 const FONT_KEY = 'remotty.font-size';
 const FONT_MIN = 10;
@@ -26,6 +27,11 @@ export function savedFontSize() {
   return Number.isInteger(px) && px >= FONT_MIN && px <= FONT_MAX ? px : null;
 }
 
+// Whether this device lists agents most recently opened first; off until it says so.
+export function recentFirst() {
+  try { return localStorage.getItem(RECENT_KEY) === '1'; } catch { return false; }
+}
+
 const idOf = (b) => b.dataset.key || b.dataset.mod || b.dataset.action;
 // What each key does, in words, next to its cap.
 const MEANING = {
@@ -33,7 +39,7 @@ const MEANING = {
   enter: 'Enter', 'ctrl-c': 'Interrupt (Ctrl+C)', left: 'Arrow left', right: 'Arrow right', paste: 'Paste the clipboard',
 };
 
-export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcuts = () => {}, onFontSize = () => {}, fontSize = () => 14 } = {}) {
+export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcuts = () => {}, onFontSize = () => {}, fontSize = () => 14, onRecent = () => {} } = {}) {
   const bar = document.getElementById('keys');
   const fixed = bar.querySelector('[data-action="attach"]'); // configurable keys go before it
   const buttons = new Map([...bar.querySelectorAll('button')].filter((b) => b.dataset.action !== 'attach' && b.dataset.action !== 'record').map((b) => [idOf(b), b]));
@@ -172,6 +178,12 @@ export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcu
     onFontSize(px);
   });
 
+  const recent = document.getElementById('recent-first');
+  recent.addEventListener('change', () => {
+    try { localStorage.setItem(RECENT_KEY, recent.checked ? '1' : ''); } catch {}
+    onRecent();
+  });
+
   const tabs = wireTabs(document.getElementById('settings-nav'));
 
   apply();
@@ -180,6 +192,7 @@ export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcu
       render();
       shortcuts.open();
       picker.querySelector(`[value="${savedTheme()}"]`).checked = true;
+      recent.checked = recentFirst();
       showSize(fontSize());
       dialog.showModal();
       tabs.focus();

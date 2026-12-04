@@ -1,4 +1,4 @@
-// Settings: the theme; which keys the bar under the terminal shows, and in what
+// Settings: the theme and the terminal's text size; which keys the bar under the terminal shows, and in what
 // order; and the app's keyboard shortcuts (shortcuts.js).
 // It is this device's own business, like the sidebar width: a phone wants every
 // key, a PC with a real keyboard wants none. The microphone and attach are not
@@ -8,12 +8,22 @@ import { wireShortcutsPane } from './shortcuts.js';
 const KEYS_KEY = 'remotty.keys';
 const THEME_KEY = 'remotty.theme';
 const THEMES = ['graphite', 'ghostty'];
+const FONT_KEY = 'remotty.font-size';
+const FONT_MIN = 10;
+const FONT_MAX = 24; // index.html's range input holds the same bounds
 
 // The theme this device picked; graphite until it picks another.
 export function savedTheme() {
   let name = null;
   try { name = localStorage.getItem(THEME_KEY); } catch {}
   return THEMES.includes(name) ? name : 'graphite';
+}
+
+// The terminal's text size this device picked, in px; null keeps the theme's own.
+export function savedFontSize() {
+  let px = NaN;
+  try { px = Number(localStorage.getItem(FONT_KEY) || NaN); } catch {}
+  return Number.isInteger(px) && px >= FONT_MIN && px <= FONT_MAX ? px : null;
 }
 
 const idOf = (b) => b.dataset.key || b.dataset.mod || b.dataset.action;
@@ -23,7 +33,7 @@ const MEANING = {
   enter: 'Enter', 'ctrl-c': 'Interrupt (Ctrl+C)', left: 'Arrow left', right: 'Arrow right', paste: 'Paste the clipboard',
 };
 
-export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcuts = () => {} } = {}) {
+export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcuts = () => {}, onFontSize = () => {}, fontSize = () => 14 } = {}) {
   const bar = document.getElementById('keys');
   const fixed = bar.querySelector('[data-action="attach"]'); // configurable keys go before it
   const buttons = new Map([...bar.querySelectorAll('button')].filter((b) => b.dataset.action !== 'attach' && b.dataset.action !== 'record').map((b) => [idOf(b), b]));
@@ -146,7 +156,20 @@ export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcu
   const picker = document.getElementById('theme-picker');
   picker.addEventListener('change', (e) => {
     try { localStorage.setItem(THEME_KEY, e.target.value); } catch {}
-    onTheme(e.target.value);
+    // A theme without a picked size brings its own, once it is applied.
+    Promise.resolve(onTheme(e.target.value)).then(() => showSize(fontSize()));
+  });
+
+  const size = document.getElementById('font-size');
+  const showSize = (px) => {
+    size.value = px;
+    document.getElementById('font-size-value').textContent = `${px} px`;
+  };
+  size.addEventListener('input', () => {
+    const px = Number(size.value);
+    try { localStorage.setItem(FONT_KEY, String(px)); } catch {}
+    showSize(px);
+    onFontSize(px);
   });
 
   const tabs = wireTabs(document.getElementById('settings-nav'));
@@ -157,6 +180,7 @@ export function wireSettings({ onClose = () => {}, onTheme = () => {}, onShortcu
       render();
       shortcuts.open();
       picker.querySelector(`[value="${savedTheme()}"]`).checked = true;
+      showSize(fontSize());
       dialog.showModal();
       tabs.focus();
     },

@@ -4,7 +4,7 @@ import { showPairing } from './features/access.js';
 import { createSessions } from './features/sessions.js';
 import { keepScreenAwake, wireFullscreen } from './features/screen.js';
 import { wireDrawer, wireSidebar, wireSidebarToggle } from './features/sidebar.js';
-import { savedTheme, wireSettings } from './features/settings.js';
+import { savedFontSize, savedTheme, wireSettings } from './features/settings.js';
 import { actionFor, comboLabel, comboOf } from './features/shortcuts.js';
 import { createTerminal } from './features/terminal.js';
 
@@ -75,7 +75,7 @@ async function main() {
   const theme = savedTheme();
   await showTheme(theme); // before xterm opens: it measures its cell once, on the font it has then
   await styled(document.querySelector('link[href="/lib/xterm/xterm.css"]'));
-  const terminal = createTerminal({ onStatus: setStatus, isShortcut, look: theme });
+  const terminal = createTerminal({ onStatus: setStatus, isShortcut, look: theme, fontSize: savedFontSize() });
   const sessions = createSessions({
     onSelect: (id) => {
       document.getElementById('empty').hidden = Boolean(id);
@@ -107,6 +107,8 @@ async function main() {
       await showTheme(name);
       terminal.setLook(name);
     },
+    onFontSize: (px) => terminal.setFontSize(px),
+    fontSize: () => terminal.fontSize,
     onShortcuts: () => {
       showFindKey();
       sessions.redraw(); // the Alt+N chips on the rows

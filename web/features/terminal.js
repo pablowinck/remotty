@@ -56,13 +56,15 @@ const RETRY_MS = [500, 1000, 2000, 4000, 8000];
 // minutes to fail by itself; give up on it and retry instead.
 const CONNECT_MS = 5000;
 
-export function createTerminal({ onStatus, isShortcut = () => false, look = 'graphite' }) {
+export function createTerminal({ onStatus, isShortcut = () => false, look = 'graphite', fontSize = null }) {
+  // The device's own text size, if it picked one, wins over the theme's.
+  const lookOf = (name) => ({ ...(LOOKS[name] ?? LOOKS.graphite), ...(fontSize && { fontSize }) });
   const term = new Terminal({
     // The history lives in tmux (copy mode), so xterm's own stays empty. With
     // any scrollback, fit reserves 14px on the right for a scrollbar that never
     // shows: an empty strip, and text off-centre against the left margin.
     scrollback: 0,
-    ...(LOOKS[look] ?? LOOKS.graphite),
+    ...lookOf(look),
   });
   const fit = new FitAddon();
   term.loadAddon(fit);
@@ -218,10 +220,16 @@ export function createTerminal({ onStatus, isShortcut = () => false, look = 'gra
   // (into the terminal) after typing in the finder.
   const focus = () => (!byTouch() || document.activeElement?.matches('input, textarea')) && term.focus();
   const setLook = (name) => {
-    term.options = LOOKS[name] ?? LOOKS.graphite;
+    term.options = lookOf(name);
     fit.fit();
   };
-  return { connect, hold, retry, focus, setLook, get windowId() { return windowId; } };
+  // fit changes cols and rows, and onResize tells tmux: the agent redraws to the new size.
+  const setFontSize = (px) => {
+    fontSize = px;
+    term.options = { fontSize: px };
+    fit.fit();
+  };
+  return { connect, hold, retry, focus, setLook, setFontSize, get fontSize() { return term.options.fontSize; }, get windowId() { return windowId; } };
 }
 
 // tmux 3.5+ asks the terminal on attach: device attributes (DA1, DA2) and the

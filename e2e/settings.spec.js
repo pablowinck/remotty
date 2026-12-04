@@ -136,3 +136,35 @@ test('the theme is graphite by default, and Ghostty is a choice that sticks', as
   expect((await look()).bg).toBe('rgb(40, 44, 52)');
   expect(await page.evaluate(() => document.fonts.check('13px "JetBrains Mono"'))).toBe(true); // the embedded font, loaded
 });
+
+// For a big or a small monitor: the device picks the terminal's text size, tmux
+// gets the new columns (the agent redraws to fit), and the size outlives a
+// theme switch and a reload.
+test('the terminal font size is a per-device choice that sticks', async ({ page, host }) => {
+  await pair(page, host);
+  const px = () => page.evaluate(() => getComputedStyle(document.querySelector('#terminal .xterm-rows')).fontSize);
+  const width = () => Number(host.tmux('display-message', '-p', '-t', host.windows()[0].id, '#{window_width}').trim());
+  await typeInTerminal(page, 'echo fonte-$((6*7))\n');
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('fonte-42'); // anchor: a live terminal
+  expect(await px()).toBe('14px'); // graphite's own
+  const before = width();
+
+  await openSettings(page, 'Appearance');
+  const slider = page.getByLabel('Terminal font');
+  await expect(slider).toHaveValue('14');
+  await slider.fill('20');
+  await expect(page.locator('#font-size-value')).toHaveText('20 px');
+  await expect.poll(px).toBe('20px');
+  await expect.poll(width).toBeLessThan(before); // bigger letters, fewer columns on the host
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('fonte-42');
+
+  await page.getByRole('radio', { name: 'Ghostty' }).check();
+  await expect.poll(async () => (await page.evaluate(() => getComputedStyle(document.querySelector('#terminal .xterm-rows')).fontFamily))).toContain('JetBrains Mono');
+  expect(await px()).toBe('20px'); // the theme does not take it back to 13
+
+  await page.reload();
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('fonte-42');
+  expect(await px()).toBe('20px');
+  await openSettings(page, 'Appearance');
+  await expect(page.getByLabel('Terminal font')).toHaveValue('20');
+});

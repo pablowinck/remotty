@@ -175,7 +175,8 @@ remotty revoke ID   # unpair; its open terminals close within a second
   a preview of the bar above. It is per device: a touch screen starts with every
   key, a mouse and keyboard with none. 🎤 and 📎 always show.
   **Settings → Appearance** picks the theme, per device: Graphite (the default) or
-  Ghostty (its stock colours and JetBrains Mono 13, embedded).
+  Ghostty (its stock colours and JetBrains Mono 13, embedded), and the terminal's
+  text size (10 to 24 px, for a big or a small screen), which stays across themes.
 - ⌘-click a link (Ctrl-click off Apple) to open it: plain-text URLs and the OSC 8
   links Claude Code prints. With the page open on the host itself, the host opens
   it in its default browser (`open` on macOS, `xdg-open` on Linux); anywhere else,

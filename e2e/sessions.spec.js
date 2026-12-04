@@ -70,6 +70,25 @@ test('a bell in a background window lights up its tab', async ({ page, host }) =
   await expect(page.locator('#tab-list li', { hasText: 'barulhento' })).toHaveAttribute('data-state', 'bell');
 });
 
+// What Claude Code's hooks run (`remotty hooks install`), from inside the agent's window.
+test('an agent asking or finishing lights its tab, and opening it puts the dot out', async ({ page, host }) => {
+  host.tmux('new-window', '-d', '-t', '=main:', '-n', 'pergunta');
+  host.tmux('new-window', '-d', '-t', '=main:', '-n', 'pronto');
+  await pair(page, host);
+  const row = (name) => page.locator('#tab-list li', { hasText: name });
+  for (const [name, state] of [['pergunta', 'ask'], ['pronto', 'done']]) {
+    const w = host.windows().find((x) => x.name === name);
+    host.tmux('send-keys', '-t', w.id, `"${BIN}" attention ${state}`, 'Enter');
+    await expect(row(name)).toHaveAttribute('data-state', state);
+  }
+  // Each state has its own colour, so the two are told apart at a glance.
+  const colour = (name) => row(name).locator('.dot').evaluate((d) => getComputedStyle(d).backgroundColor);
+  expect(await colour('pergunta')).not.toBe(await colour('pronto'));
+  await row('pronto').locator('.name').click();
+  await expect(row('pronto')).toHaveAttribute('data-state', 'idle');
+  await expect(row('pergunta')).toHaveAttribute('data-state', 'ask'); // anchor: only the opened one went out
+});
+
 test('a window name with markup is shown as text', async ({ page, host }) => {
   host.tmux('new-window', '-d', '-t', '=main:', '-n', '<img src=x onerror=alert(1)>');
   let dialog = false;

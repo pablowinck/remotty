@@ -81,9 +81,13 @@ remotty revoke ID   # unpair; its open terminals close within a second
 
 ## Using it
 
-- The left column lists every window of the tmux session `main`. A red dot is a
-  bell, amber means the window has been silent for a while (an agent waiting on
-  you, if you set `monitor-silence` in tmux), blue is fresh output.
+- The left column lists every window of the tmux session `main`. Amber: an
+  agent asks you something (a question or a permission prompt). Green: it
+  finished while you were looking at another tab. Opening the tab puts either
+  out. Red is a terminal bell. Claude Code's own hooks set amber and green, so
+  they never depend on the model remembering; install them once with
+  `remotty hooks install` (it adds to `~/.claude/settings.json` and keeps what is
+  there). Sessions started before that do not light up.
 - **Keyboard first.** `Alt+1`…`Alt+9` open the first nine agents as the list
   shows them, top to bottom (each tab shows its chip; collapsing a folder or
   typing in the finder renumbers them), `Alt+↓` / `Alt+↑` go to the next or previous one. `Ctrl+Shift+K`
@@ -232,7 +236,8 @@ It talks to tmux directly, as you, so it needs no pairing and no running server;
 the page shows what it does within a couple of seconds. Pass the same
 `-tmux-socket` / `-session` as `serve` if you changed them. Tools:
 
-- `list_agents`: every window (id like `@3`, name, folder, idle or ringing) and
+- `list_agents`: every window (id like `@3`, name, folder, idle or ringing,
+  `attention`: `ask`, `done` or empty) and
   every folder; the agent's own window is marked `self`.
 - `create_agent` (name, optional folder, dir, command, e.g. `claude`, and
   `pinned`), `rename_agent`, `close_agent`, `duplicate_agent`, `move_agent`,

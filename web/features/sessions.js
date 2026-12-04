@@ -77,7 +77,10 @@ function saveCollapsed(set) {
   } catch {}
 }
 
-const stateOf = (w) => (w.bell ? 'bell' : w.silence ? 'waiting' : w.activity ? 'activity' : 'idle');
+// attention comes from the agent's own hooks (`remotty hooks install`). tmux's
+// silence flag is not used: it stays on once a window was quiet for a moment.
+const STATES = ['ask', 'bell', 'done', 'activity']; // the first one an agent in a folder has lights the folder
+const stateOf = (w) => (w.attention === 'ask' ? 'ask' : w.bell ? 'bell' : w.attention === 'done' ? 'done' : w.activity ? 'activity' : 'idle');
 
 export function createSessions({ onSelect, onError, onStatus = () => {}, focusTerminal, holdKeys = () => {}, onOpen = () => {}, onReachable = () => {}, recentFirst = () => false }) {
   const list = document.getElementById('tab-list');
@@ -228,7 +231,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     li.dataset.folder = f;
     li.style.setProperty('--depth', depthOf(f) - 1);
     li.setAttribute('aria-expanded', String(!collapsed.has(f)));
-    li.dataset.state = ['bell', 'waiting', 'activity'].find((s) => inside.some((w) => stateOf(w) === s)) || 'idle';
+    li.dataset.state = STATES.find((s) => inside.some((w) => stateOf(w) === s)) || 'idle';
     const dot = document.createElement('span');
     dot.className = 'dot';
     const name = document.createElement('span');

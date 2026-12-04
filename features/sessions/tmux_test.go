@@ -131,15 +131,15 @@ func TestRejectsBadNames(t *testing.T) {
 
 func TestParseWindows(t *testing.T) {
 	// tmux escapes a tab in window_name; one in the folder option arrives raw.
-	out := "@1\t1\t1\t0\t0\t1\t\t\tbash\t\n@7\t2\t0\t1\t1\t1\t1\t1733300000\tnome\\tcom tab\tbill\ting\n"
+	out := "@1\t1\t1\t0\t0\t1\t\t\t\tbash\t\n@7\t2\t0\t1\t1\t1\t1\t1733300000\task\tnome\\tcom tab\tbill\ting\n"
 	got := parseWindows(out)
 	if len(got) != 2 {
 		t.Fatalf("want 2 windows, got %d", len(got))
 	}
-	if !got[0].Active || got[0].Bell || got[0].Name != "bash" || got[0].Folder != "" || got[0].Pinned || got[0].Seen != 0 {
+	if !got[0].Active || got[0].Bell || got[0].Name != "bash" || got[0].Folder != "" || got[0].Pinned || got[0].Seen != 0 || got[0].Attention != "" {
 		t.Errorf("window 1 flags wrong: %+v", got[0])
 	}
-	if got[1].ID != "@7" || !got[1].Bell || !got[1].Silence || got[1].Name != `nome\tcom tab` || got[1].Folder != "bill\ting" || !got[1].Pinned || got[1].Seen != 1733300000 {
+	if got[1].ID != "@7" || !got[1].Bell || !got[1].Silence || got[1].Name != `nome\tcom tab` || got[1].Folder != "bill\ting" || !got[1].Pinned || got[1].Seen != 1733300000 || got[1].Attention != "ask" {
 		t.Errorf("window 2 parsed wrong: %+v", got[1])
 	}
 }

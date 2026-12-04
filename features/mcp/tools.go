@@ -62,7 +62,7 @@ var (
 )
 
 var tools = []tool{
-	{Name: "list_agents", Description: "List the agent windows (id, name, folder, whether idle or ringing) and every folder.",
+	{Name: "list_agents", Description: "List the agent windows (id, name, folder, whether idle or ringing, attention: \"ask\" when it waits on an answer, \"done\" when it finished unseen) and every folder.",
 		InputSchema: schema(nil, map[string]any{}), run: listAgents},
 	{Name: "create_agent", Description: "Open a new window, optionally in a folder and directory, optionally typing a command into it (e.g. \"claude\"). Returns its id.",
 		InputSchema: schema([]string{"name"}, map[string]any{"name": nameProp, "folder": folderProp,

@@ -28,6 +28,9 @@ type Window struct {
 	Folder   string `json:"folder"`  // "" when the window is in no folder
 	Pinned   bool   `json:"pinned"`  // listed above every folder; its folder stays for when it is unpinned
 	Seen     int64  `json:"seen"`    // unix ms a browser last opened it, 0 if never
+	// "ask" (it waits on your answer), "done" (it finished while nobody looked)
+	// or "": set by Claude Code's hooks through `remotty attention`.
+	Attention string `json:"attention"`
 }
 
 // Tmux drives one session on one server socket. Socket is a tmux -S path, so
@@ -50,7 +53,7 @@ var (
 // and a folder with a tab in it (validName refuses one, but tmux set by hand
 // does not) split "jobs\tmovvia" + "seo" into folder "jobs", name "movvia\tseo":
 // the agent showed outside the folder however often it was moved in.
-const listFormat = "#{window_id}\t#{window_index}\t#{window_active}\t#{window_bell_flag}\t#{window_activity_flag}\t#{window_silence_flag}\t#{" + pinnedOption + "}\t#{" + seenOption + "}\t#{window_name}\t#{" + folderOption + "}"
+const listFormat = "#{window_id}\t#{window_index}\t#{window_active}\t#{window_bell_flag}\t#{window_activity_flag}\t#{window_silence_flag}\t#{" + pinnedOption + "}\t#{" + seenOption + "}\t#{" + attentionOption + "}\t#{window_name}\t#{" + folderOption + "}"
 
 func (t Tmux) run(args ...string) (string, error) {
 	out, err := exec.Command("tmux", append([]string{"-S", t.Socket}, args...)...).CombinedOutput()
@@ -113,8 +116,8 @@ func (t Tmux) List() ([]Window, error) {
 func parseWindows(out string) []Window {
 	windows := []Window{}
 	for _, line := range strings.Split(strings.TrimRight(out, "\n"), "\n") { // not TrimSpace: it eats the tab before an empty folder
-		f := strings.SplitN(line, "\t", 10)
-		if len(f) != 10 {
+		f := strings.SplitN(line, "\t", 11)
+		if len(f) != 11 {
 			continue
 		}
 		var index int
@@ -122,7 +125,7 @@ func parseWindows(out string) []Window {
 		seen, _ := strconv.ParseInt(f[7], 10, 64) // empty: never opened
 		windows = append(windows, Window{
 			ID: f[0], Index: index, Active: f[2] == "1",
-			Bell: f[3] == "1", Activity: f[4] == "1", Silence: f[5] == "1", Pinned: f[6] == "1", Seen: seen, Name: f[8], Folder: f[9],
+			Bell: f[3] == "1", Activity: f[4] == "1", Silence: f[5] == "1", Pinned: f[6] == "1", Seen: seen, Attention: f[8], Name: f[9], Folder: f[10],
 		})
 	}
 	return windows
@@ -242,6 +245,7 @@ func (t Tmux) AttachCommand(id string) ([]string, error) {
 	}
 	t.forwardLinks()
 	t.run("set-option", "-w", "-t", id, seenOption, strconv.FormatInt(time.Now().UnixMilli(), 10)) // best effort: only the order suffers
+	t.clearAttention(id)
 	return []string{
 		"tmux", "-S", t.Socket,
 		"new-session", "-t", "=" + t.Session,

@@ -209,7 +209,7 @@ export function createTerminal({ onStatus, isShortcut = () => false, look = 'gra
   term.onResize(sendResize);
   new ResizeObserver(() => fit.fit()).observe(document.getElementById('stage'));
 
-  wireKeyBar({ send, toggleCtrl: () => setCtrl(!ctrlArmed), focus: () => byTouch() || term.focus(), onStatus });
+  wireKeyBar({ send, paste: (text) => term.paste(text), toggleCtrl: () => setCtrl(!ctrlArmed), focus: () => byTouch() || term.focus(), onStatus });
   const screen = document.getElementById('terminal');
   wireTouchHold(screen, wireCopySheet(term, onStatus));
   wireTouchScroll(screen, term, () => document.getElementById('copy-sheet').open);
@@ -244,7 +244,7 @@ const KEYS = {
 
 // On-screen keys for what a tablet keyboard lacks. Buttons don't steal focus,
 // so the soft keyboard stays up while you tap them.
-function wireKeyBar({ send, toggleCtrl, focus, onStatus }) {
+function wireKeyBar({ send, paste, toggleCtrl, focus, onStatus }) {
   const bar = document.getElementById('keys');
   bar.addEventListener('pointerdown', (e) => e.preventDefault());
   bar.addEventListener('click', async (e) => {
@@ -254,7 +254,7 @@ function wireKeyBar({ send, toggleCtrl, focus, onStatus }) {
     if (b.dataset.mod === 'ctrl') toggleCtrl();
     if (b.dataset.action === 'paste') {
       try {
-        send(await navigator.clipboard.readText());
+        paste(await navigator.clipboard.readText()); // bracketed, like Ctrl+V: a "\n" must not run the line
       } catch {
         onStatus('Clipboard needs HTTPS and permission');
       }

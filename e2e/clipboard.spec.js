@@ -108,3 +108,16 @@ test('Ctrl+V pastes the clipboard text into the program', async ({ page, host })
   await page.keyboard.press('Enter');
   await expect.poll(() => host.capture(host.windows()[0].id)).toMatch(/^got:\[colado-ok\]$/m);
 });
+
+// The key bar's Paste is how a touch screen pastes: it must be the same bracketed
+// paste as Ctrl+V, or a "\n" in the text runs the line before the user sees it.
+test('the Paste key pastes as a bracketed paste, like Ctrl+V', async ({ page, host }) => {
+  await pair(page, host);
+  await page.evaluate(() => navigator.clipboard.writeText('a\nbZ'));
+  await typeInTerminal(page, "printf '\\033[?2004h'; IFS= read -rs -d Z x; printf 'got:%s:%s\\n' $((6*7)) \"$x\" | cat -v\n");
+  await page.waitForTimeout(300);
+  await page.locator('#keys').getByRole('button', { name: 'Paste' }).click();
+  await expect.poll(() => host.capture(host.windows()[0].id)).toMatch(/^got:42:/m); // anchor: it arrived
+  expect(host.capture(host.windows()[0].id)).toMatch(/^got:42:\^\[\[200~a/m);
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('got:42:^[[200~a');
+});

@@ -148,3 +148,39 @@ func TestCloseUndoableRejectsBadAndMissingIDs(t *testing.T) {
 		t.Errorf("missing id = %v", err)
 	}
 }
+
+// Closing the only window used to end the session, and the folder list lives
+// in a session option: ⌘W on the last tab wiped every folder, and ⌘Z brought
+// the tab back outside its folder.
+func TestClosingTheLastWindowKeepsTheFolders(t *testing.T) {
+	tm := newTestTmux(t)
+	windows, err := tm.List()
+	if err != nil || len(windows) != 1 {
+		t.Fatalf("list = %v, %v; want the one window Ensure made", windows, err)
+	}
+	id := windows[0].ID
+	if err := tm.AddFolder("jobs"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tm.SetFolder(id, "jobs"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tm.CloseUndoable(id); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	if hasWindow(t, tm, id) {
+		t.Fatal("a closed window is still listed") // anchor: it really closed
+	}
+	if f, err := tm.Folders(); err != nil || len(f) != 1 || f[0] != "jobs" {
+		t.Fatalf("folders after closing the last window = %q, %v; want [jobs]", f, err)
+	}
+	if back, err := tm.ReopenLast(); err != nil || back != id {
+		t.Fatalf("reopen = %q, %v; want %q", back, err, id)
+	}
+	windows, _ = tm.List()
+	for _, w := range windows {
+		if w.ID == id && w.Folder != "jobs" {
+			t.Fatalf("the reopened window is in folder %q, want jobs", w.Folder)
+		}
+	}
+}

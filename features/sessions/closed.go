@@ -38,6 +38,13 @@ func (t Tmux) CloseUndoable(id string) error {
 			return err
 		}
 	}
+	// The last window leaving would end the session and its options with it (the
+	// folder list); the fresh shell it would be recreated with comes first instead.
+	if n, _ := t.run("display-message", "-p", "-t", id, "#{session_windows}"); strings.TrimSpace(n) == "1" {
+		if _, err := t.run(append([]string{"new-window", "-d", "-t", "=" + t.Session + ":"}, inHome()...)...); err != nil {
+			return err
+		}
+	}
 	stamp := fmt.Sprint(time.Now().UnixNano())
 	// The tmux server's own PATH may lack Homebrew (launchd), so name tmux in full.
 	bin, err := exec.LookPath("tmux")

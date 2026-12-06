@@ -48,6 +48,35 @@ test('recording a voice note uploads it and types its path', async ({ page, host
   expect(await page.evaluate(() => window.__liveTracks)).toBe(0);
 });
 
+// iOS takes a while to hand over the mic: a second tap meanwhile must not start
+// a second recorder that nothing can stop, leaving the mic on.
+test('a double tap on the mic leaves no recording running', async ({ page, host }) => {
+  await page.addInitScript(() => {
+    window.__liveTracks = 0;
+    const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      await new Promise((r) => setTimeout(r, 400));
+      const stream = await get(c);
+      for (const t of stream.getTracks()) {
+        window.__liveTracks++;
+        const stop = t.stop.bind(t);
+        t.stop = () => { if (t.readyState === 'live') window.__liveTracks--; stop(); };
+      }
+      return stream;
+    };
+  });
+  await pair(page, host);
+  const mic = page.getByRole('button', { name: 'Record a voice note' });
+  await mic.click();
+  await mic.click();
+  await expect(mic).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__liveTracks)).toBe(1); // anchor: one mic on, not two
+  await mic.click(); // stop
+  await expect(mic).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() => window.__liveTracks)).toBe(0);
+});
+
 test('the page may use the microphone but still no camera or location', async ({ request, host }) => {
   const policy = (await request.get(`${host.origin}/`)).headers()['permissions-policy'];
   expect(policy).toContain('microphone=(self)');

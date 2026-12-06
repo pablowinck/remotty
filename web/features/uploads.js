@@ -88,6 +88,7 @@ function wireRecorder(button, deps) {
   let recorder = null;
   let why = ''; // set when the phone, not the user, ended the note
   let started = 0;
+  let opening = false; // a tap while iOS hands over the mic would start a second, unstoppable recorder
   const setRecording = (on) => button.setAttribute('aria-pressed', String(on));
   const cut = (reason) => {
     if (!recorder) return;
@@ -99,12 +100,16 @@ function wireRecorder(button, deps) {
 
   button.addEventListener('click', async () => {
     if (recorder) return recorder.stop();
+    if (opening) return;
     let stream;
+    opening = true;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
       deps.onStatus(e.name === 'NotAllowedError' ? 'Allow the microphone to record' : `No microphone: ${e.message}`);
       return;
+    } finally {
+      opening = false;
     }
     const chunks = [];
     const screen = keepScreenOn();

@@ -162,8 +162,9 @@ remotty revoke ID   # unpair; its open terminals close within a second
   Its "When" menu also goes back to the layout as it was at a snapshot: remotty
   keeps one every 30 min while the layout changes (and a new one after tmux or
   the machine restarts), in `~/.local/state/remotty/snapshots.json`, so after
-  days off "As it was 3 days ago" is still there. It reopens what of that layout
-  is not open now, after the agents that are: every folder, empty ones too, each
+  days off "As it was 3 days ago" is still there. The menu lists the 10 newest
+  points, skipping one that would reopen the same as a newer one. It reopens
+  what of that layout is not open now, after the agents that are: every folder, empty ones too, each
   tab with its name, folder, pin and directory, Claude Code conversations through
   the restore command with their `--model`, `--permission-mode`, `--add-dir` and
   `--dangerously-skip-permissions`. Other tabs come back as a shell in their

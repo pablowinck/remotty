@@ -3,6 +3,7 @@ package sessions
 import (
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -128,6 +129,40 @@ func TestRestorePointReopensOnlyWhatIsMissing(t *testing.T) {
 	}
 	if again, _ := r.RestorePoint(points[0].ID, []int{0, 1, 2, 3}); len(again) != 0 {
 		t.Fatalf("a second tap reopened %q", again)
+	}
+}
+
+// The When menu lists one point per distinct thing to reopen, newest first, at
+// most listedPoints: half-hourly points with the same missing tabs were a wall.
+func TestPointsHideRepeatsAndKeepTen(t *testing.T) {
+	tm := newTestTmux(t)
+	r := snapRestorer(t, tm, fakeClaude(t, t.TempDir()))
+	var points []Snapshot
+	add := func(name string, folders ...string) {
+		id := int64(1000 - len(points))
+		points = append(points, Snapshot{ID: id, Taken: time.Unix(id, 0), Session: "before-the-crash", Folders: folders, Tabs: []SnapTab{{Name: name}}})
+	}
+	add("a")
+	add("a")
+	add("a", "pasta") // same tab, but a folder gone too: reopening it does more
+	for i := 0; i < 12; i++ {
+		add(strconv.Itoa(i))
+		add(strconv.Itoa(i))
+	}
+	if err := writeFileAtomic(r.SnapshotsFile, points); err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.Points()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for _, p := range got {
+		ids = append(ids, p.ID)
+	}
+	want := []int64{1000, 998, 997, 995, 993, 991, 989, 987, 985, 983}
+	if !reflect.DeepEqual(ids, want) {
+		t.Fatalf("listed %v, want %v", ids, want)
 	}
 }
 

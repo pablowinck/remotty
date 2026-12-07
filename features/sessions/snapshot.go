@@ -213,7 +213,12 @@ func (r *Restorer) frozen(cur Snapshot) []Snapshot {
 	return points
 }
 
-// Points lists the frozen snapshots with how many of their tabs are not open now.
+// listedPoints caps the When menu: it listed every half hour with the same tabs to reopen.
+const listedPoints = 10
+
+// Points lists the frozen snapshots with how many of their tabs are not open
+// now, newest first, at most listedPoints. A point that would reopen the same
+// tabs as a newer one is left out: picking either does the same.
 func (r *Restorer) Points() ([]SnapPoint, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -222,11 +227,36 @@ func (r *Restorer) Points() ([]SnapPoint, error) {
 		return nil, err
 	}
 	running := r.Claude.running()
-	list := []SnapPoint{}
+	list, seen := []SnapPoint{}, map[string]bool{}
 	for _, p := range r.frozen(cur) {
-		list = append(list, SnapPoint{ID: p.ID, Taken: p.Taken, Tabs: len(p.Tabs), Missing: len(r.missing(p, cur, running))})
+		gone := r.missing(p, cur, running)
+		key := missingKey(p, cur, gone)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		list = append(list, SnapPoint{ID: p.ID, Taken: p.Taken, Tabs: len(p.Tabs), Missing: len(gone)})
+		if len(list) == listedPoints {
+			break
+		}
 	}
 	return list, nil
+}
+
+// missingKey names what reopening p would bring back: its missing tabs and
+// folders, as they were.
+func missingKey(p, cur Snapshot, gone []int) string {
+	var back Snapshot
+	for _, at := range gone {
+		back.Tabs = append(back.Tabs, p.Tabs[at])
+	}
+	for _, f := range p.Folders {
+		if !slices.Contains(cur.Folders, f) {
+			back.Folders = append(back.Folders, f)
+		}
+	}
+	b, _ := json.Marshal(back)
+	return string(b)
 }
 
 func (r *Restorer) point(id int64) (Snapshot, Snapshot, map[string]int, error) {

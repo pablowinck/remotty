@@ -76,7 +76,7 @@ test('Open agent 1–9 takes the modifiers: the row chips follow, and the keys o
   await done(page);
   await expect(page.locator('#tab-list li[data-index="1"] .hotkey')).toHaveText('Ctrl Alt 2');
 
-  await page.locator('#terminal .xterm-helper-textarea').focus();
+  await expect(page.locator('#terminal .xterm-helper-textarea')).toBeFocused(); // Settings closed: its close event hands the terminal the keys
   await page.keyboard.press('Alt+2');
   await expect(page.locator('#tab-list li[data-index="0"]')).toHaveAttribute('aria-current', 'true'); // the old keys do nothing
   await page.keyboard.press('Control+Alt+2');
@@ -229,7 +229,7 @@ test('a shortcut hides and shows the agent list, sends nothing to the shell, and
   await keysOf(page, 'Show or hide the agent list').click();
   await page.keyboard.press('Alt+Shift+L');
   await done(page);
-  await page.locator('#terminal .xterm-helper-textarea').focus();
+  await expect(page.locator('#terminal .xterm-helper-textarea')).toBeFocused(); // Settings closed: its close event hands the terminal the keys
   await page.keyboard.press('Alt+Shift+B');
   await page.keyboard.press('Alt+Shift+L');
   await expect.poll(hidden).toBe(true); // only the new keys toggled it: the old ones did nothing

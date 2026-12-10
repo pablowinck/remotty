@@ -5,6 +5,31 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.2.3] - 2026-12-10 (code 5)
+
+### Fixed
+
+- **A new note no longer waits behind notes that failed.** With two notes in
+  backoff, a third recorded with the phone reachable sat until the oldest
+  one's backoff ran out (up to 5 min). The queue now sends the oldest note
+  that is ready; still one send at a time.
+- **The crash pause held the whole queue.** A note the watch was sending when
+  the app died still shows as failed ("crashed while sending") and is never
+  resent by itself, but the rest of the queue and new recordings go on. A
+  `paused` left by 0.2.1–0.2.2 for a crash is dropped on update; the wrong
+  token (401) pause stays global.
+
+### Changed
+
+- **Retry and clear live on the queue screen, on UP and DOWN held.** Hold UP
+  sends the failed notes again; hold DOWN asks ("hold DOWN again to clear")
+  and a second hold within 5 s clears them. The screen shows "hold ▲ retry ·
+  hold ▼ clear" and an arc by each key only while there are failed notes.
+  Yes/no (UP/DOWN held) answers only on the home screen. SELECT held does
+  nothing now.
+
+The bridge contract is unchanged.
+
 ## [0.2.2] - 2026-12-10 (code 4)
 
 ### Fixed

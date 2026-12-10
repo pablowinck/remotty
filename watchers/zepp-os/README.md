@@ -111,8 +111,9 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   reports status 0, a retry.
 - **Capacity:** 20 recordings or 4 MB. A full queue refuses to record and says
   so; it never drops an old recording.
-- **Order and retry:** one send at a time, oldest first; backoff 5 s, 10 s,
-  20 s... up to 5 min. It resumes on a BLE reconnect (ZML's `onBleChanged`,
+- **Order and retry:** one send at a time, the oldest note that is ready; a
+  note waiting out its backoff (5 s, 10 s, 20 s... up to 5 min) never holds a
+  newer one back. It resumes on a BLE reconnect (ZML's `onBleChanged`,
   from `@zos/ble` `addListener`) and after every working `/estado` (the home
   screen asks on open and every 30 s). An item caught in transit when the app
   closed goes back to `gravado` on the next start; `X-Voz-Id` keeps that resend
@@ -129,9 +130,10 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
 - **Crash guard:** a note still `transferindo` when the app starts means the
   app died while the watch was sending it (a clean exit turns it back into
   `gravado` in `onDestroy`). It is not resent by itself: it shows as failed,
-  "crashed while sending", and the queue pauses (`paused`). Only holding
-  SELECT on the queue screen sends again (clearing the failed notes also lifts
-  the pause). A bug in the transport costs one reboot, never a loop.
+  "crashed while sending", until you hold UP on the queue screen. The rest of
+  the queue and new recordings go on (0.2.1–0.2.2 paused the whole queue and a
+  new note stuck behind it). A bug in the transport costs one reboot per note,
+  never a loop. Only a wrong token (401) pauses the whole queue (`paused`).
 - **Only while the app is open.** The queue runs in the app's pages; the App
   Service has 600 ms per run, too short for a file transfer, so a closed app
   sends nothing until it is opened again.
@@ -145,10 +147,9 @@ physical keys do the rest, and every result is felt as a vibration.
 |---|---|---|---|---|
 | tap anywhere | record | record | record | stop, queue it |
 | SELECT click | record | record | record | stop, queue it |
-| SELECT hold | — | — | send the failed notes again | — |
 | UP / DOWN click | system paging (previous / next screen) | same | same | — |
-| UP hold | **yes**, only while a question waits | — | — | — |
-| DOWN hold | **no**, only while a question waits | — | clear failed (hold twice in 5 s) | — |
+| UP hold | **yes**, only while a question waits | — | **send the failed notes again** | — |
+| DOWN hold | **no**, only while a question waits | — | **clear the failed notes**: the first hold vibrates and asks "hold DOWN again to clear", a second within 5 s clears | — |
 | BACK click | leaves the app | same | same | **discard** |
 
 - **Home:** status line on top ("3 min ago", or why the bridge failed, plus the
@@ -159,7 +160,9 @@ physical keys do the rest, and every result is felt as a vibration.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
 - **Queue:** pending, failed, the last error, the bridge status, the app version and the last
   three key events received (`keys: UP press, UP long, UP release`): it is how
-  to measure the buttons on a real watch without a log.
+  to measure the buttons on a real watch without a log. With failed notes it
+  shows "hold ▲ retry · hold ▼ clear" and two arcs by the keys: white by UP,
+  red by DOWN. Yes/no never answers here, even while a question waits.
 - **Recording:** starts on open, a ring fills over 60 s (amber and a light pulse
   at 50 s), stops by itself at 60 s. Under 1 s is a stray tap and is thrown away.
   The screen stays on (`setPageBrightTime`, `pauseDropWristScreenOff`,
@@ -227,8 +230,10 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    back: it arrives on its own and "sent" shows green. Then turn Bluetooth off,
    record two, reboot the watch, open it: still `2↑`; Bluetooth on: both arrive
    once each, in order. Record silence: it shows as failed (422) on the queue
-   screen; hold DOWN twice to clear it.
-   Crash guard: the queue screen shows `v0.2.2` at the bottom; a recording
+   screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
+   clears. With two failed notes, record a third while the phone is reachable:
+   it arrives at once (0.2.2 held it behind the failed ones).
+   Crash guard: the queue screen shows `v0.2.3` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
    Full file: talk 5 s and stop; "saving…" shows briefly, no "last error" on
    the queue screen, and your words reach the central (0.2.1 sent 60 ms and

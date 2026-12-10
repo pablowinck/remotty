@@ -38,8 +38,8 @@ export function visivel(widget, sim) {
   widget.setProperty(hmUI.prop.VISIBLE, sim)
 }
 
-const TECLAS = { [KEY_UP]: 'UP', [KEY_DOWN]: 'DOWN', [KEY_SELECT]: 'SELECT', [KEY_BACK]: 'BACK', [KEY_HOME]: 'HOME', [KEY_SHORTCUT]: 'SHORTCUT' }
-const EVENTOS = {
+export const TECLAS = { [KEY_UP]: 'UP', [KEY_DOWN]: 'DOWN', [KEY_SELECT]: 'SELECT', [KEY_BACK]: 'BACK', [KEY_HOME]: 'HOME', [KEY_SHORTCUT]: 'SHORTCUT' }
+export const EVENTOS = {
   [KEY_EVENT_CLICK]: 'click', [KEY_EVENT_LONG_PRESS]: 'long', [KEY_EVENT_DOUBLE_CLICK]: 'double',
   [KEY_EVENT_PRESS]: 'press', [KEY_EVENT_RELEASE]: 'release',
 }

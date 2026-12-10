@@ -62,14 +62,14 @@ test('401 pauses the whole queue until retomar', () => {
   assert.equal(F.proximo(F.retomar(f), T0).id, 'a')
 })
 
-test('one at a time, in order, waiting out the backoff of the oldest', () => {
+test('one at a time, oldest ready first; one in backoff does not hold the next back', () => {
   let f = com('a', 'b')
   assert.equal(F.proximo(f, T0).id, 'a')
   f = passo(f, 'a', { tipo: 'transferindo' }).fila
   assert.equal(F.proximo(f, T0), null, 'nothing while a is in transit')
   f = passo(f, 'a', { tipo: 'falha', erro: 'x' }).fila
-  assert.equal(F.proximo(f, T0 + 1000), null, 'b does not jump ahead of a in backoff')
-  assert.equal(F.proximo(f, T0 + F.atraso(1)).id, 'a')
+  assert.equal(F.proximo(f, T0 + 1000).id, 'b', 'b goes while a waits out its backoff')
+  assert.equal(F.proximo(f, T0 + F.atraso(1)).id, 'a', 'a ready again: oldest first')
   assert.equal(F.proximo(F.retomar(f), T0).id, 'a', 'retomar skips the backoff')
 })
 
@@ -209,18 +209,17 @@ test('criarVoz: a full queue refuses to record', () => {
 
 // --- crash loop guard (0.2.1): TransferFile rebooted the T-Rex 3 and the resend on open did it again ---
 
-test('aoAbrir: a note the watch was sending when it died is falhou, the queue pauses', () => {
+test('aoAbrir: a note the watch was sending when it died is falhou and never resent by itself; the rest goes on', () => {
   const emVoo = passo(com('a', 'b'), 'a', { tipo: 'transferindo' }).fila
   const f = F.aoAbrir(emVoo, T0)
   assert.equal(estado(f, 'a'), 'falhou')
   assert.equal(f.itens[0].ultimoErro, F.CRASH)
   assert.equal(estado(f, 'b'), 'gravado')
-  assert.equal(f.pausa, 'crash')
-  assert.equal(F.proximo(f, T0 + 10 ** 9), null, 'nothing is sent by itself')
-  assert.equal(F.proximo(F.retomar(f), T0 + 10 ** 9), null, 'a working /estado does not lift it')
-  const de = F.reenviarFalhados(f)
-  assert.equal(de.pausa, null)
-  assert.equal(F.proximo(de, T0).id, 'a', 'hold SELECT sends it again, first in line')
+  assert.equal(f.pausa, null)
+  assert.equal(F.proximo(f, T0).id, 'b', 'b is not held back by the crashed note')
+  const semB = { ...f, itens: f.itens.filter((i) => i.id !== 'b') }
+  assert.equal(F.proximo(F.retomar(semB), T0 + 10 ** 9), null, 'a working /estado does not resend a')
+  assert.equal(F.proximo(F.reenviarFalhados(semB), T0).id, 'a', 'hold UP on the queue screen sends it again')
 })
 
 test('aoAbrir: a note the phone held (enviando) is resent, no pause; a quiet queue is untouched', () => {
@@ -232,9 +231,8 @@ test('aoAbrir: a note the phone held (enviando) is resent, no pause; a quiet que
   assert.equal(F.aoAbrir(token, T0).pausa, 'token')
 })
 
-test('limparFalhados lifts a crash pause, never the token one', () => {
+test('limparFalhados keeps the token pause', () => {
   const caiu = F.aoAbrir(passo(com('a', 'b'), 'a', { tipo: 'transferindo' }).fila, T0)
-  assert.equal(F.limparFalhados(caiu).fila.pausa, null)
   assert.equal(F.limparFalhados({ ...caiu, pausa: 'token' }).fila.pausa, 'token')
 })
 
@@ -244,7 +242,7 @@ test('criarVoz: died mid-send, reopened: no send until reenviarFalhados', () => 
   assert.equal(antes.voz.item('a').estado, 'transferindo')
   const depois = montar(antes.mem['voz-fila'])
   assert.equal(depois.voz.item('a').estado, 'falhou')
-  assert.equal(depois.voz.pausa(), 'crash')
+  assert.equal(depois.voz.pausa(), null)
   depois.voz.enviarPendentes()
   depois.avancar(10 ** 9)
   assert.equal(depois.enviados.length, 0)
@@ -277,4 +275,31 @@ test('criarVoz: a note queued after the save cap carries why as its last error',
   assert.equal(voz.item('a').ultimoErro, 'file still growing at 3 s')
   voz.enfileirar({ id: 'b', arquivo: 'b.opus', bytes: 82 })
   assert.equal(voz.item('b').ultimoErro, null)
+})
+
+// --- head-of-line (0.2.3): "2 com falha e eu envio 1, ele não envia esse terceiro" ---
+
+test('a new note goes out at once past two older notes waiting out their backoff', () => {
+  let f = com('a', 'b')
+  for (const id of ['a', 'b']) f = passo(passo(f, id, { tipo: 'transferindo' }).fila, id, { tipo: 'falha', erro: 'x' }).fila
+  f = F.adicionar(f, { id: 'c', arquivo: 'c.opus', bytes: 1 }, T0)
+  assert.equal(F.proximo(f, T0 + 1000).id, 'c')
+  assert.equal(F.proximaEspera(f, T0 + 1000), 0)
+  const semC = { ...f, itens: f.itens.filter((i) => i.id !== 'c') }
+  assert.equal(F.proximaEspera(semC, T0 + 1000), F.atraso(1) - 1000, 'the soonest backoff, not 0 and not null')
+  assert.equal(F.proximo(semC, T0 + F.atraso(1)).id, 'a', 'the oldest ready goes first')
+})
+
+test('criarVoz: died mid-send, reopened: the crashed note waits, a new recording goes out', () => {
+  const antes = montar()
+  antes.voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  const depois = montar(antes.mem['voz-fila'])
+  assert.equal(depois.voz.item('a').estado, 'falhou')
+  depois.voz.enfileirar({ id: 'c', arquivo: 'c.opus', bytes: 1 })
+  assert.deepEqual(depois.enviados.map((e) => e.id), ['c'])
+})
+
+test('ler: a crash pause persisted by 0.2.x reads as no pause, the token one stays', () => {
+  assert.equal(F.ler(JSON.stringify({ itens: [], pausa: 'crash' })).pausa, null)
+  assert.equal(F.ler({ itens: [], pausa: 'token' }).pausa, 'token')
 })

@@ -27,7 +27,8 @@ export function ler(valor) {
     }
   }
   if (!fila || !Array.isArray(fila.itens)) return vazia()
-  return { itens: fila.itens, pausa: fila.pausa || null }
+  // 0.2.x paused the whole queue on a crash ('crash'); only the 401 pause is global now.
+  return { itens: fila.itens, pausa: fila.pausa === 'token' ? 'token' : null }
 }
 
 export function podeGravar(fila) {
@@ -43,14 +44,12 @@ export function adicionar(fila, { id, arquivo, bytes, aviso }, agora) {
   return { ...fila, itens: [...fila.itens, item] }
 }
 
-// One send at a time, in recording order: the oldest gravado item waits out its backoff
-// instead of letting a newer one jump ahead.
+// One send at a time: the oldest gravado item that is ready. One in backoff never holds back a
+// newer note (0.2.2 did: a fresh recording waited up to 5 min behind two that kept failing).
 export function proximo(fila, agora) {
   if (fila.pausa) return null
   if (fila.itens.some((i) => EM_TRANSITO.includes(i.estado))) return null
-  const item = fila.itens.find((i) => i.estado === 'gravado')
-  if (!item || (item.proximaEm || 0) > agora) return null
-  return item
+  return fila.itens.find((i) => i.estado === 'gravado' && (i.proximaEm || 0) <= agora) || null
 }
 
 export function atraso(tentativas) {
@@ -109,32 +108,29 @@ export function soltarPresos(fila, limite, agora) {
 
 // On app start. transferindo means the watch itself was sending when the app died; a clean exit
 // (App onDestroy) turns it back into gravado first, so only a crash or a reboot leaves it here.
-// Never resend by itself after that: if the transport kills the watch, an automatic resend is a
-// reboot loop. The note waits as falhou and the whole queue pauses (or each pending note would
-// cost one reboot) until the queue screen's retry. enviando was on the phone: resend it later.
+// Never resend that note by itself: if the transport kills the watch, an automatic resend is a
+// reboot loop. It waits as falhou until the queue screen's retry; the rest of the queue goes on
+// (0.2.2 paused it all, and a new recording stuck behind the crashed one).
+// enviando was on the phone: resend it later.
 export const CRASH = 'crashed while sending'
 export function aoAbrir(fila, agora) {
-  const caiu = fila.itens.some((i) => i.estado === 'transferindo')
   const itens = fila.itens.map((i) => (i.estado === 'transferindo' ? { ...i, estado: 'falhou', ultimoErro: CRASH, desde: null } : i))
-  return soltarPresos({ itens, pausa: caiu ? 'crash' : fila.pausa }, Infinity, agora)
+  return soltarPresos({ ...fila, itens }, Infinity, agora)
 }
 
-// The queue screen's retry (hold SELECT): failed notes go back to the queue, at once, pause lifted.
+// The queue screen's retry (hold UP): failed notes go back to the queue, at once, pause lifted.
 export function reenviarFalhados(fila) {
   return { pausa: null, itens: fila.itens.map((i) => (i.estado === 'falhou' ? { ...i, estado: 'gravado', proximaEm: 0 } : i)) }
 }
 
-// "Send pending" and a working /estado: lift the 401 pause and the backoff wait. A crash pause
-// stays: a working bridge says nothing about the watch's own transport.
+// "Send pending" and a working /estado: lift the 401 pause and the backoff wait.
 export function retomar(fila) {
-  return { pausa: fila.pausa === 'crash' ? 'crash' : null, itens: fila.itens.map((i) => (i.estado === 'gravado' ? { ...i, proximaEm: 0 } : i)) }
+  return { pausa: null, itens: fila.itens.map((i) => (i.estado === 'gravado' ? { ...i, proximaEm: 0 } : i)) }
 }
 
 export function limparFalhados(fila) {
   const falhados = fila.itens.filter((i) => i.estado === 'falhou')
-  // Clearing is an explicit action too: it lifts a crash pause, never the token one.
-  const pausa = fila.pausa === 'crash' ? null : fila.pausa
-  return { fila: { pausa, itens: fila.itens.filter((i) => i.estado !== 'falhou') }, apagar: falhados.map((i) => i.arquivo) }
+  return { fila: { ...fila, itens: fila.itens.filter((i) => i.estado !== 'falhou') }, apagar: falhados.map((i) => i.arquivo) }
 }
 
 // Milliseconds until the queue needs another look (backoff over, or an item stuck in transit), or null.
@@ -142,8 +138,8 @@ export function proximaEspera(fila, agora) {
   if (fila.pausa) return null
   const transito = fila.itens.find((i) => EM_TRANSITO.includes(i.estado))
   if (transito) return Math.max((transito.desde || 0) + PRESO_MS - agora, 0)
-  const item = fila.itens.find((i) => i.estado === 'gravado')
-  return item ? Math.max((item.proximaEm || 0) - agora, 0) : null
+  const esperas = fila.itens.filter((i) => i.estado === 'gravado').map((i) => Math.max((i.proximaEm || 0) - agora, 0))
+  return esperas.length ? Math.min(...esperas) : null
 }
 
 export function resumo(fila) {

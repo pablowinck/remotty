@@ -1,22 +1,24 @@
 import * as hmUI from '@zos/ui'
 import { push } from '@zos/router'
 import { setScrollMode, getSwiperIndex, SCROLL_MODE_SWIPER } from '@zos/page'
-import { KEY_UP, KEY_DOWN, KEY_SELECT, KEY_EVENT_CLICK, KEY_EVENT_LONG_PRESS } from '@zos/interaction'
 import { cancel, getAllAlarms } from '@zos/alarm'
 import { LocalStorage } from '@zos/storage'
 import { BasePage } from '@zeppos/zml/base-page'
 import { perguntaPendente, abasRelevantes, linhaAba, contagens, seloFila, tamanhoFonte, statusDoErro } from '../shared/tela'
 import { haQuanto } from '../shared/status'
 import { VERSAO } from '../shared/versao'
-import { COR, texto, telaToda, arco, mudar, visivel, nomeTecla } from '../shared/ui'
+import { acaoDaTecla } from '../shared/teclas'
+import { COR, texto, telaToda, arco, mudar, visivel, nomeTecla, TECLAS, EVENTOS } from '../shared/ui'
 
 const LINHAS = 5
 const COR_ABA = { esperando: COR.ambar, alerta: COR.vermelho }
-const DICA_FALHOU = 'hold SELECT: send again\nhold DOWN: clear'
+const DICA_FALHOU = 'hold ▲ retry · hold ▼ clear'
+const TELAS = ['inicio', 'abas', 'fila']
 const app = () => getApp()._options
 
 // Three screens in a vertical swiper: home (reply), tabs, queue. A tap anywhere records;
-// UP/DOWN keep the system's paging; holding UP/DOWN answers yes/no while a question waits.
+// UP/DOWN clicks keep the system's paging. Holds: yes/no on home while a question waits,
+// retry/clear the failed notes on the queue (shared/teclas.js acaoDaTecla).
 Page(
   BasePage({
     build() {
@@ -65,7 +67,8 @@ Page(
       this.filaErro = texto(60, y + 205, 360, 60, 24, COR.cinza, '')
       this.filaStatus = texto(60, y + 270, 360, 32, 24, COR.cinza, '')
       this.filaTecla = texto(60, y + 310, 360, 32, 24, COR.cinza, 'keys: press one')
-      this.arcoLimpar = arco(y, 315, 345, COR.vermelho)
+      this.arcoReenviar = arco(y, 195, 225, COR.branco)
+      this.arcoLimpar = arco(y, 135, 165, COR.vermelho)
       this.dicaLimpar = texto(80, y + 350, 320, 60, 24, COR.cinza, DICA_FALHOU)
       texto(190, y + 420, 100, 28, 20, COR.cinza, 'v' + VERSAO)
     },
@@ -152,11 +155,10 @@ Page(
       this.filaPendentes.setProperty(hmUI.prop.TEXT, p ? p + '↑ pending' : falhados.length ? '' : 'queue empty')
       this.filaFalhados.setProperty(hmUI.prop.TEXT, falhados.length ? falhados.length + '! failed' : '')
       const ultimo = falhados.length ? falhados[falhados.length - 1].ultimoErro : this.voz.pendentes().map((i) => i.ultimoErro).filter(Boolean).pop()
-      const motivo = { token: 'paused: wrong token, fix it in the Zepp app', crash: 'paused: the app died sending' }[this.voz.pausa()]
+      const motivo = this.voz.pausa() === 'token' ? 'paused: wrong token, fix it in the Zepp app' : null
       this.filaErro.setProperty(hmUI.prop.TEXT, motivo || (ultimo ? 'last error: ' + ultimo : ''))
       this.filaStatus.setProperty(hmUI.prop.TEXT, this.erro ? statusDoErro(this.erro) : this.ultimo ? 'bridge ok' : '')
-      visivel(this.arcoLimpar, falhados.length > 0)
-      visivel(this.dicaLimpar, falhados.length > 0)
+      ;[this.arcoReenviar, this.arcoLimpar, this.dicaLimpar].forEach((w) => visivel(w, falhados.length > 0))
       this.mostrarStatus()
     },
 
@@ -176,18 +178,17 @@ Page(
 
     tecla(key, ev) {
       this.registrar(nomeTecla(key, ev))
-      if (key === KEY_SELECT && ev === KEY_EVENT_CLICK) {
-        this.falar()
-        return true
-      }
-      const naFila = ev === KEY_EVENT_LONG_PRESS && getSwiperIndex() === 2
-      if (naFila && key === KEY_SELECT) return this.reenviar()
-      if (ev !== KEY_EVENT_LONG_PRESS) return false
-      if (naFila && key === KEY_DOWN && !this.pendente()) return this.limpar()
-      if (!this.pendente()) return false
-      if (key === KEY_UP) return this.responder('sim')
-      if (key === KEY_DOWN) return this.responder('não')
-      return false
+      const agora = Date.now()
+      const acao = acaoDaTecla({
+        tela: TELAS[getSwiperIndex()], tecla: TECLAS[key], evento: EVENTOS[ev], perguntaPendente: this.pendente(),
+        temFalhados: this.voz.falhados().length > 0, armadoEm: this.armado || null, agora,
+      })
+      if (acao === 'falar') this.falar()
+      else if (acao === 'sim' || acao === 'não') this.responder(acao)
+      else if (acao === 'reenviar') this.reenviar()
+      else if (acao === 'armar') this.armar(agora)
+      else if (acao === 'limpar') this.limpar()
+      return Boolean(acao)
     },
 
     // The last three key events on the queue screen: PRESS, LONG, RELEASE tell how the watch reports a hold.
@@ -198,27 +199,27 @@ Page(
 
     // The only way a failed note is sent again: a note that crashed the app mid-send never resends by itself.
     reenviar() {
-      if (!this.voz.falhados().length) return false
+      this.desarmar()
       app().vibrar('NOTIFICATION')
       this.voz.reenviarFalhados()
-      return true
     },
 
-    // Two holds within 5 s clear the failed notes: the first one only vibrates and asks.
+    // The first DOWN hold only vibrates and asks; a second within 5 s clears.
+    armar(agora) {
+      this.armado = agora
+      app().vibrar('SHORT_STRONG')
+      this.dicaLimpar.setProperty(hmUI.prop.TEXT, 'hold DOWN again to clear')
+    },
+
     limpar() {
-      if (!this.voz.falhados().length) return false
-      const agora = Date.now()
-      if (!this.armado || agora - this.armado > 5000) {
-        this.armado = agora
-        app().vibrar('SHORT_STRONG')
-        this.dicaLimpar.setProperty(hmUI.prop.TEXT, 'hold again to clear')
-        return true
-      }
-      this.armado = null
+      this.desarmar()
       this.voz.limparFalhados()
-      this.dicaLimpar.setProperty(hmUI.prop.TEXT, DICA_FALHOU)
       app().vibrar('NOTIFICATION')
-      return true
+    },
+
+    desarmar() {
+      this.armado = null
+      this.dicaLimpar.setProperty(hmUI.prop.TEXT, DICA_FALHOU)
     },
 
     // The wire words stay Portuguese: they are what POST /resposta types into the agent.

@@ -35,6 +35,15 @@ test('buildRequest: POST /voz is raw binary, refuses empty', () => {
   assert.equal(r.headers['Content-Type'], 'audio/opus')
   assert.equal(r.body, audio)
   assert.throws(() => buildRequest(CFG, 'voz', new ArrayBuffer(0)))
+  assert.equal(r.headers['X-Voz-Id'], undefined, 'no id, no header (old callers)')
+})
+
+test('buildRequest: POST /voz carries X-Voz-Id and a long timeout', () => {
+  const r = buildRequest(CFG, 'voz', new Uint8Array([1]).buffer, 'mf0abc-1x2y3z')
+  assert.equal(r.headers['X-Voz-Id'], 'mf0abc-1x2y3z')
+  assert.ok(r.timeout >= 300000, 'the bridge transcribes before it answers')
+  assert.throws(() => buildRequest(CFG, 'voz', new Uint8Array([1]).buffer, 'a\r\nX-Evil: 1'))
+  assert.throws(() => buildRequest(CFG, 'voz', new Uint8Array([1]).buffer, ''))
 })
 
 test('parseState: string or object, null reply, invalid tab dropped', () => {

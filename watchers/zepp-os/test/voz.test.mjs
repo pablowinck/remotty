@@ -1,0 +1,208 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import * as F from '../shared/voz-fila.js'
+import { criarVoz } from '../shared/voz.js'
+
+const T0 = 1_000_000
+const com = (...ids) => ids.reduce((f, id) => F.adicionar(f, { id, arquivo: id + '.opus', bytes: 1000 }, T0), F.vazia())
+const estado = (fila, id) => fila.itens.find((i) => i.id === id)?.estado
+const passo = (fila, id, evento, agora = T0) => F.transicao(fila, id, evento, agora)
+
+test('happy path: gravado -> transferindo -> enviando -> entregue deletes the file', () => {
+  let f = com('a')
+  assert.equal(estado(f, 'a'), 'gravado')
+  f = passo(f, 'a', { tipo: 'transferindo' }).fila
+  assert.equal(estado(f, 'a'), 'transferindo')
+  const t = passo(f, 'a', { tipo: 'transferido' })
+  assert.equal(estado(t.fila, 'a'), 'enviando')
+  assert.equal(t.apagar, null)
+  const r = passo(t.fila, 'a', { tipo: 'resposta', status: 200 })
+  assert.equal(r.fila.itens.length, 0)
+  assert.equal(r.apagar, 'a.opus')
+})
+
+test('the file stays until the bridge answers 2xx: transfer done, no network, 5xx', () => {
+  let f = passo(com('a'), 'a', { tipo: 'transferindo' }).fila
+  const t = passo(f, 'a', { tipo: 'transferido' })
+  assert.equal(t.apagar, null)
+  for (const status of [0, 500, 502, 503, 408, 429]) {
+    const r = passo(t.fila, 'a', { tipo: 'resposta', status })
+    assert.equal(r.apagar, null, 'status ' + status)
+    assert.equal(estado(r.fila, 'a'), 'gravado', 'status ' + status)
+    assert.equal(r.fila.itens[0].tentativas, 1)
+    assert.equal(r.fila.itens[0].ultimoErro, 'HTTP ' + status)
+    assert.ok(r.fila.itens[0].proximaEm > T0)
+  }
+})
+
+test('a failed transfer goes back to gravado with the error kept', () => {
+  const f = passo(com('a'), 'a', { tipo: 'transferindo' }).fila
+  const r = passo(f, 'a', { tipo: 'falha', erro: 'transfer error' })
+  assert.equal(estado(r.fila, 'a'), 'gravado')
+  assert.equal(r.fila.itens[0].ultimoErro, 'transfer error')
+  assert.equal(r.apagar, null)
+})
+
+test('a definitive 4xx is falhou, not retried, file kept for the user', () => {
+  for (const status of [400, 413, 415, 422]) {
+    const f = passo(passo(com('a'), 'a', { tipo: 'transferindo' }).fila, 'a', { tipo: 'transferido' }).fila
+    const r = passo(f, 'a', { tipo: 'resposta', status, erro: 'sem fala' })
+    assert.equal(estado(r.fila, 'a'), 'falhou', 'status ' + status)
+    assert.equal(r.apagar, null)
+    assert.equal(F.proximo(r.fila, T0 + 10 ** 9), null, 'falhou is never picked again')
+  }
+})
+
+test('401 pauses the whole queue until retomar', () => {
+  let f = passo(passo(com('a', 'b'), 'a', { tipo: 'transferindo' }).fila, 'a', { tipo: 'transferido' }).fila
+  f = passo(f, 'a', { tipo: 'resposta', status: 401 }).fila
+  assert.equal(f.pausa, 'token')
+  assert.equal(estado(f, 'a'), 'gravado')
+  assert.equal(F.proximo(f, T0 + 10 ** 9), null)
+  assert.equal(F.proximo(F.retomar(f), T0).id, 'a')
+})
+
+test('one at a time, in order, waiting out the backoff of the oldest', () => {
+  let f = com('a', 'b')
+  assert.equal(F.proximo(f, T0).id, 'a')
+  f = passo(f, 'a', { tipo: 'transferindo' }).fila
+  assert.equal(F.proximo(f, T0), null, 'nothing while a is in transit')
+  f = passo(f, 'a', { tipo: 'falha', erro: 'x' }).fila
+  assert.equal(F.proximo(f, T0 + 1000), null, 'b does not jump ahead of a in backoff')
+  assert.equal(F.proximo(f, T0 + F.atraso(1)).id, 'a')
+  assert.equal(F.proximo(F.retomar(f), T0).id, 'a', 'retomar skips the backoff')
+})
+
+test('backoff grows and is capped', () => {
+  assert.equal(F.atraso(1), 5000)
+  assert.equal(F.atraso(2), 10000)
+  assert.ok(F.atraso(3) > F.atraso(2))
+  assert.equal(F.atraso(50), 5 * 60 * 1000)
+})
+
+test('late or repeated events do nothing', () => {
+  const f = com('a')
+  assert.equal(passo(f, 'a', { tipo: 'resposta', status: 200 }).fila, f, '2xx for a gravado item')
+  assert.equal(passo(f, 'a', { tipo: 'transferido' }).fila, f)
+  assert.equal(passo(f, 'zz', { tipo: 'transferindo' }).fila, f)
+  const t = passo(f, 'a', { tipo: 'transferindo' }).fila
+  assert.equal(passo(t, 'a', { tipo: 'transferindo' }).fila, t)
+})
+
+test('capacity: refuses the 21st item and above the byte limit, never drops old ones', () => {
+  let f = F.vazia()
+  for (let i = 0; i < F.CAPACIDADE - 1; i++) f = F.adicionar(f, { id: 'i' + i, arquivo: 'x', bytes: 10 }, T0)
+  assert.equal(F.podeGravar(f).ok, true)
+  f = F.adicionar(f, { id: 'last', arquivo: 'x', bytes: 10 }, T0)
+  assert.equal(F.podeGravar(f).ok, false)
+  assert.equal(f.itens.length, F.CAPACIDADE)
+  const grande = F.adicionar(F.vazia(), { id: 'g', arquivo: 'x', bytes: F.MAX_BYTES }, T0)
+  assert.equal(F.podeGravar(grande).ok, false)
+  assert.equal(F.podeGravar(F.adicionar(F.vazia(), { id: 'g', arquivo: 'x', bytes: F.MAX_BYTES - 1 }, T0)).ok, true)
+})
+
+test('soltarPresos sends back what lost its answer, keeps what is recent', () => {
+  let f = passo(com('a'), 'a', { tipo: 'transferindo' }, T0).fila
+  assert.equal(estado(F.soltarPresos(f, T0 - 1, T0), 'a'), 'transferindo')
+  assert.equal(estado(F.soltarPresos(f, T0, T0), 'a'), 'gravado')
+  assert.equal(estado(F.soltarPresos(f, Infinity, T0), 'a'), 'gravado')
+  const falhou = { ...f, itens: [{ ...f.itens[0], estado: 'falhou' }] }
+  assert.equal(estado(F.soltarPresos(falhou, Infinity, T0), 'a'), 'falhou')
+})
+
+test('ler survives junk, limparFalhados returns their files, resumo counts', () => {
+  assert.deepEqual(F.ler(undefined), F.vazia())
+  assert.deepEqual(F.ler('{oops'), F.vazia())
+  const f = com('a', 'b')
+  assert.deepEqual(F.ler(JSON.stringify(f)), f)
+  const comFalha = { ...f, itens: [{ ...f.itens[0], estado: 'falhou' }, f.itens[1]] }
+  assert.deepEqual(F.resumo(comFalha), { pendentes: 1, falhados: 1, pausa: null })
+  const r = F.limparFalhados(comFalha)
+  assert.deepEqual(r.apagar, ['a.opus'])
+  assert.deepEqual(r.fila.itens.map((i) => i.id), ['b'])
+})
+
+// --- criarVoz with fakes ---
+
+function montar(salvo) {
+  const mem = { 'voz-fila': salvo }
+  const apagados = []
+  const enviados = []
+  let agora = T0
+  const timers = []
+  const voz = criarVoz({
+    storage: { getItem: (k) => mem[k], setItem: (k, v) => (mem[k] = v) },
+    apagar: (a) => apagados.push(a),
+    enviarArquivo: (item, aoEstado) => enviados.push({ id: item.id, aoEstado }),
+    relogio: {
+      agora: () => agora,
+      setTimeout: (fn, ms) => timers.push({ fn, em: agora + ms }) - 1,
+      clearTimeout: (i) => (timers[i] = null),
+    },
+  })
+  const avancar = (ms) => {
+    agora += ms
+    timers.forEach((t, i) => t && t.em <= agora && ((timers[i] = null), t.fn()))
+  }
+  return { voz, mem, apagados, enviados, avancar }
+}
+
+test('criarVoz: record, transfer, 2xx deletes and persists the empty queue', () => {
+  const { voz, mem, apagados, enviados } = montar()
+  const g = voz.novaGravacao()
+  assert.equal(g.ok, true)
+  voz.enfileirar({ id: g.id, arquivo: g.arquivo, bytes: 500 })
+  assert.equal(enviados.length, 1)
+  assert.equal(voz.item(g.id).estado, 'transferindo')
+  enviados[0].aoEstado('transferred')
+  assert.equal(voz.item(g.id).estado, 'enviando')
+  assert.deepEqual(apagados, [])
+  voz.aoResultado({ id: g.id, status: 200 })
+  assert.deepEqual(apagados, [g.arquivo])
+  assert.equal(JSON.parse(mem['voz-fila']).itens.length, 0)
+})
+
+test('criarVoz: after a reboot mid-send the item is resent, then the next one', () => {
+  const antes = montar()
+  antes.voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  antes.voz.enfileirar({ id: 'b', arquivo: 'b.opus', bytes: 1 })
+  antes.enviados[0].aoEstado('transferred')
+  assert.equal(antes.enviados.length, 1, 'b waits for a')
+  const depois = montar(antes.mem['voz-fila'])
+  assert.deepEqual(depois.voz.pendentes().map((i) => i.estado), ['gravado', 'gravado'])
+  depois.voz.enviarPendentes()
+  assert.equal(depois.enviados[0].id, 'a')
+  depois.enviados[0].aoEstado('transferred')
+  depois.voz.aoResultado({ id: 'a', status: 200 })
+  assert.equal(depois.enviados[1].id, 'b')
+})
+
+test('criarVoz: a failed transfer retries after the backoff', () => {
+  const { voz, enviados, avancar } = montar()
+  voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  enviados[0].aoEstado('error')
+  assert.equal(voz.item('a').estado, 'gravado')
+  avancar(1000)
+  assert.equal(enviados.length, 1)
+  avancar(F.atraso(1))
+  assert.equal(enviados.length, 2)
+})
+
+test('criarVoz: 422 shows as falhou and limparFalhados deletes its file', () => {
+  const { voz, enviados, apagados } = montar()
+  voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  enviados[0].aoEstado('transferred')
+  voz.aoResultado({ id: 'a', status: 422, error: 'sem fala' })
+  assert.equal(voz.falhados().length, 1)
+  assert.equal(voz.pendentes().length, 0)
+  assert.deepEqual(apagados, [])
+  voz.limparFalhados()
+  assert.deepEqual(apagados, ['a.opus'])
+})
+
+test('criarVoz: a full queue refuses to record', () => {
+  const { voz } = montar()
+  for (let i = 0; i < F.CAPACIDADE; i++) voz.enfileirar({ id: 'i' + i, arquivo: 'x', bytes: 1 })
+  assert.equal(voz.novaGravacao().ok, false)
+  assert.equal(voz.pendentes().length, F.CAPACIDADE)
+})

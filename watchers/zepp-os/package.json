@@ -5,10 +5,11 @@
   "version": "0.1.0",
   "scripts": {
     "test": "node --test",
-    "build": "zeus build -t 'Amazfit T-Rex 3'"
+    "build": "zeus build -t 'Amazfit T-Rex 3'",
+    "check": "node --test && npm run build && ./qjsc-check.sh"
   },
   "dependencies": {
-    "@zeppos/zml": "0.0.50"
+    "@zeppos/zml": "0.0.43"
   },
   "devDependencies": {
     "@zeppos/device-types": "4.0.0"

@@ -36,6 +36,7 @@ Page(
           if (r.error) return this.reply.setProperty(hmUI.prop.TEXT, 'Error: ' + r.error)
           this.reply.setProperty(hmUI.prop.TEXT, (r.resposta && r.resposta.texto) || '(no reply)')
           this.tabs.setProperty(hmUI.prop.TEXT, r.abas.map(tabLine).join('\n'))
+          getApp()._options.voz().enviarPendentes()
         })
         .catch((e) => this.reply.setProperty(hmUI.prop.TEXT, 'BLE error: ' + ((e && e.message) || e)))
     },

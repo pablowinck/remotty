@@ -12,7 +12,7 @@ A watch never talks to remotty directly. It talks to a **bridge**: a small HTTP
 server on the remotty host that reads the tabs and types into them with
 `remotty send <window> -`. The bridge contract in
 [`zepp-os/README.md`](zepp-os/README.md#bridge-contract) is the shared interface:
-an app for another watch (Wear OS, Garmin, Pebble...) speaks the same four
+an app for another watch (Wear OS, Garmin, Pebble...) speaks the same three
 requests, so one bridge serves them all.
 
 To add a platform: a new directory here with its own README (how to build and

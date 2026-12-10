@@ -20,10 +20,15 @@ Page(
         click_func: () => push({ url: 'page/index' }),
       })
       this.load()
+      getApp()._options.voz()
     },
     load() {
       this.request({ method: 'state' }, { timeout: 15000 })
-        .then((r) => this.show(r.error ? 'Error: ' + r.error : (r.resposta && r.resposta.texto) || '(no reply)'))
+        .then((r) => {
+          this.show(r.error ? 'Error: ' + r.error : (r.resposta && r.resposta.texto) || '(no reply)')
+          // The bridge answers again: send the voice notes that waited (also on app open, below).
+          if (!r.error) getApp()._options.voz().enviarPendentes()
+        })
         .catch((e) => this.show('BLE error: ' + ((e && e.message) || e)))
     },
     show(text) {

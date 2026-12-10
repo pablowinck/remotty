@@ -30,6 +30,12 @@ if ! $e2e_only; then
   go test ./... -count=1
   echo "== watch app tests"
   (cd watchers/zepp-os && node --test)
+  # zeus preview compiles with QuickJS, zeus build does not: the bundle gate needs the Zeus CLI.
+  if command -v zeus >/dev/null; then
+    (cd watchers/zepp-os && { [ -d node_modules ] || npm ci --ignore-scripts --silent; } && npm run build --silent >/dev/null && ./qjsc-check.sh)
+  else
+    echo "!! zeus not found: the watch app's QuickJS bundle check is SKIPPED (npm i -g @zeppos/zeus-cli)." >&2
+  fi
 fi
 
 echo "== build"

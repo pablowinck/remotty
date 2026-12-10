@@ -23,7 +23,10 @@ export function readConfig(getItem) {
   return { url: url.replace(/\/+$/, ''), token }
 }
 
-export function buildRequest(config, route, body) {
+const VOZ_ID = /^[A-Za-z0-9_-]{1,64}$/
+
+// vozId: the queue item's id, sent as X-Voz-Id so the bridge drops a resend it already delivered.
+export function buildRequest(config, route, body, vozId) {
   const headers = { Authorization: 'Bearer ' + config.token }
   if (route === 'estado') return { url: config.url + '/estado', method: 'GET', headers }
   if (route === 'resposta') {
@@ -34,7 +37,12 @@ export function buildRequest(config, route, body) {
   if (route === 'voz') {
     if (!body || !body.byteLength) throw new Error('empty audio')
     headers['Content-Type'] = 'audio/opus'
-    return { url: config.url + '/voz', method: 'POST', headers, body }
+    if (vozId !== undefined) {
+      if (!VOZ_ID.test(vozId)) throw new Error('invalid voice id: ' + vozId)
+      headers['X-Voz-Id'] = vozId
+    }
+    // ZML's fetch defaults to 10 s; the bridge transcribes before answering (up to 5 min).
+    return { url: config.url + '/voz', method: 'POST', headers, body, timeout: 300000 }
   }
   throw new Error('unknown route: ' + route)
 }

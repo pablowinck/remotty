@@ -277,7 +277,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
 6. **BACK mid-recording** under 10 s discards: long vibration, nothing reaches
    the bridge. Over 10 s, the first BACK only vibrates and asks; a second
    within 3 s discards. Swipe away a 20 s recording: it shows in the queue and
-   arrives. The app does not hang (reported on the GTR4).
+   arrives. Stop a 30 s recording and press BACK at once, while "Saving…"
+   shows: the note is kept and arrives (0.3.1 deleted it). The app does not
+   hang (reported on the GTR4).
 7. **A tap under 1 s** discards and does not join the queue.
 8. **Queue:** phone in airplane mode, record: the badge shows `1↑`. Network
    back: it arrives on its own and "sent" shows green. Then turn Bluetooth off,
@@ -286,7 +288,7 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
    clears. With two failed notes, record a third while the phone is reachable:
    it arrives at once (0.2.2 held it behind the failed ones).
-   Crash guard: the queue screen shows `v0.3.1` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.3.2` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
    Long note: record 10 minutes with the phone reachable; it arrives once, with
    no reboot. Lower the wrist on the home screen while it sends: the screen
@@ -305,7 +307,8 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
     the last reply stays on screen.
 11. **47 idle and 2 waiting:** the tabs screen shows only the 2 and "47 idle".
 12. **A 200-character reply** fits the home screen without being cut by the
-    round edge.
+    round edge. A longer one from another bridge is cut to 200 with `…`; an
+    empty one reads "No reply yet".
 13. **Settings page:** in the Zepp app, Settings shows the status in green
     ("Connected · N tabs"); a wrong token turns it red after "Test
     connection". With the phone in Portuguese, the page and the watch read

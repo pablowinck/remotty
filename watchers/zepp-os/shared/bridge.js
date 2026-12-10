@@ -1,5 +1,6 @@
 // Pure logic of the bridge contract (no @zos/*), so it runs under node --test and in the side service.
 // The wire keeps the bridge's Portuguese routes and fields: /estado, /resposta, /voz, resposta, abas, texto...
+import { isQuestion } from './screens.js'
 
 function clean(value) {
   if (typeof value !== 'string') return ''
@@ -50,12 +51,26 @@ export function buildRequest(config, route, body, voiceId) {
 export function parseState(body) {
   const parsed = typeof body === 'string' ? JSON.parse(body) : body
   if (!parsed || !Array.isArray(parsed.abas)) throw new Error('/estado has no abas')
-  const r = parsed.resposta
-  const resposta = r && typeof r.texto === 'string' ? { texto: r.texto, quando: String(r.quando ?? '') } : null
-  // Optional: the bridge says outright that the reply waits for a yes/no.
-  if (resposta && typeof r.pergunta === 'boolean') resposta.pergunta = r.pergunta
   const abas = parsed.abas
     .filter((a) => a && typeof a.nome === 'string')
     .map((a) => ({ id: String(a.id ?? ''), nome: a.nome, estado: String(a.estado ?? '') }))
-  return { resposta, abas }
+  return { resposta: parseReply(parsed.resposta), abas }
+}
+
+// The home screen fits about 200 characters (README checklist item 12); the reference hook cuts there, any
+// other bridge may not. An empty reply is no reply: the watch says so instead of a blank centre.
+export const REPLY_MAX_CHARS = 200
+
+function parseReply(r) {
+  const texto = r && typeof r.texto === 'string' ? r.texto.trim() : ''
+  if (!texto) return null
+  const resposta = { texto, quando: String(r.quando ?? '') }
+  // Optional: the bridge says outright that the reply waits for a yes/no.
+  if (typeof r.pergunta === 'boolean') resposta.pergunta = r.pergunta
+  const chars = Array.from(texto)
+  if (chars.length <= REPLY_MAX_CHARS) return resposta
+  // The cut drops a final "(sim/não)": read it from the whole text first.
+  if (resposta.pergunta === undefined) resposta.pergunta = isQuestion(texto)
+  resposta.texto = chars.slice(0, REPLY_MAX_CHARS - 1).join('') + '…'
+  return resposta
 }

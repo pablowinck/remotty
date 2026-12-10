@@ -4,7 +4,7 @@ import { create, id, codec } from '@zos/media'
 import { statSync, rmSync } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { BasePage } from '@zeppos/zml/base-page'
-import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, clockText, fileReady } from '../shared/recording'
+import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clockText, fileReady } from '../shared/recording'
 import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
 
@@ -15,11 +15,10 @@ const app = () => getApp()._options
 // still stops the note at the limit.
 const LIT_MS = MAX_RECORDING_MS + 5000
 const TICK_MS = 1000
-const BACK_AGAIN_MS = 3000
 
 // Opened by a tap: it records at once. A tap or SELECT stops it, waits for the file to be saved and
 // queues it (shared/voice.js sends it). BACK discards a short note; a longer one needs BACK twice, and
-// leaving the page any other way keeps it. A ring fills over MAX_RECORDING_MS; the warning turns it
+// leaving the page any other way (BACK while saving included) keeps it. A ring fills over MAX_RECORDING_MS; the warning turns it
 // amber and the clock counts down.
 Page(
   BasePage({
@@ -96,16 +95,19 @@ Page(
         return true
       }
       if (key !== KEY_BACK) return false
-      // A long note asks for a second BACK. If the system leaves the page anyway, onDestroy keeps the note.
-      if (this.recording && onLeave(Date.now() - this.startedAt) === 'keep' && !(Date.now() - (this.backAt || 0) <= BACK_AGAIN_MS)) {
-        this.backAt = Date.now()
+      const now = Date.now()
+      const recordingMs = this.recording ? now - this.startedAt : null
+      const action = backAction({ recordingMs, saving: Boolean(this.saving), backAt: this.backAt ?? null, now })
+      // If the system leaves the page even on 'confirm', onDestroy keeps the note.
+      if (action === 'confirm') {
+        this.backAt = now
         app().vibrate('SHORT_STRONG')
         this.hint.setProperty(hmUI.prop.TEXT, t('BACK again to discard'))
         return true
       }
+      if (action === 'discard') this.discard()
       // The system's own BACK leaves the page: calling back() too could pop the home screen as well,
       // where a JS app may not intercept the click (README, "Limits").
-      this.discard()
       return false
     },
 
@@ -122,7 +124,7 @@ Page(
       this.stopCalledAt = Date.now()
       this.title.setProperty(hmUI.prop.TEXT, t('Saving…'))
       this.title.setProperty(hmUI.prop.COLOR, COLOR.grey)
-      this.hint.setProperty(hmUI.prop.TEXT, t('BACK: discard'))
+      this.hint.setProperty(hmUI.prop.TEXT, '')
       this.timer = setInterval(() => this.check(), READ_MS)
     },
 

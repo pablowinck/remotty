@@ -5,6 +5,18 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.3.2] - 2026-12-10 (code 8)
+
+### Fixed
+
+- **BACK while "Saving…" keeps the note.** The stop already sent it, so the
+  natural "stop, then BACK home" deleted a note of up to 10 minutes; now the
+  page leaves and the note is queued. A recording past 10 s still takes two
+  BACKs to discard.
+- **Replies from any bridge fit the home screen:** a reply longer than 200
+  characters is cut there with `…` (a cut-off "(sim/não)" still counts as a
+  question), and an empty one reads "No reply yet" instead of a blank centre.
+
 ## [0.3.1] - 2026-12-10 (code 7)
 
 ### Fixed

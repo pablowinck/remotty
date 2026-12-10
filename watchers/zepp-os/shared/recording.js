@@ -1,5 +1,6 @@
 // The recording page's rules, without @zos/* so node --test covers them. Everything sized by the note's
 // length derives from MAX_RECORDING_MS: the queue's byte budget, the warning, the screen-on time.
+import { BACK_AGAIN_MS } from './keys.js'
 
 export const MAX_RECORDING_MS = 10 * 60 * 1000
 export const WARN_BEFORE_MS = 30000
@@ -21,6 +22,16 @@ export function recordingEnd(ms) {
 // The page is going away mid-recording (system BACK, swipe, kill): keep the note or drop a stray tap.
 export function onLeave(ms) {
   return ms > KEEP_MS ? 'keep' : 'discard'
+}
+
+// BACK on the recording page: 'confirm' (ask again), 'discard', or 'leave' (the system leaves the page and
+// onDestroy keeps whatever is held). A note being saved was already sent by the user's stop, so BACK keeps
+// it: "stop, then BACK home" lost a 9-minute note (0.3.1). Mid-recording a note past KEEP_MS takes a second
+// BACK within BACK_AGAIN_MS. recordingMs: null when no recording runs.
+export function backAction({ recordingMs, saving, backAt, now }) {
+  if (saving || recordingMs === null) return 'leave'
+  if (onLeave(recordingMs) === 'discard') return 'discard'
+  return backAt !== null && now - backAt <= BACK_AGAIN_MS ? 'discard' : 'confirm'
 }
 
 export function clock(ms) {

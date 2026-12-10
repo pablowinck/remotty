@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readConfig, buildRequest, parseState, VOICE_FETCH_TIMEOUT_MS } from '../shared/bridge.js'
+import { readConfig, buildRequest, parseState, VOICE_FETCH_TIMEOUT_MS, REPLY_MAX_CHARS } from '../shared/bridge.js'
 
 const configFrom = (values) => readConfig((k) => values[k])
 const CFG = { url: 'https://bridge.example:8443', token: 'tk' }
@@ -62,4 +62,20 @@ test('parseState: string or object, null reply, invalid tab dropped', () => {
   assert.equal(parseState({ resposta: null, abas: [] }).resposta, null)
   assert.throws(() => parseState({ resposta: null }), /no abas/)
   assert.throws(() => parseState('<html>'))
+})
+
+// Any bridge may answer: a 5,000-character reply overflowed the home screen's box, an empty one left it blank.
+test('parseState: reply cut to REPLY_MAX_CHARS with …, blank reply is none, question read before the cut', () => {
+  const reply = (resposta) => parseState({ resposta, abas: [] }).resposta
+  assert.equal(REPLY_MAX_CHARS, 200)
+  const fits = 'a'.repeat(REPLY_MAX_CHARS)
+  assert.deepEqual(reply({ texto: ' ' + fits + '\n', quando: 't' }), { texto: fits, quando: 't' })
+  const long = reply({ texto: 'é'.repeat(5000) + ' (sim/não)', quando: 't' })
+  assert.equal(Array.from(long.texto).length, REPLY_MAX_CHARS)
+  assert.equal(long.texto, 'é'.repeat(REPLY_MAX_CHARS - 1) + '…')
+  assert.equal(long.pergunta, true, 'the cut "(sim/não)" still reads as a question')
+  assert.equal(reply({ texto: 'b'.repeat(REPLY_MAX_CHARS + 1) }).pergunta, false)
+  assert.equal(reply({ texto: 'b'.repeat(REPLY_MAX_CHARS + 1), pergunta: true }).pergunta, true, 'the bridge wins')
+  assert.equal(reply({ texto: '  \n ', quando: 't' }), null)
+  assert.equal(reply({ texto: '' }), null)
 })

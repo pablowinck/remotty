@@ -270,3 +270,11 @@ test('criarVoz: the phone refusing the packet goes back with its error', () => {
   assert.equal(voz.item('a').estado, 'gravado')
   assert.equal(voz.item('a').ultimoErro, 'bad voice packet')
 })
+
+test('criarVoz: a note queued after the save cap carries why as its last error', () => {
+  const { voz } = montar()
+  voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 82, aviso: 'file still growing at 3 s' })
+  assert.equal(voz.item('a').ultimoErro, 'file still growing at 3 s')
+  voz.enfileirar({ id: 'b', arquivo: 'b.opus', bytes: 82 })
+  assert.equal(voz.item('b').ultimoErro, null)
+})

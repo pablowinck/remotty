@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ehPergunta, perguntaPendente, abasRelevantes, linhaAba, contagens, seloFila,
-  tamanhoFonte, fimDaGravacao, tempo, statusDoErro,
+  tamanhoFonte, fimDaGravacao, tempo, statusDoErro, arquivoPronto, LEITURA_MS, TETO_SALVAR_MS,
 } from '../shared/tela.js'
 import { haQuanto } from '../shared/status.js'
 
@@ -107,4 +107,28 @@ test('statusDoErro', () => {
   assert.equal(statusDoErro('bridge HTTP 403'), 'bridge HTTP 403', 'only 401 is the token')
   assert.equal(statusDoErro('Network request failed'), 'bridge down')
   assert.equal(statusDoErro(undefined), 'bridge down')
+})
+
+// 0.2.2: the T-Rex 3 sent 82 bytes (one 60 ms packet) of a note several seconds long, read right after stop().
+test('arquivoPronto: only after STOP and two equal non-empty sizes read after it', () => {
+  const t = 1000
+  const lido = (...bytes) => bytes.map((b, i) => ({ em: t + (i + 1) * LEITURA_MS, bytes: b }))
+  const pronto = (leituras, parouEm, agora = t + 1000) => arquivoPronto({ leituras, parouEm, inicio: t, agora })
+  assert.equal(pronto(lido(82, 82), null), 'esperar', 'no STOP event yet, even with a steady size')
+  assert.equal(pronto(lido(82, 82), t), 'pronto')
+  assert.equal(pronto(lido(82, 4000), t), 'esperar', 'still growing')
+  assert.equal(pronto(lido(82, 4000, 9000, 9000), t), 'pronto', 'the last two agree')
+  assert.equal(pronto(lido(82), t), 'esperar', 'one reading is not two')
+  assert.equal(pronto(lido(0, 0), t), 'esperar', 'an empty file is not finished')
+  assert.equal(pronto(lido(9000, 9000, 9000), t + 2 * LEITURA_MS + 1), 'esperar', 'readings before STOP do not count')
+  assert.equal(pronto(lido(9000, 9000, 9000, 9000), t + 2 * LEITURA_MS + 1), 'pronto')
+})
+
+test('arquivoPronto: the cap queues whatever there is, at exactly 3 s', () => {
+  const t = 1000
+  const leituras = [{ em: t + 200, bytes: 82 }, { em: t + 400, bytes: 4000 }]
+  assert.equal(arquivoPronto({ leituras, parouEm: null, inicio: t, agora: t + TETO_SALVAR_MS - 1 }), 'esperar')
+  assert.equal(arquivoPronto({ leituras, parouEm: null, inicio: t, agora: t + TETO_SALVAR_MS }), 'estourou')
+  assert.equal(arquivoPronto({ leituras, parouEm: t, inicio: t, agora: t + TETO_SALVAR_MS }), 'estourou')
+  assert.equal(TETO_SALVAR_MS, 3000)
 })

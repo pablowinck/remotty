@@ -5,6 +5,24 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.2.2] - 2026-12-10 (code 4)
+
+### Fixed
+
+- **The recording was sent before the watch finished writing the file.** A
+  note of several seconds reached the bridge as 82 bytes: one 60 ms Opus
+  packet. The Recorder writes the file after `stop()` returns, and the page
+  read it at once. Now the page waits for the Recorder's STOP event and for
+  two size readings 200 ms apart to agree (`arquivoPronto` in
+  `shared/tela.js`), at most 3 s; past that it queues what there is and the
+  note shows why as its last error. The screen reads "saving…" meanwhile, a
+  tap does nothing and BACK still discards.
+- **A microphone that does not start shows an error** instead of a ring
+  counting over nothing: the Recorder's START event reporting `false` stops
+  the page with "microphone did not start".
+
+The bridge contract is unchanged.
+
 ## [0.2.1] - 2026-12-10 (code 3)
 
 ### Fixed

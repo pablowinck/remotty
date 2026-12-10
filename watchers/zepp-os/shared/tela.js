@@ -71,6 +71,21 @@ export function fimDaGravacao(ms) {
   return 'ok'
 }
 
+export const LEITURA_MS = 200
+export const TETO_SALVAR_MS = 3000
+
+// After recorder.stop(): is the file finished? The Recorder flushes after stop() returns, so reading
+// it at once sent 60 ms of a note several seconds long (0.2.1). Ready once the STOP event came and two
+// stat()s taken after it agree on a non-empty size. leituras: [{ em, bytes }], oldest first, one per
+// LEITURA_MS; parouEm: Date.now() of the STOP event, or null; inicio: when stop() was called.
+export function arquivoPronto({ leituras, parouEm, inicio, agora }) {
+  if (agora - inicio >= TETO_SALVAR_MS) return 'estourou'
+  if (parouEm === null) return 'esperar'
+  const depois = leituras.filter((l) => l.em > parouEm).slice(-2)
+  if (depois.length < 2 || !depois[1].bytes) return 'esperar'
+  return depois[0].bytes === depois[1].bytes ? 'pronto' : 'esperar'
+}
+
 export function tempo(ms) {
   const s = Math.max(0, Math.floor(ms / 1000))
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')

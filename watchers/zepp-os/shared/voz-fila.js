@@ -37,8 +37,9 @@ export function podeGravar(fila) {
   return { ok: true }
 }
 
-export function adicionar(fila, { id, arquivo, bytes }, agora) {
-  const item = { id, arquivo, bytes, criado: agora, estado: 'gravado', tentativas: 0, ultimoErro: null }
+// aviso: something the page noticed while saving (the file not settling in time), shown as the last error.
+export function adicionar(fila, { id, arquivo, bytes, aviso }, agora) {
+  const item = { id, arquivo, bytes, criado: agora, estado: 'gravado', tentativas: 0, ultimoErro: aviso || null }
   return { ...fila, itens: [...fila.itens, item] }
 }
 

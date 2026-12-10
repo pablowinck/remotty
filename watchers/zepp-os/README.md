@@ -7,12 +7,12 @@ inside the Zepp app on the paired phone, makes the HTTP calls to the bridge.
 | file | what it does |
 |---|---|
 | `page/home.js` | Entry page, a vertical swiper of three screens: the last reply, the tabs that need you, the voice queue. Yes/No by holding UP/DOWN (`POST /resposta`) |
-| `page/talk.js` | Opened by a tap: records at once, ring and timer, tap or SELECT queues it, BACK discards |
+| `page/talk.js` | Opened by a tap: records at once, ring and timer, tap or SELECT stops it, "saving…" until the file is written, then queues it; BACK discards |
 | `app.js` | Holds the voice queue (`getApp()._options.voz()`), the key listener stack (`teclas`) and `vibrar` |
 | `app-side/index.js` | Side service: the only place with `fetch`. Writes `status` and `fila` for the Settings page |
 | `setting/index.js` | Settings page in the Zepp app: URL, token, live status, voice queue, "Test connection" |
 | `shared/bridge.js` | Pure logic: config, requests, parsing `/estado` |
-| `shared/tela.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, recording length |
+| `shared/tela.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, recording length, "is the file written?" |
 | `shared/teclas.js` | `onKey` holds one listener per app: a page takes the keys and the page below gets them back |
 | `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs) and key names for the readout |
 | `shared/voz-fila.js` | Pure logic of the voice queue: states, retry, backoff, capacity, the crash guard |
@@ -228,8 +228,11 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    record two, reboot the watch, open it: still `2↑`; Bluetooth on: both arrive
    once each, in order. Record silence: it shows as failed (422) on the queue
    screen; hold DOWN twice to clear it.
-   Crash guard: the queue screen shows `v0.2.1` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.2.2` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
+   Full file: talk 5 s and stop; "saving…" shows briefly, no "last error" on
+   the queue screen, and your words reach the central (0.2.1 sent 60 ms and
+   got a 422 "sem fala").
 9. **Yes/No:** with no question, holding UP does nothing. Make the bridge
    answer a reply ending in "(sim/não)": the reply turns amber with yes/no
    arcs; hold UP: one pulse, then two, `sim` reaches the central, the arcs go.

@@ -82,8 +82,8 @@ export function criarVoz({ storage, apagar, enviarArquivo, relogio, avisar = () 
       const id = F.novoId(relogio.agora(), Math.random())
       return { ok: true, id, arquivo: 'voz-' + id + '.opus' }
     },
-    enfileirar({ id, arquivo, bytes }) {
-      salvar(F.adicionar(fila, { id, arquivo, bytes }, relogio.agora()))
+    enfileirar({ id, arquivo, bytes, aviso }) {
+      salvar(F.adicionar(fila, { id, arquivo, bytes, aviso }, relogio.agora()))
       andar()
     },
     pendentes: () => fila.itens.filter((i) => i.estado !== 'falhou'),

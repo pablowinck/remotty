@@ -1,0 +1,206 @@
+msgid "%d d ago"
+msgstr "%d d ago"
+
+msgid "%d failed: hold UP on the watch queue screen to retry"
+msgstr "%d failed: hold UP on the watch queue screen to retry"
+
+msgid "%d h ago"
+msgstr "%d h ago"
+
+msgid "%d idle"
+msgstr "%d idle"
+
+msgid "%d min ago"
+msgstr "%d min ago"
+
+msgid "%d! failed"
+msgstr "%d! failed"
+
+msgid "%d↑ pending"
+msgstr "%d↑ pending"
+
+msgid "All %d idle"
+msgstr "All %d idle"
+
+msgid "App closed while sending"
+msgstr "App closed while sending"
+
+msgid "BACK again to discard"
+msgstr "BACK again to discard"
+
+msgid "BACK: discard"
+msgstr "BACK: discard"
+
+msgid "Bridge OK"
+msgstr "Bridge OK"
+
+msgid "Bridge error, will retry"
+msgstr "Bridge error, will retry"
+
+msgid "Bridge refused it"
+msgstr "Bridge refused it"
+
+msgid "Check app permissions"
+msgstr "Check app permissions"
+
+msgid "Connected"
+msgstr "Connected"
+
+msgid "Hold DOWN again to clear"
+msgstr "Hold DOWN again to clear"
+
+msgid "Hold ▲ retry · hold ▼ clear"
+msgstr "Hold ▲ retry · hold ▼ clear"
+
+msgid "Just now"
+msgstr "Just now"
+
+msgid "Mic unavailable"
+msgstr "Mic unavailable"
+
+msgid "No answer, will retry"
+msgstr "No answer, will retry"
+
+msgid "No reply yet"
+msgstr "No reply yet"
+
+msgid "No sent"
+msgstr "No sent"
+
+msgid "No tabs"
+msgstr "No tabs"
+
+msgid "No voice notes waiting"
+msgstr "No voice notes waiting"
+
+msgid "No"
+msgstr "No"
+
+msgid "Nobody needs you"
+msgstr "Nobody needs you"
+
+msgid "Not tested yet"
+msgstr "Not tested yet"
+
+msgid "Nothing recorded"
+msgstr "Nothing recorded"
+
+msgid "Open Zepp app › remotty › Settings to add your bridge"
+msgstr "Open Zepp app › remotty › Settings to add your bridge"
+
+msgid "Paused"
+msgstr "Paused"
+
+msgid "Paused: wrong token"
+msgstr "Paused: wrong token"
+
+msgid "Paused: wrong token, fix it in the Zepp app"
+msgstr "Paused: wrong token, fix it in the Zepp app"
+
+msgid "Phone could not send it"
+msgstr "Phone could not send it"
+
+msgid "Phone not connected"
+msgstr "Phone not connected"
+
+msgid "Phone not reachable"
+msgstr "Phone not reachable"
+
+msgid "Queue empty"
+msgstr "Queue empty"
+
+msgid "Queue full"
+msgstr "Queue full"
+
+msgid "Queue"
+msgstr "Queue"
+
+msgid "Reading…"
+msgstr "Reading…"
+
+msgid "Recovered after a crash"
+msgstr "Recovered after a crash"
+
+msgid "Saved, may be cut short"
+msgstr "Saved, may be cut short"
+
+msgid "Saving…"
+msgstr "Saving…"
+
+msgid "Send or clear notes first"
+msgstr "Send or clear notes first"
+
+msgid "Sent"
+msgstr "Sent"
+
+msgid "Set up in Zepp app"
+msgstr "Set up in Zepp app"
+
+msgid "Tabs"
+msgstr "Tabs"
+
+msgid "Tap to go back"
+msgstr "Tap to go back"
+
+msgid "Tap: send"
+msgstr "Tap: send"
+
+msgid "Too short or silent"
+msgstr "Too short or silent"
+
+msgid "Wrong token, fix in Zepp app"
+msgstr "Wrong token, fix in Zepp app"
+
+msgid "Yes sent"
+msgstr "Yes sent"
+
+msgid "Yes"
+msgstr "Yes"
+
+msgid "● Recording"
+msgstr "● Recording"
+
+msgid "● Talk"
+msgstr "● Talk"
+
+msgid "1 tab"
+msgstr "1 tab"
+
+msgid "%d tabs"
+msgstr "%d tabs"
+
+msgid "1 voice note waiting"
+msgstr "1 voice note waiting"
+
+msgid "%d voice notes waiting"
+msgstr "%d voice notes waiting"
+
+msgid "No phone"
+msgstr "No phone"
+
+msgid "Wrong token"
+msgstr "Wrong token"
+
+msgid "Bridge refused"
+msgstr "Bridge refused"
+
+msgid "Bridge error"
+msgstr "Bridge error"
+
+msgid "Bridge down"
+msgstr "Bridge down"
+
+msgid "Wrong token (HTTP 401)"
+msgstr "Wrong token (HTTP 401)"
+
+msgid "Set the bridge URL and token above"
+msgstr "Set the bridge URL and token above"
+
+msgid "No network"
+msgstr "No network"
+
+msgid "Bridge refused (HTTP %d)"
+msgstr "Bridge refused (HTTP %d)"
+
+msgid "Bridge error (HTTP %d)"
+msgstr "Bridge error (HTTP %d)"

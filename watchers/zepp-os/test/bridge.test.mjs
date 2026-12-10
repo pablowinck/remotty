@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readConfig, buildRequest, parseState } from '../shared/bridge.js'
+import { readConfig, buildRequest, parseState, VOICE_FETCH_TIMEOUT_MS } from '../shared/bridge.js'
 
 const configFrom = (values) => readConfig((k) => values[k])
 const CFG = { url: 'https://bridge.example:8443', token: 'tk' }
@@ -38,10 +38,11 @@ test('buildRequest: POST /voz is raw binary, refuses empty', () => {
   assert.equal(r.headers['X-Voz-Id'], undefined, 'no id, no header (old callers)')
 })
 
-test('buildRequest: POST /voz carries X-Voz-Id and a long timeout', () => {
+test('buildRequest: POST /voz carries X-Voz-Id and an upload-sized timeout', () => {
   const r = buildRequest(CFG, 'voz', new Uint8Array([1]).buffer, 'mf0abc-1x2y3z')
   assert.equal(r.headers['X-Voz-Id'], 'mf0abc-1x2y3z')
-  assert.ok(r.timeout >= 300000, 'the bridge transcribes before it answers')
+  assert.equal(r.timeout, VOICE_FETCH_TIMEOUT_MS)
+  assert.ok(r.timeout >= 60000, 'uploading a 10-minute note over a mobile link, plus remotty send (15 s)')
   assert.throws(() => buildRequest(CFG, 'voz', new Uint8Array([1]).buffer, 'a\r\nX-Evil: 1'))
   assert.throws(() => buildRequest(CFG, 'voz', new Uint8Array([1]).buffer, ''))
 })

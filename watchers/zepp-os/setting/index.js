@@ -1,44 +1,38 @@
-import { linhaStatus, linhaFila } from '../shared/status'
+import { gettext } from 'i18n'
+import { statusLine, queueLine } from '../shared/status'
 
 // Runs in the Zepp phone app. settingsKey writes straight to the settingsStorage the side service
-// reads; the page re-renders by itself when the side service writes `status` or `fila` there.
-const DESTAQUE = '#1f4e9c'
-const bloco = { margin: '0 16px 20px', padding: '14px 16px', borderRadius: '12px', background: '#f4f6fa' }
-const rotulo = { fontSize: '14px', fontWeight: 'bold', color: DESTAQUE }
+// reads; the page re-renders by itself when the side service writes `status` or `queue` there.
+// Text goes through gettext (setting/i18n/<language>.po); a missing key falls back to the English key.
+const t = (key) => gettext(key) || key
+const ACCENT = '#1f4e9c'
+const block = { margin: '0 16px 20px', padding: '14px 16px', borderRadius: '12px', background: '#f4f6fa' }
+const label = { fontSize: '14px', fontWeight: 'bold', color: ACCENT }
 
-const linha = (texto, style = {}) => Text({ paragraph: true, style: { fontSize: '14px', color: '#555', ...style } }, [texto])
+const line = (value, style = {}) => Text({ paragraph: true, style: { fontSize: '14px', color: '#555', ...style } }, [value])
 
 AppSettingsPage({
   build(props) {
     const storage = props.settingsStorage
-    const status = linhaStatus(storage.getItem('status'), Date.now())
-    const fila = linhaFila(storage.getItem('fila'))
+    const status = statusLine(storage.getItem('status'), Date.now(), t)
+    const queue = queueLine(storage.getItem('queue'), t)
     return View({ style: { padding: '20px 0', fontFamily: 'sans-serif' } }, [
       View({ style: { margin: '0 16px 20px' } }, [
-        Text({ bold: true, style: { fontSize: '24px', color: DESTAQUE } }, ['remotty']),
-        linha('Your agents on the wrist: the last reply, the tabs, Yes/No and voice notes, through your bridge.'),
+        Text({ bold: true, style: { fontSize: '24px', color: ACCENT } }, ['remotty']),
+        line(t('Your agents on the wrist: the last reply, the tabs, Yes/No and voice notes, through your bridge.')),
       ]),
-      View({ style: bloco }, [
-        TextInput({
-          label: 'Bridge URL',
-          placeholder: 'https://<host>.ts.net:8443',
-          settingsKey: 'url',
-          labelStyle: rotulo,
-        }),
-        linha('The phone must reach it (Tailscale on the phone works).', { fontSize: '12px', marginBottom: '12px' }),
+      View({ style: block }, [
+        TextInput({ label: t('Bridge URL'), placeholder: 'https://<host>.ts.net:8443', settingsKey: 'url', labelStyle: label }),
+        line(t('The phone must reach it (Tailscale on the phone works).'), { fontSize: '12px', marginBottom: '12px' }),
         // shortcut: TextInput has no password mode in the Settings App API, so the token shows in clear.
-        TextInput({ label: 'Token', placeholder: 'Bearer token of the bridge', settingsKey: 'token', labelStyle: rotulo }),
+        TextInput({ label: t('Token'), placeholder: t('Bearer token of the bridge'), settingsKey: 'token', labelStyle: label }),
       ]),
-      View({ style: bloco }, [
-        Text({ style: rotulo }, ['Status']),
-        linha(status.texto, { color: status.cor, fontWeight: 'bold', marginTop: '6px' }),
-        fila ? linha(fila.texto, { color: fila.cor, marginTop: '4px' }) : linha('Voice queue: open the app on the watch once.', { marginTop: '4px' }),
+      View({ style: block }, [
+        Text({ style: label }, [t('Status')]),
+        line(status.text, { color: status.color, fontWeight: 'bold', marginTop: '6px' }),
+        queue ? line(queue.text, { color: queue.color, marginTop: '4px' }) : line(t('Voice queue: open the app on the watch once.'), { marginTop: '4px' }),
         View({ style: { marginTop: '12px' } }, [
-          Button({
-            label: 'Test connection',
-            color: 'primary',
-            onClick: () => storage.setItem('testar', String(Date.now())),
-          }),
+          Button({ label: t('Test connection'), color: 'primary', onClick: () => storage.setItem('test', String(Date.now())) }),
         ]),
       ]),
     ])

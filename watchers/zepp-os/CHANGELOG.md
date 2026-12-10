@@ -5,6 +5,61 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.3.0] - 2026-12-10 (code 6)
+
+### Added
+
+- **Voice notes up to 10 minutes** (was 60 s). At 9:30 a distinct cue (two
+  strong pulses) warns, the ring turns amber and the clock counts down
+  `0:30…0:00`. A note cut at the limit ends in a long pulse then "done", so it
+  never feels like a stop you made.
+- **The watch speaks Portuguese too:** every screen and the Settings page go
+  through `en-US` and `pt-BR` catalogs (`page/i18n`, `setting/i18n`).
+- **A page indicator** (three dots by the right edge) and a first-run screen
+  that says where to set up the bridge instead of a blank centre.
+- **An app icon** of its own (`>_` and the red talk dot), not the Zeus sample.
+
+### Changed
+
+- **A note crosses BLE in 32 KB chunks**, one request each with a 30 s
+  timeout, the next sent only after the phone acks the last. 0.2.x sent the
+  whole note in one request: ZML pushes all of its 3518-byte BLE messages in
+  one synchronous loop, and a 10-minute note (~1.2 MB) never fit the fixed
+  120 s timeout. A drop resumes at the offset the phone holds, and the phone
+  keeps a received note until the bridge answers 2xx, so a phone offline or not
+  set up retries `POST /voz` itself instead of the watch resending 1.2 MB.
+- **Battery:** the recording page redraws once a second, not every 250 ms.
+  The screen still stays on for the whole note: the docs say the system closes
+  a mini app 10 s after its screen goes off (README, "Decisions").
+- **Queue:** room for five 10-minute notes, and a recording starts only with
+  room for a whole one. A note the phone refused 8 times (not a BLE error) is
+  shown as failed instead of retried forever. A working `/estado` no longer
+  wipes the backoff of a note failing over BLE. A note that crashed the app
+  twice goes behind the others on retry.
+- **Errors in words:** the queue screen says "Too short or silent", "Phone not
+  reachable", "App closed while sending"… instead of `bridge HTTP 422` or a
+  raw exception. The Settings page reads "Connected · 1 tab" and says how to
+  retry failed notes.
+- **The code is English** (files, identifiers, storage keys). A queue saved
+  by 0.2.x is read and migrated on the first start; nothing queued is lost.
+- `/voz` fetch timeout 120 s (was 300 s): the bridge saves the note and types
+  its path, it no longer transcribes before answering.
+
+### Fixed
+
+- **Leaving the recording page lost the note.** A system BACK, a swipe or a
+  killed page threw away up to the whole recording. A note over 10 s is now
+  queued as it is; a single BACK click asks for a second within 3 s. A
+  recording orphaned by a reboot joins the queue on the next start.
+- **A late 2xx was ignored.** When the watch gave up on a transfer the phone
+  finished anyway, the bridge's 2xx was dropped and the note sent again.
+- Two quick yes/no holds typed the answer twice; a double tap opened two
+  recordings. The `keys:` debug readout is gone from the queue screen.
+
+The bridge contract is unchanged on the wire: same routes, the same body for
+`POST /voz`. Its README now describes the real stream format (Opus TOC, 48 kHz
+granule) and a bridge that saves the note instead of transcribing it.
+
 ## [0.2.3] - 2026-12-10 (code 5)
 
 ### Fixed

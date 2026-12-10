@@ -1,0 +1,49 @@
+// The recording page's rules, without @zos/* so node --test covers them. Everything sized by the note's
+// length derives from MAX_RECORDING_MS: the queue's byte budget, the warning, the screen-on time.
+
+export const MAX_RECORDING_MS = 10 * 60 * 1000
+export const WARN_BEFORE_MS = 30000
+export const WARN_AT_MS = MAX_RECORDING_MS - WARN_BEFORE_MS
+export const SHORT_MS = 1000
+// Longer than this, leaving the page keeps the note: one stray BACK or swipe must not lose minutes of speech.
+export const KEEP_MS = 10000
+// The T-Rex 3 records SILK wideband in 60 ms Opus packets, about 2 KB/s with the Zepp container.
+export const BYTES_PER_S = 2200
+export const NOTE_MAX_BYTES = (MAX_RECORDING_MS / 1000) * BYTES_PER_S
+
+export function recordingEnd(ms) {
+  if (ms < SHORT_MS) return 'short'
+  if (ms >= MAX_RECORDING_MS) return 'limit'
+  if (ms >= WARN_AT_MS) return 'warn'
+  return 'ok'
+}
+
+// The page is going away mid-recording (system BACK, swipe, kill): keep the note or drop a stray tap.
+export function onLeave(ms) {
+  return ms > KEEP_MS ? 'keep' : 'discard'
+}
+
+export function clock(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+}
+
+// Counts up, then down for the last WARN_BEFORE_MS, so the end of a long note can be read at a glance.
+export function clockText(ms) {
+  return recordingEnd(ms) === 'warn' ? clock(MAX_RECORDING_MS - ms + 999) : clock(ms)
+}
+
+export const READ_MS = 200
+export const SAVE_CAP_MS = 3000
+
+// After recorder.stop(): is the file finished? The Recorder flushes after stop() returns, so reading
+// it at once sent 60 ms of a note several seconds long (0.2.1). Ready once the STOP event came and two
+// stat()s taken after it agree on a non-empty size. readings: [{ at, bytes }], oldest first, one per
+// READ_MS; stoppedAt: Date.now() of the STOP event, or null; since: when stop() was called.
+export function fileReady({ readings, stoppedAt, since, now }) {
+  if (now - since >= SAVE_CAP_MS) return 'cap'
+  if (stoppedAt === null) return 'wait'
+  const after = readings.filter((r) => r.at > stoppedAt).slice(-2)
+  if (after.length < 2 || !after[1].bytes) return 'wait'
+  return after[0].bytes === after[1].bytes ? 'ready' : 'wait'
+}

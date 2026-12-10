@@ -7,20 +7,23 @@ inside the Zepp app on the paired phone, makes the HTTP calls to the bridge.
 | file | what it does |
 |---|---|
 | `page/home.js` | Entry page, a vertical swiper of three screens: the last reply, the tabs that need you, the voice queue. Yes/No by holding UP/DOWN (`POST /resposta`) |
-| `page/talk.js` | Opened by a tap: records at once, ring and timer, tap or SELECT stops it, "saving…" until the file is written, then queues it; BACK discards |
-| `app.js` | Holds the voice queue (`getApp()._options.voz()`), the key listener stack (`teclas`) and `vibrar` |
-| `app-side/index.js` | Side service: the only place with `fetch`. Writes `status` and `fila` for the Settings page |
+| `page/talk.js` | Opened by a tap: records at once, ring and timer, tap or SELECT stops it, "Saving…" until the file is written, then queues it; BACK discards |
+| `page/i18n/`, `setting/i18n/` | The `en-US` and `pt-BR` catalogs (`.po`); the key is the English text |
+| `app.js` | Holds the voice queue (`getApp()._options.voice()`), the chunked transfer, the key listener stack (`keys`) and `vibrate` |
+| `app-side/index.js` | Side service: the only place with `fetch`. Rebuilds notes from chunks, writes `status` and `queue` for the Settings page |
 | `setting/index.js` | Settings page in the Zepp app: URL, token, live status, voice queue, "Test connection" |
 | `shared/bridge.js` | Pure logic: config, requests, parsing `/estado` |
-| `shared/tela.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, recording length, "is the file written?" |
-| `shared/teclas.js` | `onKey` holds one listener per app: a page takes the keys and the page below gets them back |
-| `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs) and key names for the readout |
-| `shared/voz-fila.js` | Pure logic of the voice queue: states, retry, backoff, capacity, the crash guard |
-| `shared/voz.js` | The queue as screens use it: `novaGravacao`, `enfileirar`, `pendentes`, `falhados`, `enviarPendentes`, `reenviarFalhados`, `limparFalhados`, `aoMudar` |
-| `shared/pacote.js` | The voice note on the BLE hop: id + recording in one binary request |
-| `shared/versao.js` | The version shown on the queue screen (a test keeps it equal to `app.json`) |
-| `shared/vibracao.js` | Pure logic of the vibrations: each scene as finite pulses that end in `stop()` |
+| `shared/recording.js` | Pure logic of a recording: the 10-minute limit, the warning, the clock, "is the file written?" |
+| `shared/screens.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, errors in words |
+| `shared/keys.js` | `onKey` holds one listener per app: a page takes the keys and the page below gets them back; what each key does |
+| `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs, dots) and key names |
+| `shared/voice-queue.js` | Pure logic of the voice queue: states, retry, backoff, capacity, the crash guard, the 0.2.x migration |
+| `shared/voice.js` | The queue as screens use it: `newRecording`, `enqueue`, `pending`, `failed`, `resume`, `bridgeOk`, `retryFailed`, `clearFailed`, `onChange` |
+| `shared/packet.js` | The voice note on the BLE hop: chunks with id, offset and total; the phone's reassembly |
+| `shared/version.js` | The version shown on the queue screen (a test keeps it equal to `app.json`) |
+| `shared/vibration.js` | Pure logic of the vibrations: each scene as finite pulses that end in `stop()` |
 | `shared/status.js` | What the Settings page shows: status line and colour, "3 min ago" (also on the watch) |
+| `shared/text.js`, `shared/i18n.js` | Error text, stored-JSON parsing, `%d` filling; the watch's `getText` |
 
 ```sh
 node --test                    # the tests need no npm install
@@ -62,18 +65,27 @@ already serves them; keep them exactly as written.
   tabs screen: `esperando` (asks you) ?, `alerta` (bell) !, `ocupada` (busy) …;
   `ociosa` (idle) tabs are only counted. An unknown `estado` shows last with •.
   An entry without a string `nome` is dropped; `abas` missing is an error.
-- `POST /resposta` and `POST /voz` are what you said: the bridge types the text
-  (or the voice note's transcript) into an agent with `remotty send <window> -`.
+- `POST /resposta` and `POST /voz` are what you said. The bridge types the
+  text into an agent with `remotty send <window> -`; for a voice note the
+  reference bridge saves the audio and types only its file path, and the
+  agent's own harness transcribes it.
 - The `/voz` body is Zepp's Opus container: frames of a 4-byte big-endian
-  payload length, 4 bytes of flags and one Opus packet (mono, 16 kHz, 20 ms),
-  back to back, no file header. Wrap the packets in Ogg (`OpusHead` with 16000
-  Hz, 320 samples per packet) before a transcriber reads them, and answer 422
-  to a body that does not parse that way (a frame running past the end).
+  payload length, 4 bytes of flags and one Opus packet, back to back, no file
+  header. Read each packet's duration from its TOC byte
+  ([RFC 6716 §3.1](https://www.rfc-editor.org/rfc/rfc6716#section-3.1)): the
+  T-Rex 3 records SILK wideband in 60 ms frames, not 20 ms. To wrap the
+  packets in Ogg, count the granule in 48 kHz samples with a pre-skip of 312
+  ([RFC 7845](https://www.rfc-editor.org/rfc/rfc7845)); a fixed "320 samples
+  per packet" makes the file 3 to 9 times too short. The reference bridge
+  answers 422 to a body that does not parse that way (a frame running past the
+  end, a TOC that does not parse), to a note under 0.5 s and to a silent one
+  (fewer than 20% distinct packets), and 413 above 25 MB. A 10-minute note is
+  about 1.3 MB.
 - `X-Voz-Id` (`[A-Za-z0-9_-]{1,64}`, unique per recording) makes `/voz`
   idempotent: the watch resends a note whose 2xx it never saw, so the bridge
   answers 2xx to an id it already delivered without typing it again. Only a 2xx
   marks an id delivered (a 5xx may be retried); while the first copy is still
-  being transcribed, `409` tells the watch to try later. The bridge may forget
+  being delivered, `409` tells the watch to try later. The bridge may forget
   old ids (the reference one keeps 500, in memory). A request without the
   header is handled as before.
 - Status codes the queue acts on: 2xx delivered; 401 pauses the whole queue
@@ -89,19 +101,21 @@ The watch keeps every recording until the bridge has it, because either hop
 can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
 
 ```
-              enfileirar            binary request           side service
-  record ──▶ gravado ──▶ transferindo ──────────────▶ enviando ──POST /voz──▶ 2xx: entregue
-               ▲              │ error/canceled            │                      (item removed,
+              enqueue              32 KB chunks              side service
+  record ──▶ recorded ──▶ transferring ─────────────▶ sending ──POST /voz──▶ 2xx: delivered
+               ▲              │ error, no ack in 3 min    │                      (item removed,
                │              ▼                           ▼                       then file deleted)
-               └──── tentativas++, ultimoErro, backoff ◀── no network, 408/409/429, 5xx,
-                                                           no answer in 6 min
-                     401: back to gravado + whole queue paused ("check the token")
-                     other 4xx (413, 422...): falhou, kept until the user clears it
+               └──── attempts++, lastError, backoff ◀──── no network, 408/409/429, 5xx,
+                                                           no answer in 3 min
+                     401: back to recorded + whole queue paused ("Paused")
+                     other 4xx (413, 422...): failed, kept until the user clears it
+                     8 refusals from the phone (not BLE): failed
 ```
 
 - **Where it lives:** each recording is its own `data://voz-<id>.opus` (the
   app's `/data`, [fs guide](https://docs.zepp.com/docs/guides/framework/device/fs/)),
-  and the index is one JSON value in `LocalStorage` from `@zos/storage`,
+  and the index is one JSON value (`voice-queue`; 0.2.x wrote `voz-fila`,
+  read once and migrated) in `LocalStorage` from `@zos/storage`,
   which the [docs](https://docs.zepp.com/docs/reference/device-app-api/newAPI/storage/localStorage/)
   say is "cleared after Mini Program uninstallation" (permission
   `device:os.local_storage`). Neither page says in words that it survives a
@@ -109,28 +123,41 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
 - **End-to-end ack:** the side service reports `voice.result` with the HTTP
   status; the watch deletes the file only on a 2xx. A phone without network
   reports status 0, a retry.
-- **Capacity:** 20 recordings or 4 MB. A full queue refuses to record and says
-  so; it never drops an old recording.
+- **Capacity:** 20 recordings or five 10-minute notes (about 6.6 MB). A
+  recording starts only with room for a whole 10-minute note; a full queue
+  refuses to record and says so; it never drops an old recording. A recording
+  orphaned by a reboot or a killed app (its file on `/data`, no queue item)
+  joins the queue on the next start as "Recovered after a crash".
 - **Order and retry:** one send at a time, the oldest note that is ready; a
   note waiting out its backoff (5 s, 10 s, 20 s... up to 5 min) never holds a
-  newer one back. It resumes on a BLE reconnect (ZML's `onBleChanged`,
-  from `@zos/ble` `addListener`) and after every working `/estado` (the home
-  screen asks on open and every 30 s). An item caught in transit when the app
+  newer one back. A BLE reconnect (ZML's `onBleChanged`, from `@zos/ble`
+  `addListener`) skips every backoff. A working `/estado` (the home screen asks
+  on open and every 30 s, and not while a note is crossing) skips the backoff of
+  notes that failed on the bridge's side only: a note failing over BLE keeps
+  its wait. An item caught in transit when the app
   closed goes back to `gravado` on the next start; `X-Voz-Id` keeps that resend
   from typing twice.
-- **Watch → phone:** one ZML `request` whose body is a `Buffer`: 1 byte of id
-  length, the `X-Voz-Id` and the file as the Recorder wrote it
-  (`shared/pacote.js`). ZML cuts it into 3518-byte BLE messages and the side
-  service gets it back whole; a 60 s note is a few hundred KB, the same
-  one-request size [amazfit_audio_recorder](https://github.com/danielemarsico/amazfit_audio_recorder)
-  sends. The side service answers `{ok: true}` as soon as it holds the bytes
-  (`transferindo` → `enviando`) and the bridge's verdict follows as
-  `voice.result`. 0.2.0 used TransferFile (`sendFile`) and the T-Rex 3
-  rebooted on it.
+- **Watch → phone:** ZML `request`s whose body is a `Buffer`: 1 byte of id
+  length, the `X-Voz-Id`, the offset and the note's size (4 bytes each), then
+  up to 32 KB of the file as the Recorder wrote it (`shared/packet.js`), read
+  with `openSync`/`readSync` so the watch never holds the whole note. Each
+  request waits for the phone's `{ok, next}` before the next one goes (30 s
+  timeout each): ZML pushes all the 3518-byte BLE messages of one request in a
+  single loop, so a 10-minute note in one request (~350 messages, 2–3 copies
+  in the watch heap) is the kind of large transfer that rebooted the watch.
+  The first request carries no audio and asks what the phone already holds, so
+  a resend after a drop goes on from there. Every ack also tells the queue the
+  note is moving, so a long note is never mistaken for a stuck one. Once the
+  phone holds the whole note (`transferring` → `sending`) it keeps it until the
+  bridge answers 2xx, retrying `POST /voz` from its copy, and the bridge's
+  verdict follows as `voice.result`; a 2xx that arrives after the watch gave
+  up on the transfer still counts. 0.2.0 used TransferFile (`sendFile`) and
+  the T-Rex 3 rebooted on it.
 - **Crash guard:** a note still `transferindo` when the app starts means the
   app died while the watch was sending it (a clean exit turns it back into
   `gravado` in `onDestroy`). It is not resent by itself: it shows as failed,
-  "crashed while sending", until you hold UP on the queue screen. The rest of
+  "App closed while sending", until you hold UP on the queue screen; a note
+  that crashed it twice goes behind every other note. The rest of
   the queue and new recordings go on (0.2.1–0.2.2 paused the whole queue and a
   new note stuck behind it). A bug in the transport costs one reboot per note,
   never a loop. Only a wrong token (401) pauses the whole queue (`paused`).
@@ -150,31 +177,43 @@ physical keys do the rest, and every result is felt as a vibration.
 | UP / DOWN click | system paging (previous / next screen) | same | same | — |
 | UP hold | **yes**, only while a question waits | — | **send the failed notes again** | — |
 | DOWN hold | **no**, only while a question waits | — | **clear the failed notes**: the first hold vibrates and asks "hold DOWN again to clear", a second within 5 s clears | — |
-| BACK click | leaves the app | same | same | **discard** |
+| BACK click | leaves the app | same | same | **discard** (a note over 10 s asks for a second BACK within 3 s) |
 
-- **Home:** status line on top ("3 min ago", or why the bridge failed, plus the
-  queue badge `2↑ !1`, `paused`), the reply in 32/28/24 px by length, the tab
-  counts (`? 2   ! 1   … 3`). A pending question turns the reply amber and
-  shows "yes"/"no" arcs by UP and DOWN; they go away once answered. An error
-  never replaces the last reply: it is kept in `LocalStorage` and greyed.
+- **Home:** a short status line on top ("3 min ago", or why the bridge failed:
+  "No phone", "Wrong token"…), the reply in 32/28/24 px by length, the tab
+  counts with the queue badge (`? 2   ! 1   … 3   2↑ !1`). A pending question
+  turns the reply amber and shows "Yes"/"No" arcs by UP and DOWN; they stay
+  while it waits, also after a failed answer, and go away once answered. An
+  error never replaces the last reply: it is kept in `LocalStorage` and
+  greyed. A first run with nothing set up says where to add the bridge. Three
+  dots by the right edge show which of the three screens you are on.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
-- **Queue:** pending, failed, the last error, the bridge status, the app version and the last
-  three key events received (`keys: UP press, UP long, UP release`): it is how
-  to measure the buttons on a real watch without a log. With failed notes it
-  shows "hold ▲ retry · hold ▼ clear" and two arcs by the keys: white by UP,
-  red by DOWN. Yes/no never answers here, even while a question waits.
-- **Recording:** starts on open, a ring fills over 60 s (amber and a light pulse
-  at 50 s), stops by itself at 60 s. Under 1 s is a stray tap and is thrown away.
-  The screen stays on (`setPageBrightTime`, `pauseDropWristScreenOff`,
-  `pausePalmScreenOff`).
+- **Queue:** pending, failed, the last error in words ("Too short or silent",
+  "Phone not reachable"…), the bridge status and the app version. With failed
+  notes it shows "Hold ▲ retry · hold ▼ clear" and two arcs by the keys: white
+  by UP, red by DOWN. Yes/no never answers here, even while a question waits.
+- **Recording:** starts on open, a ring fills over 10 minutes, the clock
+  counts up. At 9:30 the warning cue plays, the ring turns amber and the clock
+  counts down `0:30…0:00`; it stops by itself at 10:00 with the limit cue.
+  Under 1 s is a stray tap and is thrown away. Leaving the page without a stop
+  (system BACK, swipe, the page killed) keeps a note over 10 s and queues it
+  as it is. The screen stays on (`setPageBrightTime`,
+  `pauseDropWristScreenOff`, `pausePalmScreenOff`); the page redraws once a
+  second.
 - **Vibrations:** one strong pulse = started or accepted; two pulses
   (`NOTIFICATION`) = done (queued, yes/no delivered); a long one (600 ms) =
-  discarded; three short strong pulses = error. Every vibration ends in
-  `stop()` by 1.3 s (`shared/vibracao.js`): on a T-Rex 3 an error started
+  discarded; three short strong pulses = error; two strong pulses 0.6 s apart
+  = 30 s of recording left; a long one then two = cut at the 10-minute limit.
+  Every vibration ends in `stop()` by 1.5 s (`shared/vibration.js`): on a
+  T-Rex 3 an error started
   `STRONG_REMINDER` without a `stop()` and the watch vibrated without end, so
   that scene is no longer sent; the app times short pulses itself.
 - **No alert on the watch:** the phone's notification (ntfy) already vibrates
   it. Opening the app cancels the alarms an older version left.
+- **Language:** the watch follows its system language through
+  `page/i18n/<lang>.po` (`getText`), the Settings page through
+  `setting/i18n/<lang>.po` (`gettext`); `en-US` and `pt-BR` ship, and a test
+  fails when a key on screen is missing from either.
 - Colours on black: white text, grey `0x8A8A8A` secondary, amber `0xFFB020`
   question and waiting tabs, red `0xFF3B30` recording and errors, green only
   for 2 s after "sent".
@@ -185,8 +224,8 @@ physical keys do the rest, and every result is felt as a vibration.
 goes up by one for every version installed or published. MAJOR: the bridge
 contract changes in a way an old bridge or an old watch cannot follow. MINOR:
 something new. PATCH: a fix. Every version gets its entry at the top of
-`CHANGELOG.md`; `test/versao.test.mjs` fails when the CHANGELOG, `app.json`,
-`package.json` and `shared/versao.js` disagree.
+`CHANGELOG.md`; `test/version.test.mjs` fails when the CHANGELOG, `app.json`,
+`package.json`, `package-lock.json` and `shared/version.js` disagree.
 
 ## Install on a watch
 
@@ -209,22 +248,28 @@ something new. PATCH: a fix. Every version gets its entry at the top of
 page showed the bridge's reply over the tailnet). The rest is not yet.*
 
 0. **Fetch:** open remotty. The home screen shows the bridge's reply. A red
-   status reads "no phone" (the watch did not reach the side service), "wrong
-   token", "set up in the Zepp app" or "bridge down" (the phone cannot reach the
+   status reads "No phone" (the watch did not reach the side service), "Wrong
+   token", "Set up in Zepp app" or "Bridge down" (the phone cannot reach the
    URL). Repeat with the phone locked for 10 minutes.
-1. **Measure the keys:** swipe to the queue screen and press each key, click
-   and hold. The `keys:` line must show SELECT click, UP and DOWN hold, BACK
-   click. Note whether a click on SELECT still does the system's action (the
-   docs disagree, see below) and which key turns the screen off when held 1 s.
+1. **Keys:** a SELECT click records, UP/DOWN holds answer yes/no on home and
+   retry/clear on the queue screen, BACK leaves. Note whether a click on SELECT
+   still does the system's action (the docs disagree, see below).
 2. **Paging:** UP and DOWN clicks move between the three screens, with and
    without a glove. If they do not, the page must call `swipeToIndex` itself.
 3. **Tap = talk:** a tap anywhere on any screen opens the recording; a swipe
    still pages (the screen-sized button must not swallow the drag).
 4. **SELECT with a glove** starts and stops a recording.
-5. **Recording:** one pulse at start, ring and timer moving, screen on for 60 s
-   with the wrist down, a light pulse at 50 s, stops by itself at 60 s.
-6. **BACK mid-recording** discards: long vibration, nothing reaches the bridge,
-   and the app does not hang (reported on the GTR4).
+5. **Recording:** one pulse at start, ring and timer moving, screen on for the
+   whole 10 minutes with the wrist down, the warning cue and a countdown at
+   9:30, the limit cue and an automatic stop at 10:00; the note arrives whole.
+   Then lower the wrist until the screen does go off (palm over it) while
+   recording: does the app survive, and does the note keep recording? That
+   answer decides whether the screen may go off to save battery (README,
+   "Decisions"). Time how long the 10-minute note takes to reach the phone.
+6. **BACK mid-recording** under 10 s discards: long vibration, nothing reaches
+   the bridge. Over 10 s, the first BACK only vibrates and asks; a second
+   within 3 s discards. Swipe away a 20 s recording: it shows in the queue and
+   arrives. The app does not hang (reported on the GTR4).
 7. **A tap under 1 s** discards and does not join the queue.
 8. **Queue:** phone in airplane mode, record: the badge shows `1↑`. Network
    back: it arrives on its own and "sent" shows green. Then turn Bluetooth off,
@@ -233,8 +278,12 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
    clears. With two failed notes, record a third while the phone is reachable:
    it arrives at once (0.2.2 held it behind the failed ones).
-   Crash guard: the queue screen shows `v0.2.3` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.3.0` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
+   Long note: record 10 minutes with the phone reachable; it arrives once, with
+   no reboot. Turn Bluetooth off halfway through its transfer and on again: it
+   goes on, it does not start over. Measure the app's free `/data`: five
+   10-minute notes (6.6 MB) must fit.
    Full file: talk 5 s and stop; "saving…" shows briefly, no "last error" on
    the queue screen, and your words reach the central (0.2.1 sent 60 ms and
    got a 422 "sem fala").
@@ -247,7 +296,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
 12. **A 200-character reply** fits the home screen without being cut by the
     round edge.
 13. **Settings page:** in the Zepp app, Settings shows the status in green
-    ("OK, N tabs"); a wrong token turns it red after "Test connection".
+    ("Connected · N tabs"); a wrong token turns it red after "Test
+    connection". With the phone in Portuguese, the page and the watch read
+    pt-BR.
 
 ## Limits seen in the docs (not verified on hardware)
 
@@ -266,13 +317,13 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   same guide says the upper key held 5 s opens power-off: none of the app's
   holds should need 5 s. Checklist item 1.
 - **`onKey` keeps one listener per app** ("the last registered" wins), so
-  `shared/teclas.js` hands the keys back to the page below when one closes.
+  `shared/keys.js` hands the keys back to the page below when one closes.
 - **Wrist gestures exist but are not used:** `onWristMotion` (API 3.0, lift,
   lower, flip) fires on every outdoor arm swing.
 - **Old alert alarms:** an earlier version armed a 1-minute `@zos/alarm` for an
   App Service alert (600 ms per run, which hardly fits BLE + HTTPS). It is gone;
   `page/home.js` cancels every alarm the app still holds when it opens, which is
-  why `device:os.alarm` stays in the permissions.
+  why `device:os.alarm` stays in the permissions until no watch runs 0.2.x.
 - **Recorder:** the [Recorder docs](https://docs.zepp.com/docs/reference/device-app-api/newAPI/media/Recorder/)
   only have `setFormat/start/stop/getStatus/addEventListener` and accept only
   `codec.OPUS`. No `destroy()` is documented or typed, so `onDestroy` calls
@@ -284,8 +335,11 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   `requestPermission()` (the static list asks at install time).
 - **The recording is not Ogg.** The Recorder writes its own Opus container:
   each frame is a 4-byte big-endian payload length, 4 bytes of flags, then
-  one Opus packet (mono, 16 kHz, 20 ms). The app sends the file as it is; the
-  bridge converts it (see `POST /voz` in the bridge contract).
+  one Opus packet (SILK wideband, 60 ms on the T-Rex 3, about 2 KB/s). The
+  file is complete only after the Recorder's STOP event. The app sends it as
+  it is; the bridge converts it (see `POST /voz` in the bridge contract). A
+  note kept when its page died may end in half a frame; the side service
+  sends only the whole frames.
 - **TransferFile is not used:** on the T-Rex 3, `sendFile` of a fresh
   recording rebooted the watch (0.2.0). The voice note goes as a binary
   request instead (see "Voice queue").
@@ -295,19 +349,61 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   `res.body` comes back as a JSON string on some models; the parser handles it.
 - **fetch timeout:** the fetch docs list only `url`, `method`, `headers`,
   `body`. ZML's `this.fetch` adds `timeout: 10000` unless given one, so `/voz`
-  passes 300000 (the bridge transcribes before it answers). If the phone still
-  cuts it at 10 s, the note is retried and `X-Voz-Id` stops a double send, but
-  it never reads as delivered: check item 4 on a long note.
+  passes 120000: the bridge saves the note and types its path in a few
+  seconds, the rest is the upload of up to ~1.3 MB. If the phone still cuts it
+  at 10 s, the note is retried and `X-Voz-Id` stops a double send, but it never
+  reads as delivered: check item 8 on a long note.
 - **Settings page:** the [TextInput docs](https://docs.zepp.com/docs/reference/app-settings-api/ui/textinput/)
   have no password mode, so the token shows in clear. The page re-renders when
   the side service writes to `settingsStorage` ("the Settings App is
   responsive", [Settings Storage](https://docs.zepp.com/docs/reference/app-settings-api/settings-storage/));
-  "Test connection" writes `testar`, which the side service hears in
+  "Test connection" writes `test`, which the side service hears in
   `onSettingsChange`.
 - **Screen on while recording:** `setPageBrightTime` resets with the page;
   `pauseDropWristScreenOff`/`pausePalmScreenOff` are reset by the page when it
   stops. The forum's T-Rex 2 fix ([discussions #396](https://github.com/orgs/zepp-health/discussions/396))
   used the same calls. Checklist item 5.
+- **Screen off kills the app:** the
+  [`setWakeUpRelaunch` docs](https://docs.zepp.com/docs/reference/device-app-api/newAPI/display/setWakeUpRelaunch/)
+  say that by default the system turns the screen off in a mini app's page
+  and "will exit the Mini Program after 10s". That is why the recording keeps
+  the screen on (see "Decisions").
 - **`setProperty(prop.MORE, {...})`** changes several properties of the reply
   text at once (x, w, text, colour, size); the TEXT docs show it only with `y`.
   If the reply does not resize, this is the suspect (checklist item 12).
+
+## Decisions
+
+Review findings that were weighed and not done, so the next review need not
+raise them again.
+
+- **The screen stays on for the whole 10-minute recording.** Turning it off
+  after the first minute would save the AMOLED, but the docs say the system
+  exits a mini app 10 s after its screen goes off, which would cut the note
+  there; `setWakeUpRelaunch` only reopens the app on the next wake, the
+  recording would still be gone. What it costs is kept down instead: a 1 s
+  redraw (0.2.x: 250 ms). Revisit after checklist item 5 shows what the T-Rex 3
+  really does with the screen off mid-recording.
+- **The 5-minute backoff cap stays for notes failing over BLE.** A note that
+  keeps failing on BLE (phone out of range) is never marked failed, since that
+  is the phone and not the note; with chunked transfers each attempt costs one
+  short request when the phone already holds the bytes, and a working
+  `/estado` no longer cuts that wait.
+- **`MAX_BYTES` is five 10-minute notes, not measured.** The app's free
+  `/data` on the T-Rex 3 is not known; 6.6 MB is a guess with room to spare
+  on a watch with GBs of storage. Checklist item 8 measures it.
+- **The Settings page shows no transfer progress and no "send now" button.**
+  The queue line already says how many notes wait and how to retry failed
+  ones; a per-chunk progress line would write `settingsStorage` 40 times a
+  note for a page nobody watches during a send.
+- **The version stays on the queue screen at 24 px** (was 20 px): the owner
+  checks which build runs on the watch itself after a sideload, where the
+  Settings page may lag.
+- **The token field shows the token in clear:** the Settings App's
+  `TextInput` has no password mode.
+- **Bridge wire words stay Portuguese** (`/estado`, `/resposta`, `/voz`,
+  `resposta`, `abas`, `texto`, `quando`, `pergunta`, `nome`, `estado`, the tab
+  states, `X-Voz-Id`, `sim`/`não`) and so do the `LocalStorage` keys the home
+  page already wrote (`ultimo-estado`, `respondido`) and the recording's file
+  name (`voz-<id>.opus`): renaming them would break the bridge or strand data
+  already on the watch. Everything else in the code is English.

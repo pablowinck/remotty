@@ -1,0 +1,206 @@
+msgid "%d d ago"
+msgstr "há %d d"
+
+msgid "%d failed: hold UP on the watch queue screen to retry"
+msgstr "%d com falha: segure UP na tela da fila do relógio"
+
+msgid "%d h ago"
+msgstr "há %d h"
+
+msgid "%d idle"
+msgstr "%d ociosas"
+
+msgid "%d min ago"
+msgstr "há %d min"
+
+msgid "%d! failed"
+msgstr "%d! com falha"
+
+msgid "%d↑ pending"
+msgstr "%d↑ na fila"
+
+msgid "All %d idle"
+msgstr "Todas as %d ociosas"
+
+msgid "App closed while sending"
+msgstr "O app fechou enviando"
+
+msgid "BACK again to discard"
+msgstr "BACK de novo descarta"
+
+msgid "BACK: discard"
+msgstr "BACK: descarta"
+
+msgid "Bridge OK"
+msgstr "Ponte OK"
+
+msgid "Bridge error, will retry"
+msgstr "Erro na ponte, tento de novo"
+
+msgid "Bridge refused it"
+msgstr "A ponte recusou"
+
+msgid "Check app permissions"
+msgstr "Veja as permissões do app"
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Hold DOWN again to clear"
+msgstr "Segure DOWN de novo para limpar"
+
+msgid "Hold ▲ retry · hold ▼ clear"
+msgstr "Segure ▲ reenvia · ▼ limpa"
+
+msgid "Just now"
+msgstr "Agora"
+
+msgid "Mic unavailable"
+msgstr "Microfone indisponível"
+
+msgid "No answer, will retry"
+msgstr "Sem resposta, tento de novo"
+
+msgid "No reply yet"
+msgstr "Sem resposta ainda"
+
+msgid "No sent"
+msgstr "Não enviado"
+
+msgid "No tabs"
+msgstr "Nenhuma aba"
+
+msgid "No voice notes waiting"
+msgstr "Nenhuma nota de voz na fila"
+
+msgid "No"
+msgstr "Não"
+
+msgid "Nobody needs you"
+msgstr "Ninguém precisa de você"
+
+msgid "Not tested yet"
+msgstr "Ainda não testado"
+
+msgid "Nothing recorded"
+msgstr "Nada gravado"
+
+msgid "Open Zepp app › remotty › Settings to add your bridge"
+msgstr "Abra o app Zepp › remotty › Configurações e informe a ponte"
+
+msgid "Paused"
+msgstr "Pausada"
+
+msgid "Paused: wrong token"
+msgstr "Pausada: token errado"
+
+msgid "Paused: wrong token, fix it in the Zepp app"
+msgstr "Pausada: token errado, corrija no app Zepp"
+
+msgid "Phone could not send it"
+msgstr "O celular não conseguiu enviar"
+
+msgid "Phone not connected"
+msgstr "Celular desconectado"
+
+msgid "Phone not reachable"
+msgstr "Celular fora de alcance"
+
+msgid "Queue empty"
+msgstr "Fila vazia"
+
+msgid "Queue full"
+msgstr "Fila cheia"
+
+msgid "Queue"
+msgstr "Fila"
+
+msgid "Reading…"
+msgstr "Lendo…"
+
+msgid "Recovered after a crash"
+msgstr "Recuperada após uma queda"
+
+msgid "Saved, may be cut short"
+msgstr "Salva, pode estar cortada"
+
+msgid "Saving…"
+msgstr "Salvando…"
+
+msgid "Send or clear notes first"
+msgstr "Envie ou limpe notas antes"
+
+msgid "Sent"
+msgstr "Enviado"
+
+msgid "Set up in Zepp app"
+msgstr "Configure no app Zepp"
+
+msgid "Tabs"
+msgstr "Abas"
+
+msgid "Tap to go back"
+msgstr "Toque para voltar"
+
+msgid "Tap: send"
+msgstr "Toque: envia"
+
+msgid "Too short or silent"
+msgstr "Curta demais ou muda"
+
+msgid "Wrong token, fix in Zepp app"
+msgstr "Token errado, corrija no app Zepp"
+
+msgid "Yes sent"
+msgstr "Sim enviado"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "● Recording"
+msgstr "● Gravando"
+
+msgid "● Talk"
+msgstr "● Falar"
+
+msgid "1 tab"
+msgstr "1 aba"
+
+msgid "%d tabs"
+msgstr "%d abas"
+
+msgid "1 voice note waiting"
+msgstr "1 nota de voz na fila"
+
+msgid "%d voice notes waiting"
+msgstr "%d notas de voz na fila"
+
+msgid "No phone"
+msgstr "Sem celular"
+
+msgid "Wrong token"
+msgstr "Token errado"
+
+msgid "Bridge refused"
+msgstr "Ponte recusou"
+
+msgid "Bridge error"
+msgstr "Erro na ponte"
+
+msgid "Bridge down"
+msgstr "Ponte fora"
+
+msgid "Wrong token (HTTP 401)"
+msgstr "Token errado (HTTP 401)"
+
+msgid "Set the bridge URL and token above"
+msgstr "Informe a URL da ponte e o token acima"
+
+msgid "No network"
+msgstr "Sem rede"
+
+msgid "Bridge refused (HTTP %d)"
+msgstr "A ponte recusou (HTTP %d)"
+
+msgid "Bridge error (HTTP %d)"
+msgstr "Erro na ponte (HTTP %d)"

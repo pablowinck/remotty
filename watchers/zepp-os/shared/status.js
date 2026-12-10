@@ -1,56 +1,50 @@
 // What the Settings page shows about the bridge and the voice queue. Pure, for node --test.
-// The side service stores `status` after every /estado and `fila` when the watch reports its queue,
+// The side service stores `status` after every /estado and `queue` when the watch reports its queue,
 // both as JSON strings in settingsStorage (the only channel the Settings App reads).
+import { errorKind } from './screens.js'
+import { fill, identity, parseStored } from './text.js'
 
-const VERDE = '#1b7f3a'
-const VERMELHO = '#c0392b'
-const CINZA = '#888888'
+const GREEN = '#1b7f3a'
+const RED = '#c0392b'
+const GREY = '#888888'
 
-// After GET /estado: ok with the tab count, or why it failed.
-export function statusDe({ abas, status, erro }, agora) {
-  if (Array.isArray(abas)) return { ok: true, mensagem: 'OK, ' + abas.length + ' tabs', quando: agora }
-  return { ok: false, mensagem: motivo(status, erro), quando: agora }
+// After GET /estado: ok with the tab count, or why it failed. Stored untranslated: the Settings page words it in its own language.
+export function statusOf({ abas, status, error }, now) {
+  if (Array.isArray(abas)) return { ok: true, tabs: abas.length, at: now }
+  return { ok: false, kind: errorKind(status ? 'HTTP ' + status : error), status: status || 0, at: now }
 }
 
-function motivo(status, erro) {
-  if (status === 401) return 'HTTP 401: wrong token'
-  if (status) return 'HTTP ' + status
-  const texto = String(erro || '')
-  if (/set the/i.test(texto)) return texto
-  return texto ? 'No network: ' + texto : 'No network'
+const REASON = {
+  token: 'Wrong token (HTTP 401)', setup: 'Set the bridge URL and token above', phone: 'No network',
+  network: 'No network', silent: 'Bridge refused (HTTP %d)', refused: 'Bridge refused (HTTP %d)', bridge: 'Bridge error (HTTP %d)',
 }
 
-// quando: ms, or the bridge's ISO `quando`; an unreadable one shows nothing.
-export function haQuanto(quando, agora) {
-  const t = typeof quando === 'string' ? Date.parse(quando) : quando
-  if (!Number.isFinite(t)) return ''
-  const s = Math.max(0, Math.floor((agora - t) / 1000))
-  if (s < 60) return 'just now'
-  if (s < 3600) return Math.floor(s / 60) + ' min ago'
-  if (s < 86400) return Math.floor(s / 3600) + ' h ago'
-  return Math.floor(s / 86400) + ' d ago'
+const plural = (n, one, many, t) => (n === 1 ? t(one) : fill(t(many), n))
+
+// at: ms, or the bridge's ISO `quando`; an unreadable one shows nothing.
+export function timeAgo(at, now, t = identity) {
+  const ms = typeof at === 'string' ? Date.parse(at) : at
+  if (!Number.isFinite(ms)) return ''
+  const s = Math.max(0, Math.floor((now - ms) / 1000))
+  if (s < 60) return t('Just now')
+  if (s < 3600) return fill(t('%d min ago'), Math.floor(s / 60))
+  if (s < 86400) return fill(t('%d h ago'), Math.floor(s / 3600))
+  return fill(t('%d d ago'), Math.floor(s / 86400))
 }
 
-function json(valor) {
-  if (!valor) return null
-  try {
-    return typeof valor === 'string' ? JSON.parse(valor) : valor
-  } catch (e) {
-    return null
-  }
+export function statusLine(stored, now, t = identity) {
+  const s = parseStored(stored)
+  // A 0.2.x value ({ ok, mensagem, quando }) reads as untested until the next /estado rewrites it.
+  if (!s || typeof s.ok !== 'boolean' || typeof s.at !== 'number') return { text: t('Not tested yet'), color: GREY }
+  const what = s.ok ? t('Connected') + ' · ' + plural(s.tabs, '1 tab', '%d tabs', t) : fill(t(REASON[s.kind] || REASON.network), s.status)
+  return { text: what + ' (' + timeAgo(Number(s.at) || 0, now, t) + ')', color: s.ok ? GREEN : RED }
 }
 
-export function linhaStatus(valor, agora) {
-  const s = json(valor)
-  if (!s || typeof s.mensagem !== 'string') return { texto: 'Not tested yet', cor: CINZA }
-  return { texto: s.mensagem + ' (' + haQuanto(Number(s.quando) || 0, agora) + ')', cor: s.ok ? VERDE : VERMELHO }
-}
-
-export function linhaFila(valor) {
-  const f = json(valor)
-  if (!f || typeof f.pendentes !== 'number') return null
-  const partes = [f.pendentes + ' voice notes pending']
-  if (f.falhados) partes.push(f.falhados + ' failed')
-  if (f.pausa === 'token') partes.push('paused: wrong token')
-  return { texto: partes.join(' / '), cor: f.falhados || f.pausa ? VERMELHO : f.pendentes ? CINZA : VERDE }
+export function queueLine(stored, t = identity) {
+  const q = parseStored(stored)
+  if (!q || typeof q.pending !== 'number') return null
+  const parts = [q.pending ? plural(q.pending, '1 voice note waiting', '%d voice notes waiting', t) : t('No voice notes waiting')]
+  if (q.failed) parts.push(fill(t('%d failed: hold UP on the watch queue screen to retry'), q.failed))
+  if (q.pause === 'token') parts.push(t('Paused: wrong token'))
+  return { text: parts.join(' / '), color: q.failed || q.pause ? RED : q.pending ? GREY : GREEN }
 }

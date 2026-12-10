@@ -22,7 +22,8 @@ keeps working.
 
 `POST /voz` carries the recording exactly as the watch wrote it. On Zepp OS
 that is Zepp's own Opus container (length-prefixed packets, not Ogg; see the
-contract), so the bridge wraps it in Ogg before transcribing.
+contract). The reference bridge wraps it in Ogg, saves it and types only the
+file's path into an agent, whose own harness transcribes it.
 
 To add a platform: a new directory here with its own README (how to build and
 install it), its pure logic under a plain `node --test` (or the platform's test

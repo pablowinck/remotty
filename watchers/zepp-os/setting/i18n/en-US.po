@@ -1,0 +1,77 @@
+msgid "Bearer token of the bridge"
+msgstr "Bearer token of the bridge"
+
+msgid "Bridge URL"
+msgstr "Bridge URL"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Test connection"
+msgstr "Test connection"
+
+msgid "The phone must reach it (Tailscale on the phone works)."
+msgstr "The phone must reach it (Tailscale on the phone works)."
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Voice queue: open the app on the watch once."
+msgstr "Voice queue: open the app on the watch once."
+
+msgid "Your agents on the wrist: the last reply, the tabs, Yes/No and voice notes, through your bridge."
+msgstr "Your agents on the wrist: the last reply, the tabs, Yes/No and voice notes, through your bridge."
+
+msgid "Just now"
+msgstr "Just now"
+
+msgid "%d min ago"
+msgstr "%d min ago"
+
+msgid "%d h ago"
+msgstr "%d h ago"
+
+msgid "%d d ago"
+msgstr "%d d ago"
+
+msgid "Not tested yet"
+msgstr "Not tested yet"
+
+msgid "Connected"
+msgstr "Connected"
+
+msgid "1 tab"
+msgstr "1 tab"
+
+msgid "%d tabs"
+msgstr "%d tabs"
+
+msgid "1 voice note waiting"
+msgstr "1 voice note waiting"
+
+msgid "%d voice notes waiting"
+msgstr "%d voice notes waiting"
+
+msgid "No voice notes waiting"
+msgstr "No voice notes waiting"
+
+msgid "%d failed: hold UP on the watch queue screen to retry"
+msgstr "%d failed: hold UP on the watch queue screen to retry"
+
+msgid "Paused: wrong token"
+msgstr "Paused: wrong token"
+
+msgid "Wrong token (HTTP 401)"
+msgstr "Wrong token (HTTP 401)"
+
+msgid "Set the bridge URL and token above"
+msgstr "Set the bridge URL and token above"
+
+msgid "No network"
+msgstr "No network"
+
+msgid "Bridge refused (HTTP %d)"
+msgstr "Bridge refused (HTTP %d)"
+
+msgid "Bridge error (HTTP %d)"
+msgstr "Bridge error (HTTP %d)"

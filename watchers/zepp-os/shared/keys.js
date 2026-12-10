@@ -1,0 +1,35 @@
+// onKey holds one listener for the whole app (the docs: a second registration replaces the first).
+// A page takes the keys in build and gives them back in onDestroy; the page below gets its own
+// listener again, so the home screen keeps its keys after the talk page closes. Pure: app.js
+// passes the real onKey/offKey.
+export function createKeys({ onKey, offKey }) {
+  const stack = []
+  return function take(callback) {
+    stack.push(callback)
+    onKey({ callback })
+    return function release() {
+      const i = stack.lastIndexOf(callback)
+      if (i < 0) return
+      stack.splice(i, 1)
+      offKey()
+      if (stack.length) onKey({ callback: stack[stack.length - 1] })
+    }
+  }
+}
+
+export const ARMED_MS = 5000
+
+// What a key does on the home page's three screens (screen: 'home' | 'tabs' | 'queue'). key and
+// event are names ('UP', 'long'). Clicks of UP/DOWN stay the system's paging (null).
+// Yes/no only on the home screen, retry/clear only on the queue screen: a question pending while
+// the owner clears the queue must not get an answer. Clearing takes two holds within ARMED_MS.
+// Returns 'talk' | 'yes' | 'no' | 'retry' | 'arm' | 'clear' | null.
+export function keyAction({ screen, key, event, questionPending, hasFailed, armedAt, now }) {
+  if (key === 'SELECT' && event === 'click') return 'talk'
+  if (event !== 'long') return null
+  if (screen === 'home') return questionPending ? { UP: 'yes', DOWN: 'no' }[key] || null : null
+  if (screen !== 'queue' || !hasFailed) return null
+  if (key === 'UP') return 'retry'
+  if (key !== 'DOWN') return null
+  return armedAt !== null && now - armedAt <= ARMED_MS ? 'clear' : 'arm'
+}

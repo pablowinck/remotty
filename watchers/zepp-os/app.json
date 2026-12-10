@@ -4,7 +4,7 @@
     "appId": 1093521,
     "appName": "remotty",
     "appType": "app",
-    "version": { "code": 5, "name": "0.2.3" },
+    "version": { "code": 6, "name": "0.3.0" },
     "icon": "icon.png",
     "vender": "remotty",
     "description": "remotty agents on your wrist"
@@ -24,6 +24,9 @@
       "designWidth": 480
     }
   },
-  "i18n": { "en-US": { "appName": "remotty" }, "pt-BR": { "appName": "remotty" } },
+  "i18n": {
+    "en-US": { "appName": "remotty", "description": "remotty agents on your wrist" },
+    "pt-BR": { "appName": "remotty", "description": "Os agentes do remotty no seu pulso" }
+  },
   "defaultLanguage": "en-US"
 }

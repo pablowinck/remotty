@@ -1,0 +1,77 @@
+msgid "Bearer token of the bridge"
+msgstr "Token Bearer da ponte"
+
+msgid "Bridge URL"
+msgstr "URL da ponte"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Test connection"
+msgstr "Testar conexão"
+
+msgid "The phone must reach it (Tailscale on the phone works)."
+msgstr "O celular precisa alcançá-la (Tailscale no celular funciona)."
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Voice queue: open the app on the watch once."
+msgstr "Fila de voz: abra o app no relógio uma vez."
+
+msgid "Your agents on the wrist: the last reply, the tabs, Yes/No and voice notes, through your bridge."
+msgstr "Seus agentes no pulso: a última resposta, as abas, Sim/Não e notas de voz, pela sua ponte."
+
+msgid "Just now"
+msgstr "Agora"
+
+msgid "%d min ago"
+msgstr "há %d min"
+
+msgid "%d h ago"
+msgstr "há %d h"
+
+msgid "%d d ago"
+msgstr "há %d d"
+
+msgid "Not tested yet"
+msgstr "Ainda não testado"
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "1 tab"
+msgstr "1 aba"
+
+msgid "%d tabs"
+msgstr "%d abas"
+
+msgid "1 voice note waiting"
+msgstr "1 nota de voz na fila"
+
+msgid "%d voice notes waiting"
+msgstr "%d notas de voz na fila"
+
+msgid "No voice notes waiting"
+msgstr "Nenhuma nota de voz na fila"
+
+msgid "%d failed: hold UP on the watch queue screen to retry"
+msgstr "%d com falha: segure UP na tela da fila do relógio"
+
+msgid "Paused: wrong token"
+msgstr "Pausada: token errado"
+
+msgid "Wrong token (HTTP 401)"
+msgstr "Token errado (HTTP 401)"
+
+msgid "Set the bridge URL and token above"
+msgstr "Informe a URL da ponte e o token acima"
+
+msgid "No network"
+msgstr "Sem rede"
+
+msgid "Bridge refused (HTTP %d)"
+msgstr "A ponte recusou (HTTP %d)"
+
+msgid "Bridge error (HTTP %d)"
+msgstr "Erro na ponte (HTTP %d)"

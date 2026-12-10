@@ -43,6 +43,7 @@ The code is organised by feature, the same three on each side:
 | the terminal itself | `features/terminal/` | `web/features/terminal.js` | `e2e/terminal.spec.js` |
 | attachments | `features/uploads/` | `web/features/uploads.js` | `e2e/uploads.spec.js` |
 | `remotty mcp` (agents driving agents) | `features/mcp/`, keys in `features/sessions/keys.go` | — | Go tests, plus one in `e2e/sessions.spec.js` |
+| watch apps (talk to a bridge, not to remotty) | — | `watchers/<platform>/` | `node --test` in each, run by `check.sh` |
 
 `cmd/remotty` only parses flags and wires features together. `e2e/resilience.spec.js`
 covers restarts and dropped connections; `e2e/fixtures.js` holds the helpers

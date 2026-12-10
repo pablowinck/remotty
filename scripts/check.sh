@@ -28,6 +28,8 @@ if ! $e2e_only; then
   echo "== go vet + unit tests"
   go vet ./...
   go test ./... -count=1
+  echo "== watch app tests"
+  (cd watchers/zepp-os && node --test)
 fi
 
 echo "== build"

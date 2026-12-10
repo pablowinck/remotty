@@ -1,0 +1,30 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1093521,
+    "appName": "remotty",
+    "appType": "app",
+    "version": { "code": 1, "name": "0.1.0" },
+    "icon": "icon.png",
+    "vender": "remotty",
+    "description": "remotty agents on your wrist"
+  },
+  "permissions": ["data:os.device.info", "device:os.alarm", "device:os.notification"],
+  "runtime": {
+    "apiVersion": { "compatible": "4.0", "target": "4.0", "minVersion": "4.0" }
+  },
+  "targets": {
+    "common": {
+      "module": {
+        "page": { "pages": ["page/start", "page/index", "page/talk"] },
+        "app-side": { "path": "app-side/index" },
+        "setting": { "path": "setting/index" },
+        "app-service": { "services": ["app-service/watch"] }
+      },
+      "platforms": [{ "st": "r", "dw": 480 }],
+      "designWidth": 480
+    }
+  },
+  "i18n": { "en-US": { "appName": "remotty" }, "pt-BR": { "appName": "remotty" } },
+  "defaultLanguage": "en-US"
+}

@@ -267,6 +267,13 @@ printf 'review "PR 12"\nthen stop' | remotty send central -
 Whatever runs in an agent can type into every other one, so add it only to
 agents you would let use your keyboard.
 
+### On a watch
+
+[`watchers/`](watchers/) holds watch apps (Zepp OS / Amazfit today) that show
+the last reply and the tabs, answer Yes/No and send a voice note. They talk to
+a small bridge on the host that types into tabs with `remotty send`; its
+contract is in [`watchers/zepp-os/README.md`](watchers/zepp-os/README.md#bridge-contract).
+
 ## Security model
 
 The host usually holds credentials worth more than the terminal itself, so access
@@ -311,6 +318,7 @@ features/mcp/       `remotty mcp`: the same windows as tools for an agent
 web/                the UI (plain ES modules, embedded into the binary)
 web/features/       UI code for the same three features
 e2e/                browser tests
+watchers/           watch apps that reach remotty through a bridge
 ```
 
 ## License

@@ -1,0 +1,16 @@
+{
+  "name": "remotty-watch-zepp-os",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test",
+    "build": "zeus build -t 'Amazfit T-Rex 3'"
+  },
+  "dependencies": {
+    "@zeppos/zml": "0.0.50"
+  },
+  "devDependencies": {
+    "@zeppos/device-types": "4.0.0"
+  }
+}

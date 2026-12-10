@@ -29,7 +29,9 @@ test('a rebound Find answers to its new keys only, the hint says so, and it surv
   await done(page);
   await expect(page.locator('#find-key')).toHaveText('Alt ⇧ F');
 
-  await page.locator('#terminal .xterm-helper-textarea').focus();
+  // Wait for Settings to finish closing: its close event (async, late under load)
+  // hands the keyboard to the terminal and would steal it back from #find.
+  await expect(page.locator('#terminal .xterm-helper-textarea')).toBeFocused();
   await page.keyboard.press('Control+Shift+K');
   await expect(page.locator('#find')).not.toBeFocused();
   sent.length = 0;

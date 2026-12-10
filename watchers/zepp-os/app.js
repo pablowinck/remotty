@@ -2,9 +2,10 @@ import { BaseApp } from '@zeppos/zml/base-app'
 import { LocalStorage } from '@zos/storage'
 import { rmSync } from '@zos/fs'
 import { onKey, offKey } from '@zos/interaction'
-import { Vibrator } from '@zos/sensor'
+import { Vibrator, VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_SHORT_MIDDLE, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_DURATION } from '@zos/sensor'
 import { criarVoz } from './shared/voz'
 import { criarTeclas } from './shared/teclas'
+import { planoVibracao } from './shared/vibracao'
 
 // BaseApp keeps this same object and fills messaging and fileTransferLib in onCreate.
 const globalData = {}
@@ -29,15 +30,47 @@ function voz() {
 
 const teclas = criarTeclas({ onKey, offKey })
 let vibrador = null
+let timersVibracao = []
+const MODO = {
+  SHORT_STRONG: VIBRATOR_SCENE_SHORT_STRONG,
+  SHORT_MIDDLE: VIBRATOR_SCENE_SHORT_MIDDLE,
+  NOTIFICATION: VIBRATOR_SCENE_NOTIFICATION,
+  DURATION: VIBRATOR_SCENE_DURATION,
+}
 
-// mode: a VIBRATOR_SCENE_* of @zos/sensor; the screens speak in vibrations (README, "Vibrations").
-function vibrar(mode) {
+function pararVibracao() {
+  timersVibracao.forEach((t) => clearTimeout(t))
+  timersVibracao = []
   try {
-    vibrador = vibrador || new Vibrator()
-    vibrador.start({ mode })
+    if (vibrador) vibrador.stop()
+  } catch (e) {
+    // nothing is vibrating
+  }
+}
+
+function pulso(cena) {
+  try {
+    vibrador.stop()
+    vibrador.start({ mode: MODO[cena] })
   } catch (e) {
     // a watch without a motor still works
   }
+}
+
+// cena: 'SHORT_STRONG', 'NOTIFICATION', 'STRONG_REMINDER'...; the screens speak in vibrations (README,
+// "Vibrations"). The plan is finite and always ends in stop(): a scene the firmware repeats stops anyway.
+function vibrar(cena) {
+  pararVibracao()
+  const { pulsos, fim } = planoVibracao(cena)
+  if (!pulsos.length) return
+  try {
+    vibrador = vibrador || new Vibrator()
+  } catch (e) {
+    return // a watch without a motor still works
+  }
+  pulso(pulsos[0].cena)
+  pulsos.slice(1).forEach((p) => timersVibracao.push(setTimeout(() => pulso(p.cena), p.aos)))
+  timersVibracao.push(setTimeout(pararVibracao, fim))
 }
 
 App(
@@ -46,8 +79,12 @@ App(
     voz,
     teclas,
     vibrar,
+    pararVibracao,
     onBleChanged(connected) {
       if (connected && globalData.voz) globalData.voz.enviarPendentes()
+    },
+    onDestroy() {
+      pararVibracao()
     },
     onCall(msg) {
       if (msg && msg.method === 'voice.result' && globalData.voz) globalData.voz.aoResultado(msg.params || {})

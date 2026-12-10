@@ -17,6 +17,7 @@ inside the Zepp app on the paired phone, makes the HTTP calls to the bridge.
 | `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs) and key names for the readout |
 | `shared/voz-fila.js` | Pure logic of the voice queue: states, retry, backoff, capacity |
 | `shared/voz.js` | The queue as screens use it: `novaGravacao`, `enfileirar`, `pendentes`, `falhados`, `enviarPendentes`, `limparFalhados`, `aoMudar` |
+| `shared/vibracao.js` | Pure logic of the vibrations: each scene as finite pulses that end in `stop()` |
 | `shared/status.js` | What the Settings page shows: status line and colour, "3 min ago" (also on the watch) |
 
 ```sh
@@ -46,7 +47,7 @@ already serves them; keep them exactly as written.
 |---|---|---|
 | `GET /estado` | — | `{"resposta": {"texto": "...", "quando": "...", "pergunta": true} \| null, "abas": [{"id": "@3", "nome": "build", "estado": "ocupada\|esperando\|ociosa\|alerta"}]}` |
 | `POST /resposta` | `{"texto": "sim"}` or `{"texto": "não"}` (JSON, `Content-Type: application/json`) | any 2xx |
-| `POST /voz` | the raw Opus recording (`Content-Type: audio/opus`), header `X-Voz-Id: <id>` | any 2xx |
+| `POST /voz` | the recording exactly as the Recorder wrote it, Zepp's own Opus container, not Ogg (`Content-Type: audio/opus`), header `X-Voz-Id: <id>` | any 2xx |
 
 - `resposta` is the last answer an agent sent to the wrist, or `null`. `quando`
   is any string that changes when the answer does (an ISO timestamp also
@@ -61,6 +62,11 @@ already serves them; keep them exactly as written.
   An entry without a string `nome` is dropped; `abas` missing is an error.
 - `POST /resposta` and `POST /voz` are what you said: the bridge types the text
   (or the voice note's transcript) into an agent with `remotty send <window> -`.
+- The `/voz` body is Zepp's Opus container: frames of a 4-byte big-endian
+  payload length, 4 bytes of flags and one Opus packet (mono, 16 kHz, 20 ms),
+  back to back, no file header. Wrap the packets in Ogg (`OpusHead` with 16000
+  Hz, 320 samples per packet) before a transcriber reads them, and answer 422
+  to a body that does not parse that way (a frame running past the end).
 - `X-Voz-Id` (`[A-Za-z0-9_-]{1,64}`, unique per recording) makes `/voz`
   idempotent: the watch resends a note whose 2xx it never saw, so the bridge
   answers 2xx to an id it already delivered without typing it again. Only a 2xx
@@ -143,7 +149,10 @@ physical keys do the rest, and every result is felt as a vibration.
   `pausePalmScreenOff`).
 - **Vibrations:** one strong pulse = started or accepted; two pulses
   (`NOTIFICATION`) = done (queued, yes/no delivered); a long one (600 ms) =
-  discarded; four pulses (`STRONG_REMINDER`) = error.
+  discarded; three short strong pulses = error. Every vibration ends in
+  `stop()` by 1.3 s (`shared/vibracao.js`): on a T-Rex 3 an error started
+  `STRONG_REMINDER` without a `stop()` and the watch vibrated without end, so
+  that scene is no longer sent; the app times short pulses itself.
 - **No alert on the watch:** the phone's notification (ntfy) already vibrates
   it. Opening the app cancels the alarms an older version left.
 - Colours on black: white text, grey `0x8A8A8A` secondary, amber `0xFFB020`
@@ -232,7 +241,15 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   only have `setFormat/start/stop/getStatus/addEventListener` and accept only
   `codec.OPUS`. No `destroy()` is documented or typed, so `onDestroy` calls
   `stop()` and uses `destroy` only if it exists. No microphone permission is
-  listed.
+  listed there, and without one the T-Rex 3 answered "permission denied": the
+  app declares `data:os.mic.record` and `device:os.mic`, as the open source
+  [amazfit_audio_recorder](https://github.com/danielemarsico/amazfit_audio_recorder)
+  (MIT) does, which records with the same Recorder and calls no
+  `requestPermission()` (the static list asks at install time).
+- **The recording is not Ogg.** The Recorder writes its own Opus container:
+  each frame is a 4-byte big-endian payload length, 4 bytes of flags, then
+  one Opus packet (mono, 16 kHz, 20 ms). The app sends the file as it is; the
+  bridge converts it (see `POST /voz` in the bridge contract).
 - **TransferFile in the side service:** the [side service docs](https://docs.zepp.com/docs/reference/side-service-api/transfer-file/)
   have broken examples (`getOnbox`, undefined `file`, `else (...)`) and do not
   say how to read the received file. The app follows ZML instead

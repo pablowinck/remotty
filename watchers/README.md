@@ -20,6 +20,10 @@ optional `"pergunta": true` in `resposta`; without it a watch reads the text
 (a reply ending in `(sim/não)` is a question). A bridge that never sends it
 keeps working.
 
+`POST /voz` carries the recording exactly as the watch wrote it. On Zepp OS
+that is Zepp's own Opus container (length-prefixed packets, not Ogg; see the
+contract), so the bridge wraps it in Ogg before transcribing.
+
 To add a platform: a new directory here with its own README (how to build and
 install it), its pure logic under a plain `node --test` (or the platform's test
 runner) with no device SDK needed, and that test added to `scripts/check.sh`.

@@ -4,7 +4,6 @@ import { create, id, codec } from '@zos/media'
 import { statSync, rmSync } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { setPageBrightTime, pauseDropWristScreenOff, pausePalmScreenOff, resetDropWristScreenOff, resetPalmScreenOff } from '@zos/display'
-import { VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_SHORT_MIDDLE, VIBRATOR_SCENE_DURATION, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_STRONG_REMINDER } from '@zos/sensor'
 import { BasePage } from '@zeppos/zml/base-page'
 import { LIMITE_MS, AVISO_MS, fimDaGravacao, tempo } from '../shared/tela'
 import { COR, texto, telaToda, arco } from '../shared/ui'
@@ -41,7 +40,7 @@ Page(
       this.gravacao = vaga
       this.inicio = Date.now()
       this.manterAcesa()
-      app().vibrar(VIBRATOR_SCENE_SHORT_STRONG)
+      app().vibrar('SHORT_STRONG')
       this.timer = setInterval(() => this.andar(), 250)
     },
 
@@ -62,7 +61,7 @@ Page(
       const fim = ms >= AVISO_MS
       if (fim && !this.avisado) {
         this.avisado = true
-        app().vibrar(VIBRATOR_SCENE_SHORT_MIDDLE)
+        app().vibrar('SHORT_MIDDLE')
         this.anel.setProperty(hmUI.prop.COLOR, COR.ambar)
         this.relogio.setProperty(hmUI.prop.COLOR, COR.ambar)
       }
@@ -87,11 +86,11 @@ Page(
       if (!this.gravacao) return back()
       const ms = Date.now() - this.inicio
       const { id: vozId, arquivo } = this.fechar()
-      if (fimDaGravacao(ms) === 'curta') return this.jogarFora(arquivo, VIBRATOR_SCENE_DURATION)
+      if (fimDaGravacao(ms) === 'curta') return this.jogarFora(arquivo, 'DURATION')
       const info = statSync({ path: arquivo })
-      if (!info || !info.size) return this.jogarFora(arquivo, VIBRATOR_SCENE_STRONG_REMINDER)
+      if (!info || !info.size) return this.jogarFora(arquivo, 'STRONG_REMINDER')
       this.voz.enfileirar({ id: vozId, arquivo, bytes: info.size })
-      app().vibrar(VIBRATOR_SCENE_NOTIFICATION)
+      app().vibrar('NOTIFICATION')
       back()
     },
 
@@ -99,7 +98,7 @@ Page(
       if (!this.gravacao) return
       const { arquivo } = this.fechar()
       apagar(arquivo)
-      app().vibrar(VIBRATOR_SCENE_DURATION)
+      app().vibrar('DURATION')
     },
 
     jogarFora(arquivo, vibracao) {
@@ -129,12 +128,14 @@ Page(
     },
 
     erro(mensagem) {
-      app().vibrar(VIBRATOR_SCENE_STRONG_REMINDER)
+      app().vibrar('STRONG_REMINDER')
       this.titulo.setProperty(hmUI.prop.TEXT, '')
       this.relogio.setProperty(hmUI.prop.TEXT, '')
       this.dica.setProperty(hmUI.prop.TEXT, mensagem + '\n\ntap to go back')
     },
 
+    // No pararVibracao() here: "queued" and "discarded" vibrate right before the page goes, and
+    // app.js stops every pulse on its own timer anyway.
     onDestroy() {
       // Left without a stop (system BACK, swipe): nothing half-recorded joins the queue.
       this.descartar()

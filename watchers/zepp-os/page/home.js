@@ -2,7 +2,6 @@ import * as hmUI from '@zos/ui'
 import { push } from '@zos/router'
 import { setScrollMode, getSwiperIndex, SCROLL_MODE_SWIPER } from '@zos/page'
 import { KEY_UP, KEY_DOWN, KEY_SELECT, KEY_EVENT_CLICK, KEY_EVENT_LONG_PRESS } from '@zos/interaction'
-import { VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_STRONG_REMINDER } from '@zos/sensor'
 import { cancel, getAllAlarms } from '@zos/alarm'
 import { LocalStorage } from '@zos/storage'
 import { BasePage } from '@zeppos/zml/base-page'
@@ -197,26 +196,26 @@ Page(
       const agora = Date.now()
       if (!this.armado || agora - this.armado > 5000) {
         this.armado = agora
-        app().vibrar(VIBRATOR_SCENE_SHORT_STRONG)
+        app().vibrar('SHORT_STRONG')
         this.dicaLimpar.setProperty(hmUI.prop.TEXT, 'hold again to clear')
         return true
       }
       this.armado = null
       this.voz.limparFalhados()
       this.dicaLimpar.setProperty(hmUI.prop.TEXT, 'hold SELECT: clear failed')
-      app().vibrar(VIBRATOR_SCENE_NOTIFICATION)
+      app().vibrar('NOTIFICATION')
       return true
     },
 
     // The wire words stay Portuguese: they are what POST /resposta types into the agent.
     responder(texto) {
       const quando = this.ultimo.resposta.quando
-      app().vibrar(VIBRATOR_SCENE_SHORT_STRONG)
+      app().vibrar('SHORT_STRONG')
       this.request({ method: 'reply', params: { text: texto } }, { timeout: 15000 })
         .then((r) => {
           if (r.error) return this.recusado(r.error)
           this.guardado.setItem('respondido', JSON.stringify(quando))
-          app().vibrar(VIBRATOR_SCENE_NOTIFICATION)
+          app().vibrar('NOTIFICATION')
           this.piscar(texto === 'sim' ? 'yes sent' : 'no sent')
           this.desenhar()
         })
@@ -225,7 +224,7 @@ Page(
     },
 
     recusado(erro) {
-      app().vibrar(VIBRATOR_SCENE_STRONG_REMINDER)
+      app().vibrar('STRONG_REMINDER')
       this.falhou(erro)
     },
 
@@ -234,6 +233,8 @@ Page(
       if (this.pararFila) this.pararFila()
       if (this.timer) clearInterval(this.timer)
       if (this.timerAviso) clearTimeout(this.timerAviso)
+      // home is the bottom page: leaving it leaves the app, and no vibration may outlive it.
+      app().pararVibracao()
     },
   }),
 )

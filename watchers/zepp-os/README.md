@@ -6,17 +6,18 @@ inside the Zepp app on the paired phone, makes the HTTP calls to the bridge.
 
 | file | what it does |
 |---|---|
-| `page/start.js` | Entry page: `GET /estado`, shows `resposta.texto` |
-| `page/index.js` | Last reply, the tabs, Yes/No (`POST /resposta`) with a vibration, the Talk button and the "Alert on/off" toggle |
-| `page/talk.js` | Tap to record, tap to stop: Recorder (Opus) → the voice queue |
-| `app.js` | Holds the voice queue (`getApp()._options.voz()`) and resumes it on a BLE reconnect |
-| `app-service/watch.js` | Woken by an alarm every minute. Reads `/estado` and calls `notify()` with Yes/No when `quando` changes |
+| `page/home.js` | Entry page, a vertical swiper of three screens: the last reply, the tabs that need you, the voice queue. Yes/No by holding UP/DOWN (`POST /resposta`) |
+| `page/talk.js` | Opened by a tap: records at once, ring and timer, tap or SELECT queues it, BACK discards |
+| `app.js` | Holds the voice queue (`getApp()._options.voz()`), the key listener stack (`teclas`) and `vibrar` |
 | `app-side/index.js` | Side service: the only place with `fetch`. Writes `status` and `fila` for the Settings page |
 | `setting/index.js` | Settings page in the Zepp app: URL, token, live status, voice queue, "Test connection" |
-| `shared/bridge.js` | Pure logic: config, requests, parsing `/estado`, "did it change?" |
+| `shared/bridge.js` | Pure logic: config, requests, parsing `/estado` |
+| `shared/tela.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, recording length |
+| `shared/teclas.js` | `onKey` holds one listener per app: a page takes the keys and the page below gets them back |
+| `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs) and key names for the readout |
 | `shared/voz-fila.js` | Pure logic of the voice queue: states, retry, backoff, capacity |
 | `shared/voz.js` | The queue as screens use it: `novaGravacao`, `enfileirar`, `pendentes`, `falhados`, `enviarPendentes`, `limparFalhados`, `aoMudar` |
-| `shared/status.js` | What the Settings page shows: status line and colour, "3 min ago" |
+| `shared/status.js` | What the Settings page shows: status line and colour, "3 min ago" (also on the watch) |
 
 ```sh
 node --test                    # the tests need no npm install
@@ -43,16 +44,21 @@ already serves them; keep them exactly as written.
 
 | request | body | reply |
 |---|---|---|
-| `GET /estado` | — | `{"resposta": {"texto": "...", "quando": "..."} \| null, "abas": [{"id": "@3", "nome": "build", "estado": "ocupada\|esperando\|ociosa\|alerta"}]}` |
+| `GET /estado` | — | `{"resposta": {"texto": "...", "quando": "...", "pergunta": true} \| null, "abas": [{"id": "@3", "nome": "build", "estado": "ocupada\|esperando\|ociosa\|alerta"}]}` |
 | `POST /resposta` | `{"texto": "sim"}` or `{"texto": "não"}` (JSON, `Content-Type: application/json`) | any 2xx |
 | `POST /voz` | the raw Opus recording (`Content-Type: audio/opus`), header `X-Voz-Id: <id>` | any 2xx |
 
 - `resposta` is the last answer an agent sent to the wrist, or `null`. `quando`
-  is any string that changes when the answer does (a timestamp works); the
-  alert fires on a new `quando`, not on new text.
-- `abas` are the remotty tabs. `estado` picks the icon: `ocupada` (busy) ◐,
-  `esperando` (asks you) ?, `ociosa` (idle) ·, `alerta` (bell) !. An entry
-  without a string `nome` is dropped; `abas` missing is an error.
+  is any string that changes when the answer does (an ISO timestamp also
+  gives the "3 min ago"); the watch remembers which `quando` it answered.
+- `pergunta` (optional boolean): the reply waits for a yes/no. Without it the
+  watch reads the text: a reply ending in `(sim/não)` is a question. Send it
+  when the text may be cut before the end (the reference hook cuts at 200
+  characters). Anything but a boolean is ignored.
+- `abas` are the remotty tabs. `estado` picks the icon and the order on the
+  tabs screen: `esperando` (asks you) ?, `alerta` (bell) !, `ocupada` (busy) …;
+  `ociosa` (idle) tabs are only counted. An unknown `estado` shows last with •.
+  An entry without a string `nome` is dropped; `abas` missing is an error.
 - `POST /resposta` and `POST /voz` are what you said: the bridge types the text
   (or the voice note's transcript) into an agent with `remotty send <window> -`.
 - `X-Voz-Id` (`[A-Za-z0-9_-]{1,64}`, unique per recording) makes `/voz`
@@ -98,14 +104,51 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
 - **Capacity:** 20 recordings or 4 MB. A full queue refuses to record and says
   so; it never drops an old recording.
 - **Order and retry:** one send at a time, oldest first; backoff 5 s, 10 s,
-  20 s... up to 5 min. It resumes when a page opens, on a BLE reconnect
-  (ZML's `onBleChanged`, from `@zos/ble` `addListener`), after every working
-  `/estado`, and on `enviarPendentes()` (a "Send pending" button for the new
-  screens). An item caught in transit when the app closed goes back to
-  `gravado` on the next start; `X-Voz-Id` keeps that resend from typing twice.
+  20 s... up to 5 min. It resumes on a BLE reconnect (ZML's `onBleChanged`,
+  from `@zos/ble` `addListener`) and after every working `/estado` (the home
+  screen asks on open and every 30 s). An item caught in transit when the app
+  closed goes back to `gravado` on the next start; `X-Voz-Id` keeps that resend
+  from typing twice.
 - **Only while the app is open.** The queue runs in the app's pages; the App
   Service has 600 ms per run, too short for a file transfer, so a closed app
   sends nothing until it is opened again.
+
+## Screens and keys
+
+A watch, not a phone: the whole screen is one button that means "talk", the
+physical keys do the rest, and every result is felt as a vibration.
+
+| input | home | tabs | queue | recording |
+|---|---|---|---|---|
+| tap anywhere | record | record | record | stop, queue it |
+| SELECT click | record | record | record | stop, queue it |
+| SELECT hold | — | — | clear failed (hold twice in 5 s) | — |
+| UP / DOWN click | system paging (previous / next screen) | same | same | — |
+| UP hold | **yes**, only while a question waits | — | — | — |
+| DOWN hold | **no**, only while a question waits | — | — | — |
+| BACK click | leaves the app | same | same | **discard** |
+
+- **Home:** status line on top ("3 min ago", or why the bridge failed, plus the
+  queue badge `2↑ !1`, `paused`), the reply in 32/28/24 px by length, the tab
+  counts (`? 2   ! 1   … 3`). A pending question turns the reply amber and
+  shows "yes"/"no" arcs by UP and DOWN; they go away once answered. An error
+  never replaces the last reply: it is kept in `LocalStorage` and greyed.
+- **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
+- **Queue:** pending, failed, the last error, the bridge status and the last
+  three key events received (`keys: UP press, UP long, UP release`): it is how
+  to measure the buttons on a real watch without a log.
+- **Recording:** starts on open, a ring fills over 60 s (amber and a light pulse
+  at 50 s), stops by itself at 60 s. Under 1 s is a stray tap and is thrown away.
+  The screen stays on (`setPageBrightTime`, `pauseDropWristScreenOff`,
+  `pausePalmScreenOff`).
+- **Vibrations:** one strong pulse = started or accepted; two pulses
+  (`NOTIFICATION`) = done (queued, yes/no delivered); a long one (600 ms) =
+  discarded; four pulses (`STRONG_REMINDER`) = error.
+- **No alert on the watch:** the phone's notification (ntfy) already vibrates
+  it. Opening the app cancels the alarms an older version left.
+- Colours on black: white text, grey `0x8A8A8A` secondary, amber `0xFFB020`
+  question and waiting tabs, red `0xFF3B30` recording and errors, green only
+  for 2 s after "sent".
 
 ## Install on a watch
 
@@ -124,46 +167,67 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
 
 ## Checklist on a real watch (in this order)
 
-1. **Fetch:** *verified on a T-Rex 3 on 2026-12-10, with zml 0.0.43: the
-   start page showed the bridge's `resposta.texto` over the tailnet.* Open
-   remotty. The screen must show the bridge's `resposta.texto`.
-   "BLE error" means the watch did not reach the side service. "Error: bridge
-   HTTP 401" points at the token. "Error: Network..." means the Zepp app cannot
-   reach the URL, or rejected its certificate. Repeat with the phone locked for
-   10 minutes.
-2. **Yes/No:** tap Yes. The watch vibrates, shows "Sent: yes", and `sim`
-   reaches the agent.
-3. **Recorder:** in Talk, record about 3 s and stop. "Empty recording" means
-   the microphone captured nothing. Leave the page mid-recording and check the
-   app does not hang (reported on the GTR4).
-4. **TransferFile + POST /voz:** the screen must go from "Sending to the
-   phone..." to "Sent". Check on the bridge that the body arrived as valid Opus, size > 0.
-5. **notify with actions:** turn "Alert on" and close the app. Make a new reply
-   on the bridge and wait up to 1 minute. A "remotty" notification with Yes/No
-   must arrive, and Yes must reach the agent.
-6. **Voice queue:** turn Bluetooth off on the phone, record two notes, and
-   check Talk shows "2 pending". Close the app, reboot the watch, open it: still
-   2 pending. Turn Bluetooth on: both arrive once each, in order, and the count
-   goes to 0. Repeat with the phone in airplane mode but Bluetooth on (transfer
-   works, POST fails): nothing is lost. Record silence: it shows as failed (422).
-7. **Settings page:** in the Zepp app, Settings shows the status in green
-   ("OK, N tabs"); a wrong token turns it red ("HTTP 401: wrong token") after
-   "Test connection".
+*Item 0 was verified on a T-Rex 3 on 2026-12-10 with zml 0.0.43 (the old start
+page showed the bridge's reply over the tailnet). The rest is not yet.*
+
+0. **Fetch:** open remotty. The home screen shows the bridge's reply. A red
+   status reads "no phone" (the watch did not reach the side service), "wrong
+   token", "set up in the Zepp app" or "bridge down" (the phone cannot reach the
+   URL). Repeat with the phone locked for 10 minutes.
+1. **Measure the keys:** swipe to the queue screen and press each key, click
+   and hold. The `keys:` line must show SELECT click, UP and DOWN hold, BACK
+   click. Note whether a click on SELECT still does the system's action (the
+   docs disagree, see below) and which key turns the screen off when held 1 s.
+2. **Paging:** UP and DOWN clicks move between the three screens, with and
+   without a glove. If they do not, the page must call `swipeToIndex` itself.
+3. **Tap = talk:** a tap anywhere on any screen opens the recording; a swipe
+   still pages (the screen-sized button must not swallow the drag).
+4. **SELECT with a glove** starts and stops a recording.
+5. **Recording:** one pulse at start, ring and timer moving, screen on for 60 s
+   with the wrist down, a light pulse at 50 s, stops by itself at 60 s.
+6. **BACK mid-recording** discards: long vibration, nothing reaches the bridge,
+   and the app does not hang (reported on the GTR4).
+7. **A tap under 1 s** discards and does not join the queue.
+8. **Queue:** phone in airplane mode, record: the badge shows `1↑`. Network
+   back: it arrives on its own and "sent" shows green. Then turn Bluetooth off,
+   record two, reboot the watch, open it: still `2↑`; Bluetooth on: both arrive
+   once each, in order. Record silence: it shows as failed (422) on the queue
+   screen; hold SELECT twice to clear it.
+9. **Yes/No:** with no question, holding UP does nothing. Make the bridge
+   answer a reply ending in "(sim/não)": the reply turns amber with yes/no
+   arcs; hold UP: one pulse, then two, `sim` reaches the central, the arcs go.
+10. **Wrong token:** the status reads "wrong token", the badge `paused`, and
+    the last reply stays on screen.
+11. **47 idle and 2 waiting:** the tabs screen shows only the 2 and "47 idle".
+12. **A 200-character reply** fits the home screen without being cut by the
+    round edge.
+13. **Settings page:** in the Zepp app, Settings shows the status in green
+    ("OK, N tabs"); a wrong token turns it red after "Test connection".
 
 ## Limits seen in the docs (not verified on hardware)
 
-- **An App Service one-shot run has 600 ms.** Source: [App Service guide](https://docs.zepp.com/docs/guides/framework/device/app-service/).
-  The BLE → side service → HTTPS round trip of the alert hardly fits. The docs
-  do not say whether an App Service reaches the side service. The table allows
-  `@zos/ble` "except `mst*`", and ZML uses `ble.send`, but it also forbids the
-  global `setTimeout`. On the forum, a request from an App Service works in the
-  simulator and dies silently on a Bip 5 Unity
-  ([discussions #351](https://github.com/orgs/zepp-health/discussions/351)).
-  The alert is written but may not work: it is item 5 of the checklist. If it
-  fails, a phone notification (ntfy, for example) already vibrates the watch.
-- **Alarm interval:** the [`@zos/alarm` set API](https://docs.zepp.com/docs/reference/device-app-api/newAPI/alarm/set/)
-  has `REPEAT_MINUTE` with `repeat_period`; the smallest unit is 1 minute and
-  no other minimum is stated. The app uses 1 minute with `store: true`.
+- **Can a JS app take over a key click? The docs disagree.** The
+  [physical buttons guide](https://docs.zepp.com/docs/designs/interaction/physical-buttons/)
+  says JS apps "do not have the permission to intercept" a tap and may
+  intercept "long press for 1 second or 5 seconds". The
+  [`onKey` reference](https://docs.zepp.com/docs/reference/device-app-api/newAPI/interaction/onKey/)
+  says returning `true` skips the default for any key and event, and
+  [ZeppOS-HTTP-Buttons](https://github.com/giovaboy/ZeppOS-HTTP-Buttons) takes
+  SELECT and BACK clicks that way (tested on T-Rex Ultra and Balance). So the
+  design never depends on suppressing a click: UP/DOWN clicks keep the system's
+  paging, SELECT click opens the recording (harmless if the system also acts),
+  BACK on the recording discards whether the app or the system handles it
+  (`onDestroy` discards too). Only the holds carry the app's own actions. The
+  same guide says the upper key held 5 s opens power-off: none of the app's
+  holds should need 5 s. Checklist item 1.
+- **`onKey` keeps one listener per app** ("the last registered" wins), so
+  `shared/teclas.js` hands the keys back to the page below when one closes.
+- **Wrist gestures exist but are not used:** `onWristMotion` (API 3.0, lift,
+  lower, flip) fires on every outdoor arm swing.
+- **Old alert alarms:** an earlier version armed a 1-minute `@zos/alarm` for an
+  App Service alert (600 ms per run, which hardly fits BLE + HTTPS). It is gone;
+  `page/home.js` cancels every alarm the app still holds when it opens, which is
+  why `device:os.alarm` stays in the permissions.
 - **Recorder:** the [Recorder docs](https://docs.zepp.com/docs/reference/device-app-api/newAPI/media/Recorder/)
   only have `setFormat/start/stop/getStatus/addEventListener` and accept only
   `codec.OPUS`. No `destroy()` is documented or typed, so `onDestroy` calls
@@ -189,4 +253,10 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   responsive", [Settings Storage](https://docs.zepp.com/docs/reference/app-settings-api/settings-storage/));
   "Test connection" writes `testar`, which the side service hears in
   `onSettingsChange`.
-- **`notify.vibrate`:** effects 0–5 apply only to a linear motor.
+- **Screen on while recording:** `setPageBrightTime` resets with the page;
+  `pauseDropWristScreenOff`/`pausePalmScreenOff` are reset by the page when it
+  stops. The forum's T-Rex 2 fix ([discussions #396](https://github.com/orgs/zepp-health/discussions/396))
+  used the same calls. Checklist item 5.
+- **`setProperty(prop.MORE, {...})`** changes several properties of the reply
+  text at once (x, w, text, colour, size); the TEXT docs show it only with `y`.
+  If the reply does not resize, this is the suspect (checklist item 12).

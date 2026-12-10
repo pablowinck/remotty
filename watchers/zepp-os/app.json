@@ -9,17 +9,16 @@
     "vender": "remotty",
     "description": "remotty agents on your wrist"
   },
-  "permissions": ["data:os.device.info", "device:os.local_storage", "device:os.alarm", "device:os.notification"],
+  "permissions": ["data:os.device.info", "device:os.local_storage", "device:os.alarm"],
   "runtime": {
     "apiVersion": { "compatible": "4.0", "target": "4.0", "minVersion": "4.0" }
   },
   "targets": {
     "common": {
       "module": {
-        "page": { "pages": ["page/start", "page/index", "page/talk"] },
+        "page": { "pages": ["page/home", "page/talk"] },
         "app-side": { "path": "app-side/index" },
-        "setting": { "path": "setting/index" },
-        "app-service": { "services": ["app-service/watch"] }
+        "setting": { "path": "setting/index" }
       },
       "platforms": [{ "st": "r", "dw": 480 }],
       "designWidth": 480

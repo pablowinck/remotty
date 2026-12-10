@@ -1,88 +1,154 @@
 import * as hmUI from '@zos/ui'
+import { back } from '@zos/router'
 import { create, id, codec } from '@zos/media'
 import { statSync, rmSync } from '@zos/fs'
+import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
+import { setPageBrightTime, pauseDropWristScreenOff, pausePalmScreenOff, resetDropWristScreenOff, resetPalmScreenOff } from '@zos/display'
+import { VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_SHORT_MIDDLE, VIBRATOR_SCENE_DURATION, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_STRONG_REMINDER } from '@zos/sensor'
 import { BasePage } from '@zeppos/zml/base-page'
+import { LIMITE_MS, AVISO_MS, fimDaGravacao, tempo } from '../shared/tela'
+import { COR, texto, telaToda, arco } from '../shared/ui'
 
-const ESTADOS = { gravado: 'Waiting to send', transferindo: 'Sending to the phone...', enviando: 'On the phone, sending to the bridge...' }
+const app = () => getApp()._options
+const ACESA_MS = LIMITE_MS + 5000
 
-// Tap to record, tap to stop; the recording joins the voice queue (shared/voz.js), which sends it
-// when the phone and the bridge answer and deletes it only after the bridge's 2xx.
+// Opened by a tap: it records at once. A tap or SELECT stops and queues it (shared/voz.js sends it);
+// BACK throws it away. A ring fills over the 60 s limit, amber for the last 10 s.
 Page(
   BasePage({
     build() {
-      this.status = hmUI.createWidget(hmUI.widget.TEXT, {
-        x: 40, y: 90, w: 400, h: 140, color: 0xffffff, text_size: 30,
-        align_h: hmUI.align.CENTER_H, text_style: hmUI.text_style.WRAP,
-        text: 'Tap to talk',
-      })
-      this.button = hmUI.createWidget(hmUI.widget.BUTTON, {
-        x: 120, y: 260, w: 240, h: 120, radius: 60, text_size: 34,
-        normal_color: 0x1f4e9c, press_color: 0x555555, text: 'Record',
-        click_func: () => (this.recording ? this.stop() : this.record()),
-      })
-      this.voz = getApp()._options.voz()
-      this.parar = this.voz.aoMudar(() => this.mostrarItem())
-      this.mostrarFila()
+      telaToda(0, () => this.parar())
+      arco(0, 0, 360, COR.aro, 12)
+      this.anel = arco(0, 270, 270, COR.vermelho, 12)
+      this.titulo = texto(90, 120, 300, 40, 28, COR.vermelho, '● recording')
+      this.relogio = texto(140, 170, 200, 90, 72, COR.branco, '0:00')
+      this.dica = texto(90, 280, 300, 80, 24, COR.cinza, 'tap: send\nBACK: discard')
+      this.soltarTeclas = app().teclas((key, ev) => this.tecla(key, ev))
+      this.gravar()
     },
-    record() {
+
+    gravar() {
+      this.voz = app().voz()
       const vaga = this.voz.novaGravacao()
-      if (!vaga.ok) return this.show(vaga.motivo + ': nothing is dropped, wait for the phone')
-      this.gravacao = vaga
+      if (!vaga.ok) return this.erro(vaga.motivo + '\nnothing is dropped')
       try {
-        this.recorder = this.recorder || create(id.RECORDER)
+        this.recorder = create(id.RECORDER)
         this.recorder.setFormat(codec.OPUS, { target_file: 'data://' + vaga.arquivo })
         this.recorder.start()
       } catch (e) {
-        return this.show('Recording failed: ' + ((e && e.message) || e))
+        return this.erro('recording failed\n' + ((e && e.message) || e))
       }
-      this.recording = true
-      this.button.setProperty(hmUI.prop.TEXT, 'Stop')
-      this.show('Recording...')
+      this.gravacao = vaga
+      this.inicio = Date.now()
+      this.manterAcesa()
+      app().vibrar(VIBRATOR_SCENE_SHORT_STRONG)
+      this.timer = setInterval(() => this.andar(), 250)
     },
-    stop() {
-      this.recording = false
-      this.button.setProperty(hmUI.prop.TEXT, 'Record')
+
+    // The wrist drops while you talk: keep the screen on for the whole recording.
+    manterAcesa() {
+      try {
+        setPageBrightTime({ brightTime: ACESA_MS })
+        pauseDropWristScreenOff({ duration: ACESA_MS })
+        pausePalmScreenOff({ duration: ACESA_MS })
+      } catch (e) {
+        // the recording goes on with the screen off
+      }
+    },
+
+    andar() {
+      const ms = Date.now() - this.inicio
+      if (fimDaGravacao(ms) === 'limite') return this.parar()
+      const fim = ms >= AVISO_MS
+      if (fim && !this.avisado) {
+        this.avisado = true
+        app().vibrar(VIBRATOR_SCENE_SHORT_MIDDLE)
+        this.anel.setProperty(hmUI.prop.COLOR, COR.ambar)
+        this.relogio.setProperty(hmUI.prop.COLOR, COR.ambar)
+      }
+      this.anel.setProperty(hmUI.prop.END_ANGLE, 270 + Math.round((360 * ms) / LIMITE_MS))
+      this.relogio.setProperty(hmUI.prop.TEXT, tempo(ms))
+    },
+
+    tecla(key, ev) {
+      if (ev !== KEY_EVENT_CLICK) return false
+      if (key === KEY_SELECT) {
+        this.parar()
+        return true
+      }
+      // The system's own BACK leaves the page: calling back() too could pop the home screen as well,
+      // where a JS app may not intercept the click (README, "Limits").
+      if (key === KEY_BACK) this.descartar()
+      return false
+    },
+
+    // Stop and queue; under 1 s it was a stray tap, thrown away.
+    parar() {
+      if (!this.gravacao) return back()
+      const ms = Date.now() - this.inicio
+      const { id: vozId, arquivo } = this.fechar()
+      if (fimDaGravacao(ms) === 'curta') return this.jogarFora(arquivo, VIBRATOR_SCENE_DURATION)
+      const info = statSync({ path: arquivo })
+      if (!info || !info.size) return this.jogarFora(arquivo, VIBRATOR_SCENE_STRONG_REMINDER)
+      this.voz.enfileirar({ id: vozId, arquivo, bytes: info.size })
+      app().vibrar(VIBRATOR_SCENE_NOTIFICATION)
+      back()
+    },
+
+    descartar() {
+      if (!this.gravacao) return
+      const { arquivo } = this.fechar()
+      apagar(arquivo)
+      app().vibrar(VIBRATOR_SCENE_DURATION)
+    },
+
+    jogarFora(arquivo, vibracao) {
+      apagar(arquivo)
+      app().vibrar(vibracao)
+      back()
+    },
+
+    // Stops the recorder and the screen-on; returns the recording, which this page no longer holds.
+    fechar() {
+      const gravacao = this.gravacao
+      this.gravacao = null
+      if (this.timer) clearInterval(this.timer)
+      this.timer = null
       try {
         this.recorder.stop()
       } catch (e) {
-        return this.show('Stop failed: ' + ((e && e.message) || e))
+        // the file is checked by size next
       }
-      const { id: vozId, arquivo } = this.gravacao
-      const info = statSync({ path: arquivo })
-      if (!info || !info.size) {
-        rmSync({ path: arquivo })
-        return this.show('Empty recording: the microphone captured nothing')
+      try {
+        resetDropWristScreenOff()
+        resetPalmScreenOff()
+      } catch (e) {
+        // page destruction resets the bright time anyway
       }
-      this.atual = vozId
-      this.voz.enfileirar({ id: vozId, arquivo, bytes: info.size })
-      this.mostrarItem()
+      return gravacao
     },
-    // State of the last recording; once it leaves the queue it was delivered.
-    mostrarItem() {
-      if (!this.atual) return this.mostrarFila()
-      const item = this.voz.item(this.atual)
-      if (!item) return this.show('Sent' + this.contagem())
-      if (item.estado === 'falhou') return this.show('Bridge refused: ' + item.ultimoErro)
-      const erro = item.ultimoErro ? '\n(' + item.ultimoErro + ', try ' + (item.tentativas + 1) + ')' : ''
-      const token = this.voz.pausa() === 'token' ? '\nPaused: check the token' : ''
-      this.show(ESTADOS[item.estado] + erro + token + this.contagem())
+
+    erro(mensagem) {
+      app().vibrar(VIBRATOR_SCENE_STRONG_REMINDER)
+      this.titulo.setProperty(hmUI.prop.TEXT, '')
+      this.relogio.setProperty(hmUI.prop.TEXT, '')
+      this.dica.setProperty(hmUI.prop.TEXT, mensagem + '\n\ntap to go back')
     },
-    mostrarFila() {
-      this.show('Tap to talk' + this.contagem())
-    },
-    contagem() {
-      const p = this.voz.pendentes().length
-      const f = this.voz.falhados().length
-      return (p ? '\n' + p + ' pending' : '') + (f ? '\n' + f + ' failed' : '')
-    },
-    show(text) {
-      this.status.setProperty(hmUI.prop.TEXT, text)
-    },
+
     onDestroy() {
-      if (this.parar) this.parar()
+      // Left without a stop (system BACK, swipe): nothing half-recorded joins the queue.
+      this.descartar()
+      if (this.soltarTeclas) this.soltarTeclas()
       // Reports of the Recorder locking up on the GTR4 when a page leaves without releasing it.
-      if (this.recording) this.recorder.stop()
       if (this.recorder && this.recorder.destroy) this.recorder.destroy()
     },
   }),
 )
+
+function apagar(arquivo) {
+  try {
+    rmSync({ path: arquivo })
+  } catch (e) {
+    // an orphan file only costs space
+  }
+}

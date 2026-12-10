@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readConfig, buildRequest, parseState, changed, tabLine, replyFromAction } from '../shared/bridge.js'
+import { readConfig, buildRequest, parseState } from '../shared/bridge.js'
 
 const configFrom = (values) => readConfig((k) => values[k])
 const CFG = { url: 'https://bridge.example:8443', token: 'tk' }
@@ -54,24 +54,11 @@ test('parseState: string or object, null reply, invalid tab dropped', () => {
   const s = parseState(JSON.stringify(body))
   assert.deepEqual(s.resposta, { texto: 'done', quando: '2026-12-10T12:00:00Z' })
   assert.deepEqual(s.abas, [{ id: '@3', nome: 'build', estado: 'esperando' }])
+  assert.equal(s.resposta.pergunta, undefined, 'no field, no key: the watch reads the text')
+  const p = parseState({ resposta: { texto: 'x', quando: 't', pergunta: true }, abas: [] })
+  assert.equal(p.resposta.pergunta, true)
+  assert.equal(parseState({ resposta: { texto: 'x', pergunta: 'yes' }, abas: [] }).resposta.pergunta, undefined)
   assert.equal(parseState({ resposta: null, abas: [] }).resposta, null)
   assert.throws(() => parseState({ resposta: null }), /no abas/)
   assert.throws(() => parseState('<html>'))
-})
-
-test('changed: only when quando is set and differs', () => {
-  const s = (quando) => ({ resposta: { texto: 'x', quando }, abas: [] })
-  assert.equal(changed('t1', s('t2')), true)
-  assert.equal(changed(null, s('t1')), true)
-  assert.equal(changed('t1', s('t1')), false)
-  assert.equal(changed('t1', s('')), false)
-  assert.equal(changed('t1', { resposta: null, abas: [] }), false)
-})
-
-test('tabLine and replyFromAction', () => {
-  assert.equal(tabLine({ nome: 'build', estado: 'alerta' }), '! build alerta')
-  assert.equal(replyFromAction('sim'), 'sim')
-  assert.equal(replyFromAction('nao'), 'não')
-  assert.equal(replyFromAction('x'), null)
-  assert.equal(replyFromAction(undefined), null)
 })

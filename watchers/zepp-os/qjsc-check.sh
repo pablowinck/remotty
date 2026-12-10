@@ -14,7 +14,7 @@ trap 'rm -rf "$tmp"' EXIT
 # The .zab keeps the bundled sources in .ip-package (a zip inside the zip).
 unzip -q -o "$zab" .ip-package -d "$tmp"
 unzip -q -o "$tmp/.ip-package" -d "$tmp/src"
-files=("$tmp"/src/app.js "$tmp"/src/page/*.js "$tmp"/src/app-service/*.js "$tmp"/src/app-side/*.js "$tmp"/src/shared/*.js)
+files=("$tmp"/src/app.js "$tmp"/src/page/*.js "$tmp"/src/app-side/*.js "$tmp"/src/shared/*.js)
 # The bundles still import @zos/* and ../shared, which only the watch resolves: drop those lines
 # so qjsc checks each file's own syntax instead of failing on "could not load module".
 sed -i -E "/^import .* from '[^']+';?$/d" "${files[@]}"

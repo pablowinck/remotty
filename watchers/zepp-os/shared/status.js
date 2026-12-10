@@ -20,8 +20,11 @@ function motivo(status, erro) {
   return texto ? 'No network: ' + texto : 'No network'
 }
 
+// quando: ms, or the bridge's ISO `quando`; an unreadable one shows nothing.
 export function haQuanto(quando, agora) {
-  const s = Math.max(0, Math.floor((agora - quando) / 1000))
+  const t = typeof quando === 'string' ? Date.parse(quando) : quando
+  if (!Number.isFinite(t)) return ''
+  const s = Math.max(0, Math.floor((agora - t) / 1000))
   if (s < 60) return 'just now'
   if (s < 3600) return Math.floor(s / 60) + ' min ago'
   if (s < 86400) return Math.floor(s / 3600) + ' h ago'

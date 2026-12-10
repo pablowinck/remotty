@@ -1,7 +1,10 @@
 import { BaseApp } from '@zeppos/zml/base-app'
 import { LocalStorage } from '@zos/storage'
 import { rmSync } from '@zos/fs'
+import { onKey, offKey } from '@zos/interaction'
+import { Vibrator } from '@zos/sensor'
 import { criarVoz } from './shared/voz'
+import { criarTeclas } from './shared/teclas'
 
 // BaseApp keeps this same object and fills messaging and fileTransferLib in onCreate.
 const globalData = {}
@@ -24,10 +27,25 @@ function voz() {
   return globalData.voz
 }
 
+const teclas = criarTeclas({ onKey, offKey })
+let vibrador = null
+
+// mode: a VIBRATOR_SCENE_* of @zos/sensor; the screens speak in vibrations (README, "Vibrations").
+function vibrar(mode) {
+  try {
+    vibrador = vibrador || new Vibrator()
+    vibrador.start({ mode })
+  } catch (e) {
+    // a watch without a motor still works
+  }
+}
+
 App(
   BaseApp({
     globalData,
     voz,
+    teclas,
+    vibrar,
     onBleChanged(connected) {
       if (connected && globalData.voz) globalData.voz.enviarPendentes()
     },

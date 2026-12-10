@@ -1,7 +1,7 @@
 # Watch apps
 
-Small apps that put remotty's agents on a wrist: the last reply, the tabs and
-whether they need you, Yes/No buttons and a voice note. One directory per watch
+Small apps that put remotty's agents on a wrist: the last reply, the tabs that
+need you, a yes/no answer and a voice note. One directory per watch
 platform:
 
 | directory | platform |
@@ -14,6 +14,11 @@ server on the remotty host that reads the tabs and types into them with
 [`zepp-os/README.md`](zepp-os/README.md#bridge-contract) is the shared interface:
 an app for another watch (Wear OS, Garmin, Pebble...) speaks the same three
 requests, so one bridge serves them all.
+
+`GET /estado` may say outright that the last reply waits for a yes/no with an
+optional `"pergunta": true` in `resposta`; without it a watch reads the text
+(a reply ending in `(sim/não)` is a question). A bridge that never sends it
+keeps working.
 
 To add a platform: a new directory here with its own README (how to build and
 install it), its pure logic under a plain `node --test` (or the platform's test

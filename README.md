@@ -255,6 +255,15 @@ the page shows what it does within a couple of seconds. Pass the same
   that names it does not count). It gives up after
   2 minutes (up to 10) with `ready: false`; call it again to keep waiting.
 
+From a script, without MCP, `remotty send` does what `send_text` does. The
+window is an id or an exact name (two windows with that name: it refuses, pass
+the id); with no text, or `-`, it reads stdin, so quotes and newlines need no
+escaping. Exit 0: delivered; 1: no such window; 2: empty text.
+
+```sh
+printf 'review "PR 12"\nthen stop' | remotty send central -
+```
+
 Whatever runs in an agent can type into every other one, so add it only to
 agents you would let use your keyboard.
 

@@ -24,6 +24,7 @@ const usage = `remotty — your tmux windows in a browser tab.
   remotty pair [--json]      print a one-time pairing code (valid 5 min)
   remotty devices            list paired devices (expiry moves 30 days ahead on each use)
   remotty revoke ID|--all    unpair a device, closing its open terminals
+  remotty send WIN [TEXT]    type TEXT into window WIN (id @3 or exact name), then Enter; no TEXT or - reads stdin
   remotty mcp [flags]        MCP server on stdio: lets an agent drive the other windows (claude mcp add remotty -- remotty mcp)
   remotty hooks install      add Claude Code hooks that light an agent's tab when it asks or finishes
   remotty attention STATE    what those hooks run: ask, done or clear (inside tmux only)
@@ -34,6 +35,10 @@ func main() {
 	err := run(os.Args[1:], os.Stdout)
 	if errors.Is(err, flag.ErrHelp) {
 		return // the flag package already printed the usage
+	}
+	if errors.Is(err, errEmptyText) {
+		fmt.Fprintln(os.Stderr, "remotty:", err)
+		os.Exit(2)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "remotty:", err)
@@ -58,6 +63,8 @@ func run(args []string, out io.Writer) error {
 		return devices(store, out)
 	case "revoke":
 		return revoke(args[1:], store, out)
+	case "send":
+		return send(args[1:], os.Stdin)
 	case "mcp":
 		return runMCP(args[1:])
 	case "hooks":

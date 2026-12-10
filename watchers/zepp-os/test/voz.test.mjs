@@ -206,3 +206,67 @@ test('criarVoz: a full queue refuses to record', () => {
   assert.equal(voz.novaGravacao().ok, false)
   assert.equal(voz.pendentes().length, F.CAPACIDADE)
 })
+
+// --- crash loop guard (0.2.1): TransferFile rebooted the T-Rex 3 and the resend on open did it again ---
+
+test('aoAbrir: a note the watch was sending when it died is falhou, the queue pauses', () => {
+  const emVoo = passo(com('a', 'b'), 'a', { tipo: 'transferindo' }).fila
+  const f = F.aoAbrir(emVoo, T0)
+  assert.equal(estado(f, 'a'), 'falhou')
+  assert.equal(f.itens[0].ultimoErro, F.CRASH)
+  assert.equal(estado(f, 'b'), 'gravado')
+  assert.equal(f.pausa, 'crash')
+  assert.equal(F.proximo(f, T0 + 10 ** 9), null, 'nothing is sent by itself')
+  assert.equal(F.proximo(F.retomar(f), T0 + 10 ** 9), null, 'a working /estado does not lift it')
+  const de = F.reenviarFalhados(f)
+  assert.equal(de.pausa, null)
+  assert.equal(F.proximo(de, T0).id, 'a', 'hold SELECT sends it again, first in line')
+})
+
+test('aoAbrir: a note the phone held (enviando) is resent, no pause; a quiet queue is untouched', () => {
+  const t = passo(passo(com('a'), 'a', { tipo: 'transferindo' }).fila, 'a', { tipo: 'transferido' }).fila
+  const f = F.aoAbrir(t, T0)
+  assert.equal(estado(f, 'a'), 'gravado')
+  assert.equal(f.pausa, null)
+  const token = { ...com('a'), pausa: 'token' }
+  assert.equal(F.aoAbrir(token, T0).pausa, 'token')
+})
+
+test('limparFalhados lifts a crash pause, never the token one', () => {
+  const caiu = F.aoAbrir(passo(com('a', 'b'), 'a', { tipo: 'transferindo' }).fila, T0)
+  assert.equal(F.limparFalhados(caiu).fila.pausa, null)
+  assert.equal(F.limparFalhados({ ...caiu, pausa: 'token' }).fila.pausa, 'token')
+})
+
+test('criarVoz: died mid-send, reopened: no send until reenviarFalhados', () => {
+  const antes = montar()
+  antes.voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  assert.equal(antes.voz.item('a').estado, 'transferindo')
+  const depois = montar(antes.mem['voz-fila'])
+  assert.equal(depois.voz.item('a').estado, 'falhou')
+  assert.equal(depois.voz.pausa(), 'crash')
+  depois.voz.enviarPendentes()
+  depois.avancar(10 ** 9)
+  assert.equal(depois.enviados.length, 0)
+  depois.voz.reenviarFalhados()
+  assert.deepEqual(depois.enviados.map((e) => e.id), ['a'])
+})
+
+test('criarVoz: a clean exit mid-send (aoFechar) resends by itself on the next open', () => {
+  const antes = montar()
+  antes.voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  antes.voz.aoFechar()
+  const depois = montar(antes.mem['voz-fila'])
+  assert.equal(depois.voz.item('a').estado, 'gravado')
+  assert.equal(depois.voz.pausa(), null)
+  depois.voz.enviarPendentes()
+  assert.deepEqual(depois.enviados.map((e) => e.id), ['a'])
+})
+
+test('criarVoz: the phone refusing the packet goes back with its error', () => {
+  const { voz, enviados } = montar()
+  voz.enfileirar({ id: 'a', arquivo: 'a.opus', bytes: 1 })
+  enviados[0].aoEstado('error', 'bad voice packet')
+  assert.equal(voz.item('a').estado, 'gravado')
+  assert.equal(voz.item('a').ultimoErro, 'bad voice packet')
+})

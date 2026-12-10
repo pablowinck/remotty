@@ -1,6 +1,7 @@
 import { BaseSideService } from '@zeppos/zml/base-side'
 import { readConfig, buildRequest, parseState } from '../shared/bridge'
 import { statusDe } from '../shared/status'
+import { abrirVoz } from '../shared/pacote'
 
 class BridgeError extends Error {
   constructor(message, status) {
@@ -48,6 +49,7 @@ AppSideService(
     },
 
     onRequest(req, res) {
+      if (req instanceof ArrayBuffer) return this.receiveVoice(req, res)
       if (!['state', 'reply'].includes(req.method)) return
       this.handle(req)
         .then((result) => res(null, result))
@@ -63,26 +65,20 @@ AppSideService(
       if (key === 'testar') this.state().catch(() => {})
     },
 
-    onReceivedFile(file) {
-      const id = file.params && file.params.id
-      const send = async () => {
-        // shortcut: reads the whole .opus into memory; a short voice note fits, long audio would need a stream.
-        const audio = await fs.readFile(file.filePath)
-        await this.callBridge('voz', audio, id)
+    // A voice note from the watch (shared/pacote.js). The answer only says the phone holds the bytes;
+    // the bridge's verdict follows as voice.result, so the watch's 120 s request never waits on /voz.
+    receiveVoice(pacote, res) {
+      let voz
+      try {
+        voz = abrirVoz(pacote)
+      } catch (e) {
+        return res(null, { ok: false, error: mensagem(e) }, { dataType: 'json' })
       }
-      const onChange = (ev) => {
-        const state = (ev && ev.data && ev.data.readyState) || file.readyState
-        if (state !== 'transferred' && state !== 'error' && state !== 'canceled') return
-        file.off('change', onChange)
-        if (state !== 'transferred') return this.reportVoice(id, 0, 'transfer ' + state)
-        // The watch deletes its copy only on status 2xx: no network here means status 0, a retry later.
-        send()
-          .then(() => this.reportVoice(id, 200, null))
-          .catch((e) => this.reportVoice(id, e.status || 0, mensagem(e)))
-          .finally(() => fs.removeFile(file.filePath).catch(() => {}))
-      }
-      file.on('change', onChange)
-      onChange()
+      res(null, { ok: true }, { dataType: 'json' })
+      // The watch deletes its copy only on status 2xx: no network here means status 0, a retry later.
+      this.callBridge('voz', voz.audio, voz.id)
+        .then(() => this.reportVoice(voz.id, 200, null))
+        .catch((e) => this.reportVoice(voz.id, e.status || 0, mensagem(e)))
     },
 
     reportVoice(id, status, error) {

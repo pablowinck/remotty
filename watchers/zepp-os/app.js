@@ -1,13 +1,14 @@
 import { BaseApp } from '@zeppos/zml/base-app'
 import { LocalStorage } from '@zos/storage'
-import { rmSync } from '@zos/fs'
+import { rmSync, readFileSync } from '@zos/fs'
 import { onKey, offKey } from '@zos/interaction'
 import { Vibrator, VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_SHORT_MIDDLE, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_DURATION } from '@zos/sensor'
 import { criarVoz } from './shared/voz'
 import { criarTeclas } from './shared/teclas'
 import { planoVibracao } from './shared/vibracao'
+import { embrulharVoz } from './shared/pacote'
 
-// BaseApp keeps this same object and fills messaging and fileTransferLib in onCreate.
+// BaseApp keeps this same object and fills messaging in onCreate.
 const globalData = {}
 
 // The voice queue lives in the App so it survives page changes; pages call getApp()._options.voz().
@@ -17,9 +18,15 @@ function voz() {
   globalData.voz = criarVoz({
     storage: new LocalStorage(),
     apagar: (arquivo) => rmSync({ path: arquivo }),
+    // Not TransferFile: sendFile rebooted the T-Rex 3 (0.2.0). ZML splits the request into 3518-byte BLE
+    // messages itself; a 60 s note is a few hundred KB, the same one-request size amazfit_audio_recorder sends.
     enviarArquivo: (item, aoEstado) => {
-      const task = globalData.fileTransferLib.sendFile('data://' + item.arquivo, { kind: 'voice', id: item.id })
-      task.on('change', (ev) => aoEstado((ev && ev.data && ev.data.readyState) || task.readyState))
+      const audio = readFileSync({ path: item.arquivo })
+      // A Buffer, not the ArrayBuffer: ZML's request takes a plain object (an ArrayBuffer too) for JSON-RPC.
+      globalData.messaging
+        .request(Buffer.from(embrulharVoz(item.id, audio)), { timeout: 120000 })
+        .then((r) => (r && r.ok ? aoEstado('transferred') : aoEstado('error', (r && r.error) || 'phone refused')))
+        .catch((e) => aoEstado('error', 'BLE: ' + ((e && e.message) || e)))
     },
     relogio: { setTimeout, clearTimeout, agora: () => Date.now() },
     // The phone shows the queue on the Settings page.
@@ -85,6 +92,7 @@ App(
     },
     onDestroy() {
       pararVibracao()
+      if (globalData.voz) globalData.voz.aoFechar()
     },
     onCall(msg) {
       if (msg && msg.method === 'voice.result' && globalData.voz) globalData.voz.aoResultado(msg.params || {})

@@ -21,7 +21,7 @@ export function readConfig(getItem) {
   return { url: url.replace(/\/+$/, ''), token }
 }
 
-const VOZ_ID = /^[A-Za-z0-9_-]{1,64}$/
+export const VOZ_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 // vozId: the queue item's id, sent as X-Voz-Id so the bridge drops a resend it already delivered.
 export function buildRequest(config, route, body, vozId) {

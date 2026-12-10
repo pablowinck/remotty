@@ -1,5 +1,5 @@
 // The voice queue as the watch screens use it. Pure apart from what is injected, so node --test
-// runs it with fakes; app.js wires LocalStorage, rmSync, sendFile and setTimeout.
+// runs it with fakes; app.js wires LocalStorage, rmSync, the binary request and setTimeout.
 import * as F from './voz-fila.js'
 
 const CHAVE = 'voz-fila'
@@ -8,7 +8,8 @@ function mensagem(e) {
   return String((e && e.message) || e)
 }
 
-// storage: getItem/setItem. apagar(arquivo). enviarArquivo(item, aoEstado(readyState)).
+// storage: getItem/setItem. apagar(arquivo). enviarArquivo(item, aoEstado('transferred' | 'error', erro?)):
+// 'transferred' once the phone holds the bytes.
 // relogio: { setTimeout, clearTimeout, agora }. avisar(resumo) after every change.
 export function criarVoz({ storage, apagar, enviarArquivo, relogio, avisar = () => {} }) {
   const ouvintes = []
@@ -56,9 +57,9 @@ export function criarVoz({ storage, apagar, enviarArquivo, relogio, avisar = () 
 
   function iniciar(item) {
     aplicar(item.id, { tipo: 'transferindo' })
-    const aoEstado = (estado) => {
+    const aoEstado = (estado, erro) => {
       if (estado === 'transferred') aplicar(item.id, { tipo: 'transferido' })
-      else if (estado === 'error' || estado === 'canceled') depois(item.id, { tipo: 'falha', erro: 'transfer ' + estado })
+      else depois(item.id, { tipo: 'falha', erro: erro || 'transfer ' + estado })
     }
     try {
       enviarArquivo(item, aoEstado)
@@ -72,8 +73,7 @@ export function criarVoz({ storage, apagar, enviarArquivo, relogio, avisar = () 
     programar()
   }
 
-  // The app was closed mid-send last time: nobody will answer those, send them again.
-  salvar(F.soltarPresos(fila, Infinity, relogio.agora()))
+  salvar(F.aoAbrir(fila, relogio.agora()))
 
   return {
     novaGravacao() {
@@ -99,6 +99,16 @@ export function criarVoz({ storage, apagar, enviarArquivo, relogio, avisar = () 
     aoResultado({ id, status, error }) {
       depois(id, { tipo: 'resposta', status: Number(status) || 0, erro: error || null })
       andar()
+    },
+    reenviarFalhados() {
+      salvar(F.reenviarFalhados(fila))
+      andar()
+    },
+    // App onDestroy: a clean exit mid-send is not a crash, so next start resends it by itself.
+    aoFechar() {
+      if (timer !== null) relogio.clearTimeout(timer)
+      timer = null
+      salvar(F.soltarPresos(fila, Infinity, relogio.agora()))
     },
     limparFalhados() {
       const r = F.limparFalhados(fila)

@@ -1,7 +1,7 @@
 // Send queue of voice notes recorded on the watch. Pure (no @zos/*): the pages keep the queue in
 // localStorage and call these functions; node --test covers every transition.
 //
-// gravado -> transferindo (TransferFile) -> enviando (side service POSTs /voz) -> entregue (2xx):
+// gravado -> transferindo (binary request to the phone) -> enviando (side service POSTs /voz) -> entregue (2xx):
 // the item leaves the queue and only then its file is deleted. Any failure goes back to gravado
 // with a backoff; a definitive 4xx goes to falhou; 401 pauses the whole queue until a request works.
 
@@ -106,14 +106,34 @@ export function soltarPresos(fila, limite, agora) {
   return { ...fila, itens }
 }
 
-// "Send pending" and a working /estado: lift the 401 pause and the backoff wait.
+// On app start. transferindo means the watch itself was sending when the app died; a clean exit
+// (App onDestroy) turns it back into gravado first, so only a crash or a reboot leaves it here.
+// Never resend by itself after that: if the transport kills the watch, an automatic resend is a
+// reboot loop. The note waits as falhou and the whole queue pauses (or each pending note would
+// cost one reboot) until the queue screen's retry. enviando was on the phone: resend it later.
+export const CRASH = 'crashed while sending'
+export function aoAbrir(fila, agora) {
+  const caiu = fila.itens.some((i) => i.estado === 'transferindo')
+  const itens = fila.itens.map((i) => (i.estado === 'transferindo' ? { ...i, estado: 'falhou', ultimoErro: CRASH, desde: null } : i))
+  return soltarPresos({ itens, pausa: caiu ? 'crash' : fila.pausa }, Infinity, agora)
+}
+
+// The queue screen's retry (hold SELECT): failed notes go back to the queue, at once, pause lifted.
+export function reenviarFalhados(fila) {
+  return { pausa: null, itens: fila.itens.map((i) => (i.estado === 'falhou' ? { ...i, estado: 'gravado', proximaEm: 0 } : i)) }
+}
+
+// "Send pending" and a working /estado: lift the 401 pause and the backoff wait. A crash pause
+// stays: a working bridge says nothing about the watch's own transport.
 export function retomar(fila) {
-  return { pausa: null, itens: fila.itens.map((i) => (i.estado === 'gravado' ? { ...i, proximaEm: 0 } : i)) }
+  return { pausa: fila.pausa === 'crash' ? 'crash' : null, itens: fila.itens.map((i) => (i.estado === 'gravado' ? { ...i, proximaEm: 0 } : i)) }
 }
 
 export function limparFalhados(fila) {
   const falhados = fila.itens.filter((i) => i.estado === 'falhou')
-  return { fila: { ...fila, itens: fila.itens.filter((i) => i.estado !== 'falhou') }, apagar: falhados.map((i) => i.arquivo) }
+  // Clearing is an explicit action too: it lifts a crash pause, never the token one.
+  const pausa = fila.pausa === 'crash' ? null : fila.pausa
+  return { fila: { pausa, itens: fila.itens.filter((i) => i.estado !== 'falhou') }, apagar: falhados.map((i) => i.arquivo) }
 }
 
 // Milliseconds until the queue needs another look (backoff over, or an item stuck in transit), or null.

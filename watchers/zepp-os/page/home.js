@@ -7,10 +7,12 @@ import { LocalStorage } from '@zos/storage'
 import { BasePage } from '@zeppos/zml/base-page'
 import { perguntaPendente, abasRelevantes, linhaAba, contagens, seloFila, tamanhoFonte, statusDoErro } from '../shared/tela'
 import { haQuanto } from '../shared/status'
+import { VERSAO } from '../shared/versao'
 import { COR, texto, telaToda, arco, mudar, visivel, nomeTecla } from '../shared/ui'
 
 const LINHAS = 5
 const COR_ABA = { esperando: COR.ambar, alerta: COR.vermelho }
+const DICA_FALHOU = 'hold SELECT: send again\nhold DOWN: clear'
 const app = () => getApp()._options
 
 // Three screens in a vertical swiper: home (reply), tabs, queue. A tap anywhere records;
@@ -64,7 +66,8 @@ Page(
       this.filaStatus = texto(60, y + 270, 360, 32, 24, COR.cinza, '')
       this.filaTecla = texto(60, y + 310, 360, 32, 24, COR.cinza, 'keys: press one')
       this.arcoLimpar = arco(y, 315, 345, COR.vermelho)
-      this.dicaLimpar = texto(80, y + 380, 320, 32, 24, COR.cinza, 'hold SELECT: clear failed')
+      this.dicaLimpar = texto(80, y + 350, 320, 60, 24, COR.cinza, DICA_FALHOU)
+      texto(190, y + 420, 100, 28, 20, COR.cinza, 'v' + VERSAO)
     },
 
     atualizar() {
@@ -144,13 +147,13 @@ Page(
     mostrarFila() {
       const p = this.voz.pendentes().length
       const falhados = this.voz.falhados()
-      const pausa = this.voz.pausa() === 'token'
       if (this.antes && p < this.antes.p && falhados.length === this.antes.f) this.piscar('sent')
       this.antes = { p, f: falhados.length }
       this.filaPendentes.setProperty(hmUI.prop.TEXT, p ? p + '↑ pending' : falhados.length ? '' : 'queue empty')
       this.filaFalhados.setProperty(hmUI.prop.TEXT, falhados.length ? falhados.length + '! failed' : '')
       const ultimo = falhados.length ? falhados[falhados.length - 1].ultimoErro : this.voz.pendentes().map((i) => i.ultimoErro).filter(Boolean).pop()
-      this.filaErro.setProperty(hmUI.prop.TEXT, pausa ? 'paused: wrong token, fix it in the Zepp app' : ultimo ? 'last error: ' + ultimo : '')
+      const motivo = { token: 'paused: wrong token, fix it in the Zepp app', crash: 'paused: the app died sending' }[this.voz.pausa()]
+      this.filaErro.setProperty(hmUI.prop.TEXT, motivo || (ultimo ? 'last error: ' + ultimo : ''))
       this.filaStatus.setProperty(hmUI.prop.TEXT, this.erro ? statusDoErro(this.erro) : this.ultimo ? 'bridge ok' : '')
       visivel(this.arcoLimpar, falhados.length > 0)
       visivel(this.dicaLimpar, falhados.length > 0)
@@ -177,8 +180,11 @@ Page(
         this.falar()
         return true
       }
-      if (key === KEY_SELECT && ev === KEY_EVENT_LONG_PRESS && getSwiperIndex() === 2) return this.limpar()
-      if (ev !== KEY_EVENT_LONG_PRESS || !this.pendente()) return false
+      const naFila = ev === KEY_EVENT_LONG_PRESS && getSwiperIndex() === 2
+      if (naFila && key === KEY_SELECT) return this.reenviar()
+      if (ev !== KEY_EVENT_LONG_PRESS) return false
+      if (naFila && key === KEY_DOWN && !this.pendente()) return this.limpar()
+      if (!this.pendente()) return false
       if (key === KEY_UP) return this.responder('sim')
       if (key === KEY_DOWN) return this.responder('não')
       return false
@@ -188,6 +194,14 @@ Page(
     registrar(nome) {
       this.teclas = [...(this.teclas || []), nome].slice(-3)
       this.filaTecla.setProperty(hmUI.prop.TEXT, 'keys: ' + this.teclas.join(', '))
+    },
+
+    // The only way a failed note is sent again: a note that crashed the app mid-send never resends by itself.
+    reenviar() {
+      if (!this.voz.falhados().length) return false
+      app().vibrar('NOTIFICATION')
+      this.voz.reenviarFalhados()
+      return true
     },
 
     // Two holds within 5 s clear the failed notes: the first one only vibrates and asks.
@@ -202,7 +216,7 @@ Page(
       }
       this.armado = null
       this.voz.limparFalhados()
-      this.dicaLimpar.setProperty(hmUI.prop.TEXT, 'hold SELECT: clear failed')
+      this.dicaLimpar.setProperty(hmUI.prop.TEXT, DICA_FALHOU)
       app().vibrar('NOTIFICATION')
       return true
     },

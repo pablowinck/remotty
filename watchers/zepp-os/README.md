@@ -15,8 +15,10 @@ inside the Zepp app on the paired phone, makes the HTTP calls to the bridge.
 | `shared/tela.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, recording length |
 | `shared/teclas.js` | `onKey` holds one listener per app: a page takes the keys and the page below gets them back |
 | `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs) and key names for the readout |
-| `shared/voz-fila.js` | Pure logic of the voice queue: states, retry, backoff, capacity |
-| `shared/voz.js` | The queue as screens use it: `novaGravacao`, `enfileirar`, `pendentes`, `falhados`, `enviarPendentes`, `limparFalhados`, `aoMudar` |
+| `shared/voz-fila.js` | Pure logic of the voice queue: states, retry, backoff, capacity, the crash guard |
+| `shared/voz.js` | The queue as screens use it: `novaGravacao`, `enfileirar`, `pendentes`, `falhados`, `enviarPendentes`, `reenviarFalhados`, `limparFalhados`, `aoMudar` |
+| `shared/pacote.js` | The voice note on the BLE hop: id + recording in one binary request |
+| `shared/versao.js` | The version shown on the queue screen (a test keeps it equal to `app.json`) |
 | `shared/vibracao.js` | Pure logic of the vibrations: each scene as finite pulses that end in `stop()` |
 | `shared/status.js` | What the Settings page shows: status line and colour, "3 min ago" (also on the watch) |
 
@@ -87,7 +89,7 @@ The watch keeps every recording until the bridge has it, because either hop
 can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
 
 ```
-              enfileirar                TransferFile             side service
+              enfileirar            binary request           side service
   record ──▶ gravado ──▶ transferindo ──────────────▶ enviando ──POST /voz──▶ 2xx: entregue
                ▲              │ error/canceled            │                      (item removed,
                │              ▼                           ▼                       then file deleted)
@@ -115,6 +117,21 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   screen asks on open and every 30 s). An item caught in transit when the app
   closed goes back to `gravado` on the next start; `X-Voz-Id` keeps that resend
   from typing twice.
+- **Watch → phone:** one ZML `request` whose body is a `Buffer`: 1 byte of id
+  length, the `X-Voz-Id` and the file as the Recorder wrote it
+  (`shared/pacote.js`). ZML cuts it into 3518-byte BLE messages and the side
+  service gets it back whole; a 60 s note is a few hundred KB, the same
+  one-request size [amazfit_audio_recorder](https://github.com/danielemarsico/amazfit_audio_recorder)
+  sends. The side service answers `{ok: true}` as soon as it holds the bytes
+  (`transferindo` → `enviando`) and the bridge's verdict follows as
+  `voice.result`. 0.2.0 used TransferFile (`sendFile`) and the T-Rex 3
+  rebooted on it.
+- **Crash guard:** a note still `transferindo` when the app starts means the
+  app died while the watch was sending it (a clean exit turns it back into
+  `gravado` in `onDestroy`). It is not resent by itself: it shows as failed,
+  "crashed while sending", and the queue pauses (`paused`). Only holding
+  SELECT on the queue screen sends again (clearing the failed notes also lifts
+  the pause). A bug in the transport costs one reboot, never a loop.
 - **Only while the app is open.** The queue runs in the app's pages; the App
   Service has 600 ms per run, too short for a file transfer, so a closed app
   sends nothing until it is opened again.
@@ -128,10 +145,10 @@ physical keys do the rest, and every result is felt as a vibration.
 |---|---|---|---|---|
 | tap anywhere | record | record | record | stop, queue it |
 | SELECT click | record | record | record | stop, queue it |
-| SELECT hold | — | — | clear failed (hold twice in 5 s) | — |
+| SELECT hold | — | — | send the failed notes again | — |
 | UP / DOWN click | system paging (previous / next screen) | same | same | — |
 | UP hold | **yes**, only while a question waits | — | — | — |
-| DOWN hold | **no**, only while a question waits | — | — | — |
+| DOWN hold | **no**, only while a question waits | — | clear failed (hold twice in 5 s) | — |
 | BACK click | leaves the app | same | same | **discard** |
 
 - **Home:** status line on top ("3 min ago", or why the bridge failed, plus the
@@ -140,7 +157,7 @@ physical keys do the rest, and every result is felt as a vibration.
   shows "yes"/"no" arcs by UP and DOWN; they go away once answered. An error
   never replaces the last reply: it is kept in `LocalStorage` and greyed.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
-- **Queue:** pending, failed, the last error, the bridge status and the last
+- **Queue:** pending, failed, the last error, the bridge status, the app version and the last
   three key events received (`keys: UP press, UP long, UP release`): it is how
   to measure the buttons on a real watch without a log.
 - **Recording:** starts on open, a ring fills over 60 s (amber and a light pulse
@@ -158,6 +175,15 @@ physical keys do the rest, and every result is felt as a vibration.
 - Colours on black: white text, grey `0x8A8A8A` secondary, amber `0xFFB020`
   question and waiting tabs, red `0xFF3B30` recording and errors, green only
   for 2 s after "sent".
+
+## Versions
+
+`app.json` `version.name` is semver, shown on the queue screen; `version.code`
+goes up by one for every version installed or published. MAJOR: the bridge
+contract changes in a way an old bridge or an old watch cannot follow. MINOR:
+something new. PATCH: a fix. Every version gets its entry at the top of
+`CHANGELOG.md`; `test/versao.test.mjs` fails when the CHANGELOG, `app.json`,
+`package.json` and `shared/versao.js` disagree.
 
 ## Install on a watch
 
@@ -201,7 +227,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    back: it arrives on its own and "sent" shows green. Then turn Bluetooth off,
    record two, reboot the watch, open it: still `2↑`; Bluetooth on: both arrive
    once each, in order. Record silence: it shows as failed (422) on the queue
-   screen; hold SELECT twice to clear it.
+   screen; hold DOWN twice to clear it.
+   Crash guard: the queue screen shows `v0.2.1` at the bottom; a recording
+   stopped with the phone reachable goes out without a reboot.
 9. **Yes/No:** with no question, holding UP does nothing. Make the bridge
    answer a reply ending in "(sim/não)": the reply turns amber with yes/no
    arcs; hold UP: one pulse, then two, `sim` reaches the central, the arcs go.
@@ -250,11 +278,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   each frame is a 4-byte big-endian payload length, 4 bytes of flags, then
   one Opus packet (mono, 16 kHz, 20 ms). The app sends the file as it is; the
   bridge converts it (see `POST /voz` in the bridge contract).
-- **TransferFile in the side service:** the [side service docs](https://docs.zepp.com/docs/reference/side-service-api/transfer-file/)
-  have broken examples (`getOnbox`, undefined `file`, `else (...)`) and do not
-  say how to read the received file. The app follows ZML instead
-  (`onReceivedFile` + `fs.readFile(file.filePath)`), from the official
-  `zml/examples/file-pipeline`.
+- **TransferFile is not used:** on the T-Rex 3, `sendFile` of a fresh
+  recording rebooted the watch (0.2.0). The voice note goes as a binary
+  request instead (see "Voice queue").
 - **fetch with a binary body:** the [fetch docs](https://docs.zepp.com/docs/reference/side-service-api/fetch/)
   do not say what `body` accepts. `zml.d.ts` types `ArrayBuffer`, untested. If
   `/voz` arrives empty or corrupt, this is the suspect. The docs also warn that

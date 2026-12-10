@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createKeys, keyAction, ARMED_MS } from '../shared/keys.js'
+import { createKeys, keyAction, ARMED_MS, BACK_AGAIN_MS } from '../shared/keys.js'
 
 function fake() {
   const calls = []
@@ -62,4 +62,14 @@ test('keyAction: clearing takes a second DOWN hold within 5 s', () => {
   assert.equal(action({ ...down, armedAt: T - 1000 }), 'clear')
   assert.equal(action({ ...down, armedAt: T - ARMED_MS }), 'clear', 'at exactly 5 s it still clears')
   assert.equal(action({ ...down, armedAt: T - ARMED_MS - 1 }), 'arm', 'past 5 s it arms again')
+})
+
+test('keyAction: BACK leaves at once, but mid-transfer only a second BACK within 3 s leaves', () => {
+  const back = { key: 'BACK', event: 'click' }
+  for (const screen of ['home', 'tabs', 'queue']) assert.equal(action({ ...back, screen }), null, 'no transfer: the system leaves')
+  assert.equal(action({ ...back, transferring: true }), 'confirm-leave', 'the first BACK only asks')
+  assert.equal(action({ ...back, transferring: true, backAt: T - 1000 }), null, 'the second one leaves')
+  assert.equal(action({ ...back, transferring: true, backAt: T - BACK_AGAIN_MS }), null, 'at exactly 3 s it still leaves')
+  assert.equal(action({ ...back, transferring: true, backAt: T - BACK_AGAIN_MS - 1 }), 'confirm-leave', 'past 3 s it asks again')
+  assert.equal(action({ ...back, event: 'long', transferring: true }), null, 'a BACK hold is the system\'s')
 })

@@ -94,7 +94,7 @@ function failedTransfer(item, error, now) {
 
 const without = (queue, id) => ({ ...queue, items: queue.items.filter((i) => i.id !== id) })
 
-// event: { type: 'transferring' | 'progress' | 'transferred' | 'failure', error? } or { type: 'result', status, error? }.
+// event: { type: 'transferring' | 'transferred' | 'failure', error? }, { type: 'progress', percent } or { type: 'result', status, error? }.
 // Returns the new queue and the file to delete (only on a 2xx from the bridge).
 export function transition(queue, id, event, now) {
   const item = queue.items.find((i) => i.id === id)
@@ -102,7 +102,7 @@ export function transition(queue, id, event, now) {
   if (!item) return nothing
   if (event.type === 'transferring') {
     if (item.state !== 'recorded') return nothing
-    return { queue: change(queue, id, { state: 'transferring', since: now }), remove: null }
+    return { queue: change(queue, id, { state: 'transferring', since: now, percent: 0 }), remove: null }
   }
   // A 2xx that comes late (the watch gave up on a transfer the phone finished) is still a delivery;
   // only a note the user sees as failed waits for the user.
@@ -112,7 +112,7 @@ export function transition(queue, id, event, now) {
   if (!IN_TRANSIT.includes(item.state)) return nothing // a late or repeated event
   if (event.type === 'progress') {
     if (item.state !== 'transferring') return nothing
-    return { queue: change(queue, id, { since: now }), remove: null }
+    return { queue: change(queue, id, { since: now, percent: event.percent || 0 }), remove: null }
   }
   if (event.type === 'transferred') {
     if (item.state !== 'transferring') return nothing

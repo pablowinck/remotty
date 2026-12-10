@@ -321,8 +321,10 @@ test('createVoice: a failed transfer retries after the backoff; progress keeps i
   const { voice, sent, advance, item, reports } = mount()
   voice.enqueue({ id: 'a', file: 'a.opus', bytes: 1 })
   const before = reports.length
-  for (let i = 0; i < 40; i++) sent[0].onState('progress')
+  assert.equal(item('a').percent, 0, 'a new transfer starts at 0%')
+  for (let i = 0; i < 40; i++) sent[0].onState('progress', i * 2)
   assert.equal(item('a').state, 'transferring')
+  assert.equal(item('a').percent, 78, 'the last ack\'s percent, for the screens')
   assert.equal(reports.length, before, 'chunk acks do not report the queue to the phone')
   sent[0].onState('error', 'BLE: timeout')
   assert.equal(item('a').state, 'recorded')

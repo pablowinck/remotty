@@ -4,18 +4,23 @@ import { setScrollMode, getSwiperIndex, SCROLL_MODE_SWIPER } from '@zos/page'
 import { cancel, getAllAlarms } from '@zos/alarm'
 import { LocalStorage } from '@zos/storage'
 import { BasePage } from '@zeppos/zml/base-page'
-import { questionPending, relevantTabs, tabLine, counts, queueBadge, fontSize, statusText, coldStartText, noteError } from '../shared/screens'
+import { questionPending, relevantTabs, tabLine, counts, queueBadge, fontSize, statusText, coldStartText, noteError, sendingText, transferLight } from '../shared/screens'
 import { timeAgo } from '../shared/status'
 import { VERSION } from '../shared/version'
 import { keyAction } from '../shared/keys'
 import { errorText, parseStored, fill } from '../shared/text'
-import { COLOR, text, fullScreen, arc, dot, setProps, show, KEY_NAMES, EVENT_NAMES } from '../shared/ui'
+import { COLOR, text, fullScreen, arc, dot, setProps, show, keepLit, releaseLit, KEY_NAMES, EVENT_NAMES } from '../shared/ui'
+import { CHUNK_TIMEOUT_MS } from '../shared/packet'
 import { t } from '../shared/i18n'
 
 const ROWS = 5
 const TAB_COLOR = { esperando: COLOR.amber, alerta: COLOR.red }
 const SCREENS = ['home', 'tabs', 'queue']
 const TALK_GUARD_MS = 1000
+// The queue runs only while the app is open, and the system exits it 10 s after the screen goes off:
+// the screen stays on while a note crosses BLE, re-armed by every chunk ack, so a stalled link lets it
+// go off within two chunk timeouts.
+const TRANSFER_LIT_MS = 2 * CHUNK_TIMEOUT_MS
 const app = () => getApp()._options
 
 // Three screens in a vertical swiper: home (reply), tabs, queue. A tap anywhere records;
@@ -52,7 +57,7 @@ Page(
       this.noHint = text(40, y + 330, 70, 34, 24, COLOR.grey, t('No'))
       this.reply = text(60, y + 80, 360, 260, 32, COLOR.white, '')
       this.counts = text(90, y + 350, 300, 36, 28, COLOR.white, '')
-      text(160, y + 400, 160, 32, 24, COLOR.red, t('● Talk'))
+      text(160, y + 400, 160, 32, 24, COLOR.red, t('Talk'))
     },
 
     buildTabs(y) {
@@ -72,7 +77,7 @@ Page(
       this.queueStatus = text(60, y + 270, 360, 32, 24, COLOR.grey, '')
       this.retryArc = arc(y, 195, 225, COLOR.white)
       this.clearArc = arc(y, 135, 165, COLOR.red)
-      this.clearHint = text(80, y + 320, 320, 60, 24, COLOR.grey, t('Hold ▲ retry · hold ▼ clear'))
+      this.clearHint = text(80, y + 320, 320, 60, 24, COLOR.grey, t('Hold UP retry · hold DOWN clear'))
       text(170, y + 400, 140, 32, 24, COLOR.grey, 'v' + VERSION)
     },
 
@@ -128,9 +133,10 @@ Page(
 
     drawStatus() {
       const when = this.last && this.last.resposta ? timeAgo(this.last.resposta.quando, Date.now(), t) : ''
-      const line = this.error ? statusText(this.error, t) : when
+      const sending = sendingText(this.voice.pending(), t)
+      const line = sending || (this.error ? statusText(this.error, t) : when)
       this.status.setProperty(hmUI.prop.TEXT, this.flash || line)
-      this.status.setProperty(hmUI.prop.COLOR, this.flash ? COLOR.green : this.error ? COLOR.red : COLOR.grey)
+      this.status.setProperty(hmUI.prop.COLOR, this.flash ? this.flashColor : this.error && !sending ? COLOR.red : COLOR.grey)
       // The queue badge sits with the tab counts, where the round screen is wide enough for both.
       const badge = queueBadge({ pending: this.voice.pending().length, failed: this.voice.failed().length, pause: this.voice.pause() }, t)
       const tabs = this.last ? counts(this.last.abas, t) : ''
@@ -154,20 +160,31 @@ Page(
       const failed = this.voice.failed()
       if (this.before && pending.length < this.before.p && failed.length === this.before.f) this.flashStatus(t('Sent'))
       this.before = { p: pending.length, f: failed.length }
-      const pendingText = pending.length ? fill(t('%d↑ pending'), pending.length) : failed.length ? '' : t('Queue empty')
+      const pendingText = pending.length ? fill(t('%d waiting'), pending.length) : failed.length ? '' : t('Queue empty')
       this.queuePending.setProperty(hmUI.prop.TEXT, pendingText)
-      this.queueFailed.setProperty(hmUI.prop.TEXT, failed.length ? fill(t('%d! failed'), failed.length) : '')
+      this.queueFailed.setProperty(hmUI.prop.TEXT, failed.length ? fill(t('%d failed'), failed.length) : '')
       const lastError = failed.length ? failed[failed.length - 1].lastError : pending.map((i) => i.lastError).filter(Boolean).pop()
       const why = this.voice.pause() === 'token' ? t('Paused: wrong token, fix it in the Zepp app') : lastError ? noteError(lastError, t) : ''
       this.queueError.setProperty(hmUI.prop.TEXT, why)
-      this.queueStatus.setProperty(hmUI.prop.TEXT, this.error ? statusText(this.error, t) : this.last ? t('Bridge OK') : '')
+      const bridge = this.error ? statusText(this.error, t) : this.last ? t('Bridge OK') : ''
+      this.queueStatus.setProperty(hmUI.prop.TEXT, sendingText(pending, t) || bridge)
       ;[this.retryArc, this.clearArc, this.clearHint].forEach((w) => show(w, failed.length > 0))
+      this.light()
       this.drawStatus()
     },
 
-    // Green "Sent" in the status line for 2 s, the only place green appears.
-    flashStatus(value) {
+    // Not while the recording page is on top: it holds its own 10-minute screen-on, which this would cut.
+    light() {
+      const action = transferLight({ transferring: this.voice.transferring(), lit: this.lit, covered: app().globalData.talkOpen })
+      if (action === 'keep') keepLit(TRANSFER_LIT_MS)
+      if (action === 'release') releaseLit()
+      if (action) this.lit = action === 'keep'
+    },
+
+    // A word in the status line for 2 s: green for "sent" (the only place green appears), amber to ask.
+    flashStatus(value, color = COLOR.green) {
       this.flash = value
+      this.flashColor = color
       if (this.flashTimer) clearTimeout(this.flashTimer)
       this.flashTimer = setTimeout(() => {
         this.flash = null
@@ -188,13 +205,23 @@ Page(
       const action = keyAction({
         screen: SCREENS[getSwiperIndex()], key: KEY_NAMES[key], event: EVENT_NAMES[ev], questionPending: this.pending(),
         hasFailed: this.voice.failed().length > 0, armedAt: this.armed || null, now,
+        transferring: this.voice.transferring(), backAt: this.backAt || null,
       })
       if (action === 'talk') this.talk()
+      else if (action === 'confirm-leave') this.confirmLeave(now)
       else if (action === 'yes' || action === 'no') this.answer(action === 'yes' ? 'sim' : 'não')
       else if (action === 'retry') this.retry()
       else if (action === 'arm') this.arm(now)
       else if (action === 'clear') this.clear()
       return Boolean(action)
+    },
+
+    // The system's BACK (a second one) leaves the app and stops the note mid-transfer until the next open.
+    confirmLeave(now) {
+      this.backAt = now
+      app().vibrate('SHORT_STRONG')
+      this.flashStatus(t('BACK again to exit'), COLOR.amber)
+      this.drawStatus()
     },
 
     // The only way a failed note is sent again: a note that crashed the app mid-send never resends by itself.
@@ -219,7 +246,7 @@ Page(
 
     disarm() {
       this.armed = null
-      this.clearHint.setProperty(hmUI.prop.TEXT, t('Hold ▲ retry · hold ▼ clear'))
+      this.clearHint.setProperty(hmUI.prop.TEXT, t('Hold UP retry · hold DOWN clear'))
     },
 
     // The wire words stay Portuguese: they are what POST /resposta types into the agent. One answer in
@@ -234,7 +261,7 @@ Page(
           if (r.error) return this.refused(r.error)
           this.stored.setItem('respondido', JSON.stringify(when))
           app().vibrate('NOTIFICATION')
-          this.flashStatus(word === 'sim' ? t('Yes sent') : t('No sent'))
+          this.flashStatus(word === 'sim' ? t('Sent: yes') : t('Sent: no'))
           this.draw()
         })
         .catch((e) => this.refused('BLE: ' + errorText(e)))
@@ -252,6 +279,7 @@ Page(
       if (this.stopQueue) this.stopQueue()
       if (this.timer) clearInterval(this.timer)
       if (this.flashTimer) clearTimeout(this.flashTimer)
+      if (this.lit) releaseLit()
       // home is the bottom page: leaving it leaves the app, and no vibration may outlive it.
       app().stopVibration()
     },

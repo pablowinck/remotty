@@ -1,5 +1,6 @@
 // Widgets of the watch screens (needs @zos/ui, so node --test does not import it).
 import * as hmUI from '@zos/ui'
+import { setPageBrightTime, resetPageBrightTime, pauseDropWristScreenOff, pausePalmScreenOff, resetDropWristScreenOff, resetPalmScreenOff } from '@zos/display'
 import { KEY_UP, KEY_DOWN, KEY_SELECT, KEY_BACK } from '@zos/interaction'
 import { KEY_EVENT_CLICK, KEY_EVENT_LONG_PRESS } from '@zos/interaction'
 
@@ -34,6 +35,28 @@ export function dot(x, y, color) {
   const widget = hmUI.createWidget(hmUI.widget.CIRCLE, { center_x: x, center_y: y, radius: 4, color })
   widget.setEnable(false)
   return widget
+}
+
+// The docs (setWakeUpRelaunch) say the system exits a mini app 10 s after its screen goes off: a page
+// that must keep running (recording, a note crossing BLE) keeps it on for `ms`. Applies to the page shown.
+export function keepLit(ms) {
+  try {
+    setPageBrightTime({ brightTime: ms })
+    pauseDropWristScreenOff({ duration: ms })
+    pausePalmScreenOff({ duration: ms })
+  } catch (e) {
+    // the page goes on with the screen off
+  }
+}
+
+export function releaseLit() {
+  try {
+    resetPageBrightTime()
+    resetDropWristScreenOff()
+    resetPalmScreenOff()
+  } catch (e) {
+    // page destruction resets the bright time anyway
+  }
 }
 
 export function setProps(widget, props) {

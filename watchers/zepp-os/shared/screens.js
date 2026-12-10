@@ -1,6 +1,7 @@
 // What the watch screens show, decided without @zos/* so node --test covers it. Text goes through `t`,
 // the page's getText (shared/text.js identity in tests); catalog keys are the English text.
-// Glyphs stay in what any system font has (? ! … ↑): the T-Rex 3's font is not documented.
+// Glyphs stay in what any system font has (ASCII, Latin-1, … ↑): the T-Rex 3's font is not documented.
+// test/i18n.test.mjs holds every catalog to that.
 import { fill, identity } from './text.js'
 
 const QUESTION = /\(\s*sim\s*\/\s*n[ãa]o\s*\)[\s.!?]*$/i
@@ -47,6 +48,22 @@ export function counts(tabs, t = identity) {
   return parts.length ? parts.join('   ') : fill(t('All %d idle'), tabs.length)
 }
 
+// How much of the note crossing BLE the phone holds ("Sending 45%"), or '' when none is crossing.
+// items: voice.pending(); `percent` is set by every chunk ack (voice-queue.js transition).
+export function sendingText(items, t = identity) {
+  const moving = items.find((i) => i.state === 'transferring')
+  return moving ? fill(t('Sending %d%'), moving.percent || 0) : ''
+}
+
+// The home page's screen-on while a note crosses BLE: 'keep' re-arms it on every queue change (each chunk
+// ack), 'release' once the transfer ends, null leaves it. covered: the recording page is on top and holds
+// its own screen-on, which a keep or release from home would cut short.
+export function transferLight({ transferring, lit, covered }) {
+  if (covered) return null
+  if (transferring) return 'keep'
+  return lit ? 'release' : null
+}
+
 export function queueBadge({ pending, failed, pause }, t = identity) {
   const parts = []
   if (pause) parts.push(t('Paused'))
@@ -88,7 +105,7 @@ export function statusText(error, t = identity) {
 // The centre of a first run: what to do, not an empty screen.
 export function coldStartText(error, t = identity) {
   const kind = errorKind(error)
-  if (kind === 'setup') return t('Open Zepp app › remotty › Settings to add your bridge')
+  if (kind === 'setup') return t('Open Zepp app > remotty > Settings to add your bridge')
   if (kind === 'phone') return t('Phone not connected')
   return ''
 }

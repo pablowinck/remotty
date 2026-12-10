@@ -5,6 +5,26 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.3.1] - 2026-12-10 (code 7)
+
+### Fixed
+
+- **A long note keeps sending after the recording.** The queue runs only
+  while the app is open and the system exits it 10 s after the screen goes
+  off, so a 10-minute note (about 40 chunks) stopped once the wrist went down.
+  While a note crosses BLE the home page now keeps the screen on (60 s,
+  re-armed by every chunk ack), shows "Sending 45%" on the status line and the
+  queue screen, and the first BACK only asks "BACK again to exit".
+- **A delivered "não" no longer reads as a failure:** the confirmations are
+  "Sent: yes" / "Sent: no" ("Enviado: sim" / "Enviado: não"; it was "Não
+  enviado", "not sent").
+- **Queue screen copy:** "2 waiting" and "1 failed" instead of `2↑ pending`
+  and `1! failed`; the compact `2↑ !1` stays in the home badge.
+- **Only glyphs the watch already showed:** ▲ ▼ › ● are gone from the screens
+  ("Hold UP retry · hold DOWN clear", "Talk", "Recording", "Zepp app >
+  remotty > Settings"); the T-Rex 3's font is not documented, and a test now
+  holds the catalogs to Latin-1 plus … and ↑.
+
 ## [0.3.0] - 2026-12-10 (code 6)
 
 ### Added

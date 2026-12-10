@@ -18,14 +18,19 @@ export function createKeys({ onKey, offKey }) {
 }
 
 export const ARMED_MS = 5000
+// A second BACK within this leaves the app mid-transfer, like the recording page's discard.
+export const BACK_AGAIN_MS = 3000
 
 // What a key does on the home page's three screens (screen: 'home' | 'tabs' | 'queue'). key and
 // event are names ('UP', 'long'). Clicks of UP/DOWN stay the system's paging (null).
 // Yes/no only on the home screen, retry/clear only on the queue screen: a question pending while
 // the owner clears the queue must not get an answer. Clearing takes two holds within ARMED_MS.
-// Returns 'talk' | 'yes' | 'no' | 'retry' | 'arm' | 'clear' | null.
-export function keyAction({ screen, key, event, questionPending, hasFailed, armedAt, now }) {
+// BACK leaves the app, which stops a note crossing BLE (it resumes on the next open): while one is
+// transferring, the first BACK only asks, and one within BACK_AGAIN_MS of it leaves.
+// Returns 'talk' | 'yes' | 'no' | 'retry' | 'arm' | 'clear' | 'confirm-leave' | null.
+export function keyAction({ screen, key, event, questionPending, hasFailed, armedAt, now, transferring = false, backAt = null }) {
   if (key === 'SELECT' && event === 'click') return 'talk'
+  if (key === 'BACK' && event === 'click') return transferring && !(backAt !== null && now - backAt <= BACK_AGAIN_MS) ? 'confirm-leave' : null
   if (event !== 'long') return null
   if (screen === 'home') return questionPending ? { UP: 'yes', DOWN: 'no' }[key] || null : null
   if (screen !== 'queue' || !hasFailed) return null

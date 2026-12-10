@@ -13,11 +13,11 @@ msgstr "%d ociosas"
 msgid "%d min ago"
 msgstr "há %d min"
 
-msgid "%d! failed"
-msgstr "%d! com falha"
+msgid "%d failed"
+msgstr "%d com falha"
 
-msgid "%d↑ pending"
-msgstr "%d↑ na fila"
+msgid "%d waiting"
+msgstr "%d na fila"
 
 msgid "All %d idle"
 msgstr "Todas as %d ociosas"
@@ -49,8 +49,8 @@ msgstr "Conectado"
 msgid "Hold DOWN again to clear"
 msgstr "Segure DOWN de novo para limpar"
 
-msgid "Hold ▲ retry · hold ▼ clear"
-msgstr "Segure ▲ reenvia · ▼ limpa"
+msgid "Hold UP retry · hold DOWN clear"
+msgstr "Segure UP reenvia · DOWN limpa"
 
 msgid "Just now"
 msgstr "Agora"
@@ -64,8 +64,8 @@ msgstr "Sem resposta, tento de novo"
 msgid "No reply yet"
 msgstr "Sem resposta ainda"
 
-msgid "No sent"
-msgstr "Não enviado"
+msgid "Sent: no"
+msgstr "Enviado: não"
 
 msgid "No tabs"
 msgstr "Nenhuma aba"
@@ -85,8 +85,8 @@ msgstr "Ainda não testado"
 msgid "Nothing recorded"
 msgstr "Nada gravado"
 
-msgid "Open Zepp app › remotty › Settings to add your bridge"
-msgstr "Abra o app Zepp › remotty › Configurações e informe a ponte"
+msgid "Open Zepp app > remotty > Settings to add your bridge"
+msgstr "Abra o app Zepp > remotty > Configurações e informe a ponte"
 
 msgid "Paused"
 msgstr "Pausada"
@@ -151,17 +151,17 @@ msgstr "Curta demais ou muda"
 msgid "Wrong token, fix in Zepp app"
 msgstr "Token errado, corrija no app Zepp"
 
-msgid "Yes sent"
-msgstr "Sim enviado"
+msgid "Sent: yes"
+msgstr "Enviado: sim"
 
 msgid "Yes"
 msgstr "Sim"
 
-msgid "● Recording"
-msgstr "● Gravando"
+msgid "Recording"
+msgstr "Gravando"
 
-msgid "● Talk"
-msgstr "● Falar"
+msgid "Talk"
+msgstr "Falar"
 
 msgid "1 tab"
 msgstr "1 aba"
@@ -204,3 +204,9 @@ msgstr "A ponte recusou (HTTP %d)"
 
 msgid "Bridge error (HTTP %d)"
 msgstr "Erro na ponte (HTTP %d)"
+
+msgid "Sending %d%"
+msgstr "Enviando %d%"
+
+msgid "BACK again to exit"
+msgstr "BACK de novo sai"

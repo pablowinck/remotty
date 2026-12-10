@@ -47,7 +47,7 @@ function sendFile(item, onState) {
   }
   // A Buffer, not the ArrayBuffer: ZML's request takes a plain object (an ArrayBuffer too) for JSON-RPC.
   const request = (packet) => globalData.messaging.request(Buffer.from(packet), { timeout: CHUNK_TIMEOUT_MS })
-  sendChunks({ id: item.id, total, read, request, onProgress: () => onState('progress') })
+  sendChunks({ id: item.id, total, read, request, onProgress: (offset) => onState('progress', Math.floor((offset * 100) / total)) })
     .then(() => onState('transferred'))
     .catch((e) => onState('error', errorText(e)))
     .then(() => {

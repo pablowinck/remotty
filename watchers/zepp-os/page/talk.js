@@ -3,10 +3,9 @@ import { back } from '@zos/router'
 import { create, id, codec } from '@zos/media'
 import { statSync, rmSync } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
-import { setPageBrightTime, pauseDropWristScreenOff, pausePalmScreenOff, resetDropWristScreenOff, resetPalmScreenOff } from '@zos/display'
 import { BasePage } from '@zeppos/zml/base-page'
 import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, clockText, fileReady } from '../shared/recording'
-import { COLOR, text, fullScreen, arc } from '../shared/ui'
+import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
 
 const app = () => getApp()._options
@@ -25,10 +24,11 @@ const BACK_AGAIN_MS = 3000
 Page(
   BasePage({
     build() {
+      app().globalData.talkOpen = true
       fullScreen(0, () => this.stop())
       arc(0, 0, 360, COLOR.ring, 12)
       this.ring = arc(0, 270, 270, COLOR.red, 12)
-      this.title = text(90, 120, 300, 40, 28, COLOR.red, t('● Recording'))
+      this.title = text(90, 120, 300, 40, 28, COLOR.red, t('Recording'))
       this.clock = text(120, 170, 240, 90, 72, COLOR.white, '0:00')
       this.hint = text(90, 280, 300, 80, 24, COLOR.grey, t('Tap: send') + '\n' + t('BACK: discard'))
       this.releaseKeys = app().keys((key, ev) => this.onKey(key, ev))
@@ -52,7 +52,7 @@ Page(
       }
       if (!this.recording) return
       this.startedAt = Date.now()
-      this.keepLit(LIT_MS)
+      keepLit(LIT_MS)
       app().vibrate('SHORT_STRONG')
       this.timer = setInterval(() => this.tick(), TICK_MS)
     },
@@ -73,16 +73,6 @@ Page(
       if (ok !== false || !this.recording) return
       removeFile(this.close().file)
       this.fail(t('Mic unavailable'), t('Check app permissions'))
-    },
-
-    keepLit(ms) {
-      try {
-        setPageBrightTime({ brightTime: ms })
-        pauseDropWristScreenOff({ duration: ms })
-        pausePalmScreenOff({ duration: ms })
-      } catch (e) {
-        // the recording goes on with the screen off
-      }
     },
 
     tick() {
@@ -213,12 +203,7 @@ Page(
       } catch (e) {
         // the file is checked by size next, up to the 3 s cap
       }
-      try {
-        resetDropWristScreenOff()
-        resetPalmScreenOff()
-      } catch (e) {
-        // page destruction resets the bright time anyway
-      }
+      releaseLit()
       return recording
     },
 
@@ -234,6 +219,7 @@ Page(
     // No stopVibration() here: "queued" and "discarded" vibrate right before the page goes, and
     // app.js stops every pulse on its own timer anyway.
     onDestroy() {
+      app().globalData.talkOpen = false
       if (this.leaving) clearTimeout(this.leaving)
       this.keep()
       if (this.releaseKeys) this.releaseKeys()

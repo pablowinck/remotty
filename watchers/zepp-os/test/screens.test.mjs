@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   isQuestion, questionPending, relevantTabs, tabLine, counts, queueBadge,
-  fontSize, errorKind, statusText, coldStartText, noteError,
+  fontSize, errorKind, statusText, coldStartText, noteError, sendingText, transferLight,
 } from '../shared/screens.js'
 import { timeAgo } from '../shared/status.js'
 import { CRASH } from '../shared/voice-queue.js'
@@ -125,4 +125,21 @@ test('noteError: words, never a raw error, on the queue screen', () => {
   assert.equal(noteError('HTTP 503'), 'Bridge error, will retry')
   assert.equal(noteError('no answer'), 'No answer, will retry')
   assert.equal(noteError('bad voice packet'), 'Phone could not send it')
+})
+
+test('sendingText: the percent of the note crossing BLE, nothing when none is', () => {
+  assert.equal(sendingText([]), '')
+  assert.equal(sendingText([{ state: 'recorded', percent: 50 }]), '', 'a note waiting is not sending')
+  assert.equal(sendingText([{ state: 'recorded' }, { state: 'transferring', percent: 45 }]), 'Sending 45%')
+  assert.equal(sendingText([{ state: 'transferring' }]), 'Sending 0%', 'before the first ack')
+  assert.equal(sendingText([{ state: 'transferring', percent: 7 }], (k) => ({ 'Sending %d%': 'Enviando %d%' })[k] || k), 'Enviando 7%')
+})
+
+test('transferLight: home keeps the screen on while a note crosses, never over the recording page', () => {
+  assert.equal(transferLight({ transferring: true, lit: false, covered: false }), 'keep')
+  assert.equal(transferLight({ transferring: true, lit: true, covered: false }), 'keep', 're-armed by every chunk ack')
+  assert.equal(transferLight({ transferring: false, lit: true, covered: false }), 'release')
+  assert.equal(transferLight({ transferring: false, lit: false, covered: false }), null, 'nothing to release')
+  assert.equal(transferLight({ transferring: true, lit: false, covered: true }), null, 'the recording page holds its own')
+  assert.equal(transferLight({ transferring: false, lit: true, covered: true }), null, 'a release would cut the recording\'s')
 })

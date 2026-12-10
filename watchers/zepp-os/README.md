@@ -16,7 +16,7 @@ inside the Zepp app on the paired phone, makes the HTTP calls to the bridge.
 | `shared/recording.js` | Pure logic of a recording: the 10-minute limit, the warning, the clock, "is the file written?" |
 | `shared/screens.js` | Pure logic of the screens: "is it a yes/no question?", which tabs show, counts, queue badge, font size, errors in words |
 | `shared/keys.js` | `onKey` holds one listener per app: a page takes the keys and the page below gets them back; what each key does |
-| `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs, dots) and key names |
+| `shared/ui.js` | Widgets of the screens (colours, the screen-sized button, arcs, dots), screen-on, key names |
 | `shared/voice-queue.js` | Pure logic of the voice queue: states, retry, backoff, capacity, the crash guard, the 0.2.x migration |
 | `shared/voice.js` | The queue as screens use it: `newRecording`, `enqueue`, `pending`, `failed`, `resume`, `bridgeOk`, `retryFailed`, `clearFailed`, `onChange` |
 | `shared/packet.js` | The voice note on the BLE hop: chunks with id, offset and total; the phone's reassembly |
@@ -163,7 +163,10 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   never a loop. Only a wrong token (401) pauses the whole queue (`paused`).
 - **Only while the app is open.** The queue runs in the app's pages; the App
   Service has 600 ms per run, too short for a file transfer, so a closed app
-  sends nothing until it is opened again.
+  sends nothing until it is opened again. So while a note crosses BLE the home
+  page keeps the screen on (60 s, re-armed by every chunk ack, so a stalled
+  link lets it go off), shows "Sending 45%" on the status line and the queue
+  screen, and the first BACK only asks "BACK again to exit".
 
 ## Screens and keys
 
@@ -177,7 +180,7 @@ physical keys do the rest, and every result is felt as a vibration.
 | UP / DOWN click | system paging (previous / next screen) | same | same | — |
 | UP hold | **yes**, only while a question waits | — | **send the failed notes again** | — |
 | DOWN hold | **no**, only while a question waits | — | **clear the failed notes**: the first hold vibrates and asks "hold DOWN again to clear", a second within 5 s clears | — |
-| BACK click | leaves the app | same | same | **discard** (a note over 10 s asks for a second BACK within 3 s) |
+| BACK click | leaves the app (while a note is sending, a second BACK within 3 s) | same | same | **discard** (a note over 10 s asks for a second BACK within 3 s) |
 
 - **Home:** a short status line on top ("3 min ago", or why the bridge failed:
   "No phone", "Wrong token"…), the reply in 32/28/24 px by length, the tab
@@ -188,9 +191,9 @@ physical keys do the rest, and every result is felt as a vibration.
   greyed. A first run with nothing set up says where to add the bridge. Three
   dots by the right edge show which of the three screens you are on.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
-- **Queue:** pending, failed, the last error in words ("Too short or silent",
-  "Phone not reachable"…), the bridge status and the app version. With failed
-  notes it shows "Hold ▲ retry · hold ▼ clear" and two arcs by the keys: white
+- **Queue:** "2 waiting", "1 failed", the last error in words ("Too short or silent",
+  "Phone not reachable"…), "Sending 45%" or the bridge status, and the app version. With failed
+  notes it shows "Hold UP retry · hold DOWN clear" and two arcs by the keys: white
   by UP, red by DOWN. Yes/no never answers here, even while a question waits.
 - **Recording:** starts on open, a ring fills over 10 minutes, the clock
   counts up. At 9:30 the warning cue plays, the ring turns amber and the clock
@@ -216,7 +219,10 @@ physical keys do the rest, and every result is felt as a vibration.
   fails when a key on screen is missing from either.
 - Colours on black: white text, grey `0x8A8A8A` secondary, amber `0xFFB020`
   question and waiting tabs, red `0xFF3B30` recording and errors, green only
-  for 2 s after "sent".
+  for 2 s after "sent" ("Sent: yes" / "Sent: no" for an answer).
+- **Glyphs:** the T-Rex 3's font is not documented, so watch text stays in
+  Latin-1 plus `…` and `↑`, kept from 0.2.x; a test holds the catalogs to it
+  and checklist item 0 looks at them on the watch.
 
 ## Versions
 
@@ -250,7 +256,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
 0. **Fetch:** open remotty. The home screen shows the bridge's reply. A red
    status reads "No phone" (the watch did not reach the side service), "Wrong
    token", "Set up in Zepp app" or "Bridge down" (the phone cannot reach the
-   URL). Repeat with the phone locked for 10 minutes.
+   URL). Repeat with the phone locked for 10 minutes. In English and in
+   Portuguese, the `…` of "Reading…", the `↑` of the queue badge and the
+   accents ("não", "Configurações") render as letters, not boxes.
 1. **Keys:** a SELECT click records, UP/DOWN holds answer yes/no on home and
    retry/clear on the queue screen, BACK leaves. Note whether a click on SELECT
    still does the system's action (the docs disagree, see below).
@@ -278,10 +286,13 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
    clears. With two failed notes, record a third while the phone is reachable:
    it arrives at once (0.2.2 held it behind the failed ones).
-   Crash guard: the queue screen shows `v0.3.0` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.3.1` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
    Long note: record 10 minutes with the phone reachable; it arrives once, with
-   no reboot. Turn Bluetooth off halfway through its transfer and on again: it
+   no reboot. Lower the wrist on the home screen while it sends: the screen
+   stays on and "Sending N%" climbs; write down how long the transfer took
+   (the 60 s screen-on per chunk assumes a 32 KB chunk acks well within it).
+   BACK once while it sends: it vibrates and asks, the app stays. Turn Bluetooth off halfway through its transfer and on again: it
    goes on, it does not start over. Measure the app's free `/data`: five
    10-minute notes (6.6 MB) must fit.
    Full file: talk 5 s and stop; "saving…" shows briefly, no "last error" on

@@ -6,8 +6,9 @@ import { errorText, parseStored } from './text.js'
 const KEY = 'voice-queue'
 const OLD_KEY = 'voz-fila' // 0.2.x
 
-// storage: getItem/setItem. remove(file). sendFile(item, onState('progress' | 'transferred' | 'error', error?)):
-// 'progress' after every chunk the phone acked, 'transferred' once the phone holds the whole note.
+// storage: getItem/setItem. remove(file). sendFile(item, onState('progress' | 'transferred' | 'error', detail?)):
+// 'progress' with the percent the phone holds after every chunk ack, 'transferred' once it holds the whole
+// note, 'error' with the error text.
 // files() → names on /data; fileSize(name) → bytes (0 when missing).
 // clock: { setTimeout, clearTimeout, now }. report(summary) after every change.
 export function createVoice({ storage, remove, sendFile, clock, report = () => {}, files = () => [], fileSize = () => 0 }) {
@@ -61,10 +62,10 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
 
   function start(item) {
     apply(item.id, { type: 'transferring' })
-    const onState = (state, error) => {
-      if (state === 'progress') apply(item.id, { type: 'progress' })
+    const onState = (state, detail) => {
+      if (state === 'progress') apply(item.id, { type: 'progress', percent: detail })
       else if (state === 'transferred') apply(item.id, { type: 'transferred' })
-      else later(item.id, { type: 'failure', error: error || 'transfer ' + state })
+      else later(item.id, { type: 'failure', error: detail || 'transfer ' + state })
     }
     try {
       sendFile(item, onState)

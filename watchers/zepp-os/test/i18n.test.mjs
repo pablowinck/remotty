@@ -47,6 +47,24 @@ for (const [name, { files, extra }] of Object.entries(modules)) {
   })
 }
 
+// The T-Rex 3's font is not documented: watch text stays in Latin-1 plus the two glyphs kept from 0.2.x
+// (… ↑, checklist item 0). ▲ ▼ › ● crept into 0.3.0 with no device check.
+test('watch catalogs use only Latin-1, … and ↑', () => {
+  for (const file of ['page/i18n/en-US.po', 'page/i18n/pt-BR.po']) {
+    for (const [key, value] of Object.entries(catalog(file))) {
+      assert.match(key + value, /^[\u0020-\u00ff…↑]*$/, file + ': ' + JSON.stringify(value))
+    }
+  }
+})
+
+// "Não enviado" reads "not sent": a delivered "não" must not look like a failure.
+test('the yes/no confirmations name the answer, not a failure', () => {
+  const pt = catalog('page/i18n/pt-BR.po')
+  assert.equal(pt['Sent: no'], 'Enviado: não')
+  assert.equal(pt['Sent: yes'], 'Enviado: sim')
+  assert.doesNotMatch(pt['Sent: no'], /^Não enviado/i)
+})
+
 test('only en-US and pt-BR catalogs ship', () => {
   for (const dir of ['page/i18n', 'setting/i18n']) assert.deepEqual(readdirSync(new URL(dir, root)).sort(), ['en-US.po', 'pt-BR.po'])
 })

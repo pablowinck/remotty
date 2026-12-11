@@ -1,7 +1,6 @@
 import * as hmUI from '@zos/ui'
 import { back } from '@zos/router'
 import { create, id, codec } from '@zos/media'
-import { statSync, openSync, readSync, closeSync, O_RDONLY } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { BasePage } from '@zeppos/zml/base-page'
 import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed, SILENCE_CHECK_MS, trackSilence, silenceAction } from '../shared/recording'
@@ -9,6 +8,7 @@ import { silentWindows } from '../shared/packet'
 import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
 import { BACK_AGAIN_MS } from '../shared/keys'
+import { fileSize, readAt } from '../shared/files'
 
 const app = () => getApp()._options
 // The screen stays on for the whole recording: the docs (setWakeUpRelaunch) say the system exits a mini
@@ -283,31 +283,12 @@ Page(
   }),
 )
 
-function fileSize(file) {
-  try {
-    const info = statSync({ path: file })
-    return (info && info.size) || 0
-  } catch (e) {
-    return 0
-  }
-}
-
 // → bytes [offset, offset + length) of file; empty if it cannot be read (a read that fails mid-recording
 // only skips that silence check).
 function readSlice(file, offset, length) {
-  const buffer = new ArrayBuffer(length)
-  let fd = null
   try {
-    fd = openSync({ path: file, flag: O_RDONLY })
-    const got = readSync({ fd, buffer, options: { position: offset } })
-    return new Uint8Array(buffer, 0, typeof got === 'number' ? Math.max(0, Math.min(got, length)) : length)
+    return new Uint8Array(readAt(file, offset, length))
   } catch (e) {
     return new Uint8Array(0)
-  } finally {
-    try {
-      if (fd !== null) closeSync(fd)
-    } catch (e) {
-      // the handle goes with the page
-    }
   }
 }

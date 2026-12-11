@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { vibrationPlan, MAX_MS } from '../shared/vibration.js'
 
-const USED = ['SHORT_STRONG', 'SHORT_MIDDLE', 'NOTIFICATION', 'DURATION', 'STRONG_REMINDER', 'WARNING', 'LIMIT']
+const USED = ['SHORT_STRONG', 'NOTIFICATION', 'DURATION', 'STRONG_REMINDER', 'WARNING', 'LIMIT']
 
 test('every scene the screens use ends in a stop within MAX_MS', () => {
   for (const scene of USED) {
@@ -28,8 +28,9 @@ test('one pulse for a plain scene, stopped at its ceiling', () => {
   assert.deepEqual(vibrationPlan('SHORT_STRONG'), { pulses: [{ scene: 'SHORT_STRONG', at: 0 }], end: 250 })
 })
 
-test('scenes that repeat until stop() (CALL, TIMER) or unknown ones never reach the motor', () => {
-  for (const scene of ['CALL', 'TIMER', 'DURATION_LONG', undefined, 'toString', '__proto__']) {
+// SHORT_MIDDLE: no screen plays it, and app.js has no mode for it.
+test('scenes that repeat until stop() (CALL, TIMER), unused or unknown ones never reach the motor', () => {
+  for (const scene of ['CALL', 'TIMER', 'DURATION_LONG', 'SHORT_MIDDLE', undefined, 'toString', '__proto__']) {
     assert.deepEqual(vibrationPlan(scene), { pulses: [], end: 0 }, String(scene))
   }
 })

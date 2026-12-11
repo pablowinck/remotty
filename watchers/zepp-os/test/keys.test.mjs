@@ -35,11 +35,23 @@ const action = (o) => keyAction({ screen: 'home', key: 'UP', event: 'long', ques
 test('keyAction: yes/no only on the home screen while a question waits', () => {
   assert.equal(action({ questionPending: true }), 'yes')
   assert.equal(action({ questionPending: true, key: 'DOWN' }), 'no')
-  assert.equal(action({ questionPending: true, event: 'click' }), null, 'a click is system paging')
+  assert.equal(action({ questionPending: true, event: 'click', hinted: true }), null, 'a click, once hinted, is system paging')
   assert.equal(action({}), null, 'no question, no answer')
   assert.equal(action({ screen: 'tabs', questionPending: true }), null)
   assert.equal(action({ screen: 'queue', questionPending: true, key: 'DOWN' }), null, 'no "não" leaks to the queue screen')
   assert.equal(action({ screen: 'queue', questionPending: true, hasFailed: true }), 'retry', 'UP on the queue is retry even with a question')
+})
+
+// Yes/no is a hold: the obvious click on UP would page away from the question, so the first one says so.
+test('keyAction: the first UP/DOWN click on a pending question hints the hold, later clicks page', () => {
+  const click = { questionPending: true, event: 'click' }
+  assert.equal(action({ ...click }), 'hint-yes')
+  assert.equal(action({ ...click, key: 'DOWN' }), 'hint-no')
+  assert.equal(action({ ...click, hinted: true }), null, 'hinted once: paging again')
+  assert.equal(action({ ...click, questionPending: false }), null, 'no question: paging')
+  assert.equal(action({ ...click, screen: 'tabs' }), null, 'only on home')
+  assert.equal(action({ ...click, key: 'SELECT' }), 'talk')
+  assert.equal(action({ ...click, key: 'BACK', transferring: true }), 'confirm-leave')
 })
 
 test('keyAction: SELECT click records on any screen, SELECT hold does nothing', () => {

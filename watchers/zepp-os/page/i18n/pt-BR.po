@@ -216,3 +216,12 @@ msgstr "Enviando %d%"
 
 msgid "BACK again to exit"
 msgstr "BACK de novo: sair"
+
+msgid "Hold UP: yes"
+msgstr "Segure UP: sim"
+
+msgid "Hold DOWN: no"
+msgstr "Segure DOWN: não"
+
+msgid "Sending %d% · %dm"
+msgstr "Enviando %d% · %dm"

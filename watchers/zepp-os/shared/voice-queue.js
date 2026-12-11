@@ -106,7 +106,7 @@ export function transition(queue, id, event, now) {
   if (!item) return nothing
   if (event.type === 'transferring') {
     if (item.state !== 'recorded') return nothing
-    return { queue: change(queue, id, { state: 'transferring', since: now, percent: 0 }), remove: null }
+    return { queue: change(queue, id, { state: 'transferring', since: now, percent: 0, rateFrom: null }), remove: null }
   }
   // A 2xx that comes late (the watch gave up on a transfer the phone finished) is still a delivery;
   // only a note the user sees as failed waits for the user.
@@ -116,7 +116,9 @@ export function transition(queue, id, event, now) {
   if (!IN_TRANSIT.includes(item.state)) return nothing // a late or repeated event
   if (event.type === 'progress') {
     if (item.state !== 'transferring') return nothing
-    return { queue: change(queue, id, { since: now, percent: event.percent || 0 }), remove: null }
+    // rateFrom: the first ack, not the start: a resumed note jumps to what the phone already holds.
+    const rateFrom = item.rateFrom || { percent: event.percent || 0, at: now }
+    return { queue: change(queue, id, { since: now, percent: event.percent || 0, rateFrom }), remove: null }
   }
   if (event.type === 'transferred') {
     if (item.state !== 'transferring') return nothing

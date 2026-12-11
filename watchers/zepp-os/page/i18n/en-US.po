@@ -213,3 +213,12 @@ msgstr "Sending %d%"
 
 msgid "BACK again to exit"
 msgstr "BACK again to exit"
+
+msgid "Hold UP: yes"
+msgstr "Hold UP: yes"
+
+msgid "Hold DOWN: no"
+msgstr "Hold DOWN: no"
+
+msgid "Sending %d% · %dm"
+msgstr "Sending %d% · %dm"

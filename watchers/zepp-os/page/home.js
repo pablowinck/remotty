@@ -23,7 +23,7 @@ const TRANSFER_LIT_MS = 2 * CHUNK_TIMEOUT_MS
 const app = () => getApp()._options
 
 // Three screens in a vertical swiper: home (reply), tabs, queue. A tap anywhere records;
-// UP/DOWN clicks keep the system's paging. Holds: yes/no on home while a question waits,
+// UP/DOWN clicks keep the system's paging, but the first one on a pending question names its hold. Holds: yes/no on home while a question waits,
 // retry/clear the failed notes on the queue (shared/keys.js keyAction).
 Page(
   BasePage({
@@ -208,15 +208,27 @@ Page(
       const action = keyAction({
         screen: screenAt(getSwiperIndex()), key: KEY_NAMES[key], event: EVENT_NAMES[ev], questionPending: this.pending(),
         hasFailed: this.voice.failed().length > 0, armedAt: this.armed || null, now,
-        transferring: this.voice.transferring(), backAt: this.backAt || null,
+        transferring: this.voice.transferring(), backAt: this.backAt || null, hinted: this.hinted(),
       })
       if (action === 'talk') this.talk()
+      else if (action === 'hint-yes' || action === 'hint-no') this.hint(action)
       else if (action === 'confirm-leave') this.confirmLeave(now)
       else if (action === 'yes' || action === 'no') this.answer(action === 'yes' ? 'sim' : 'não')
       else if (action === 'retry') this.retry()
       else if (action === 'arm') this.arm(now)
       else if (action === 'clear') this.clear()
       return Boolean(action)
+    },
+
+    // Once per question: the `quando` it was given for.
+    hinted() {
+      return Boolean(this.last && this.last.resposta) && this.hintedFor === this.last.resposta.quando
+    },
+
+    hint(action) {
+      this.hintedFor = this.last.resposta.quando
+      this.flashStatus(action === 'hint-yes' ? t('Hold UP: yes') : t('Hold DOWN: no'), COLOR.amber)
+      this.drawStatus()
     },
 
     // The system's BACK (a second one) leaves the app and stops the note mid-transfer until the next open.

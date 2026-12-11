@@ -140,6 +140,23 @@ test('sendingText: the percent of the note crossing BLE, nothing when none is', 
   assert.equal(sendingText([{ state: 'transferring', percent: 7 }], (k) => ({ 'Sending %d%': 'Enviando %d%' })[k] || k), 'Enviando 7%')
 })
 
+test('sendingText: minutes left from the rate between the first ack and the last', () => {
+  const at = 1_000_000
+  const moving = (percent, since, from) => [{ state: 'transferring', percent, since, rateFrom: from }]
+  assert.equal(sendingText(moving(10, at, { percent: 10, at })), 'Sending 10%', 'one ack: no rate yet')
+  // 10% -> 40% in 3 min: 60% left takes 6 min.
+  assert.equal(sendingText(moving(40, at + 180000, { percent: 10, at })), 'Sending 40% · 6m')
+  // A resumed note starts at the phone's 50%: only what crossed since counts. 50 -> 60 in 1 min: 4 min.
+  assert.equal(sendingText(moving(60, at + 60000, { percent: 50, at })), 'Sending 60% · 4m')
+  assert.equal(sendingText(moving(99, at + 990000, { percent: 0, at })), 'Sending 99% · 1m', 'never "0m"')
+  // 10% -> 40% in 100 s: 60% left is 200 s, 3.3 min, shown as 4.
+  assert.equal(sendingText(moving(40, at + 100000, { percent: 10, at })), 'Sending 40% · 4m', 'a partial minute rounds up')
+  assert.equal(sendingText(moving(40, at, { percent: 10, at })), 'Sending 40%', 'no time elapsed: no rate')
+  assert.equal(sendingText(moving(10, at + 5000, { percent: 10, at })), 'Sending 10%', 'a second ack with no gain: no rate, not "Infinitym"')
+  const pt = (k) => ({ 'Sending %d% · %dm': 'Enviando %d% · %dm' })[k] || k
+  assert.equal(sendingText(moving(40, at + 180000, { percent: 10, at }), pt), 'Enviando 40% · 6m')
+})
+
 test('transferLight: home keeps the screen on while a note crosses, never over the recording page', () => {
   assert.equal(transferLight({ transferring: true, lit: false, covered: false }), 'keep')
   assert.equal(transferLight({ transferring: true, lit: true, covered: false }), 'keep', 're-armed by every chunk ack')

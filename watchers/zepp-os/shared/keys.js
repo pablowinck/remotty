@@ -34,10 +34,13 @@ export function screenAt(swiperIndex) {
 // the owner clears the queue must not get an answer. Clearing takes two holds within ARMED_MS.
 // BACK leaves the app, which stops a note crossing BLE (it resumes on the next open): while one is
 // transferring, the first BACK only asks, and one within BACK_AGAIN_MS of it leaves.
-// Returns 'talk' | 'yes' | 'no' | 'retry' | 'arm' | 'clear' | 'confirm-leave' | null.
-export function keyAction({ screen, key, event, questionPending, hasFailed, armedAt, now, transferring = false, backAt = null }) {
+// A question answers on a hold, so the first UP/DOWN click on it ('hint-yes' / 'hint-no') says so
+// instead of paging away from it; once `hinted`, clicks page again.
+// Returns 'talk' | 'yes' | 'no' | 'hint-yes' | 'hint-no' | 'retry' | 'arm' | 'clear' | 'confirm-leave' | null.
+export function keyAction({ screen, key, event, questionPending, hasFailed, armedAt, now, transferring = false, backAt = null, hinted = false }) {
   if (key === 'SELECT' && event === 'click') return 'talk'
   if (key === 'BACK' && event === 'click') return transferring && !(backAt !== null && now - backAt <= BACK_AGAIN_MS) ? 'confirm-leave' : null
+  if (event === 'click' && screen === 'home' && questionPending && !hinted) return { UP: 'hint-yes', DOWN: 'hint-no' }[key] || null
   if (event !== 'long') return null
   if (screen === 'home') return questionPending ? { UP: 'yes', DOWN: 'no' }[key] || null : null
   if (screen !== 'queue' || !hasFailed) return null

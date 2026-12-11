@@ -1,25 +1,17 @@
 import { BaseApp } from '@zeppos/zml/base-app'
 import { LocalStorage } from '@zos/storage'
-import { rmSync, statSync, readdirSync, openSync, readSync, closeSync, O_RDONLY } from '@zos/fs'
+import { rmSync, readdirSync } from '@zos/fs'
 import { onKey, offKey } from '@zos/interaction'
-import { Vibrator, VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_SHORT_MIDDLE, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_DURATION } from '@zos/sensor'
+import { Vibrator, VIBRATOR_SCENE_SHORT_STRONG, VIBRATOR_SCENE_NOTIFICATION, VIBRATOR_SCENE_DURATION } from '@zos/sensor'
 import { createVoice } from './shared/voice'
 import { createKeys } from './shared/keys'
 import { vibrationPlan } from './shared/vibration'
 import { sendChunks, CHUNK_TIMEOUT_MS } from './shared/packet'
 import { errorText } from './shared/text'
+import { fileSize, readAt } from './shared/files'
 
 // BaseApp keeps this same object and fills messaging in onCreate.
 const globalData = {}
-
-function fileSize(file) {
-  try {
-    const info = statSync({ path: file })
-    return (info && info.size) || 0
-  } catch (e) {
-    return 0
-  }
-}
 
 // The app's /data root; the docs only show subdirectories, so both spellings are tried.
 function dataFiles() {
@@ -36,28 +28,15 @@ function dataFiles() {
 
 // Not TransferFile: sendFile rebooted the T-Rex 3 (0.2.0). Not one request either: a 10-minute note is
 // ~1.2 MB (shared/packet.js). The file is read one chunk at a time and its size taken now, not at queue
-// time: a note kept when its page died may have grown since.
+// time: a note kept when its page died may have grown since. sendChunks refuses a short read.
 function sendFile(item, onState) {
   const total = fileSize(item.file)
-  const fd = openSync({ path: item.file, flag: O_RDONLY })
-  const read = (offset, length) => {
-    const buffer = new ArrayBuffer(length)
-    const got = readSync({ fd, buffer, options: { position: offset } })
-    // sendChunks refuses a short read; a firmware that returns no count keeps the whole buffer.
-    return typeof got === 'number' && got < length ? buffer.slice(0, Math.max(got, 0)) : buffer
-  }
+  const read = (offset, length) => readAt(item.file, offset, length)
   // A Buffer, not the ArrayBuffer: ZML's request takes a plain object (an ArrayBuffer too) for JSON-RPC.
   const request = (packet) => globalData.messaging.request(Buffer.from(packet), { timeout: CHUNK_TIMEOUT_MS })
   sendChunks({ id: item.id, total, read, request, onProgress: (offset) => onState('progress', Math.floor((offset * 100) / total)) })
     .then(() => onState('transferred'))
     .catch((e) => onState('error', errorText(e)))
-    .then(() => {
-      try {
-        closeSync(fd)
-      } catch (e) {
-        // the handle goes with the app anyway
-      }
-    })
 }
 
 // The voice queue lives in the App so it survives page changes; pages call getApp()._options.voice().
@@ -82,7 +61,6 @@ let vibrator = null
 let vibrationTimers = []
 const MODE = {
   SHORT_STRONG: VIBRATOR_SCENE_SHORT_STRONG,
-  SHORT_MIDDLE: VIBRATOR_SCENE_SHORT_MIDDLE,
   NOTIFICATION: VIBRATOR_SCENE_NOTIFICATION,
   DURATION: VIBRATOR_SCENE_DURATION,
 }

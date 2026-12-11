@@ -187,15 +187,18 @@ physical keys do the rest, and every result is felt as a vibration.
 |---|---|---|---|---|
 | tap anywhere | record | record | record | stop, queue it |
 | SELECT click | record | record | record | stop, queue it |
-| UP / DOWN click | system paging (previous / next screen) | same | same | — |
+| UP / DOWN click | system paging (previous / next screen); the first click on a pending question says "Hold UP: yes" / "Hold DOWN: no" | same | same | — |
 | UP hold | **yes**, only while a question waits | — | **send the failed notes again** | — |
 | DOWN hold | **no**, only while a question waits | — | **clear the failed notes**: the first hold vibrates and asks "hold DOWN again to clear", a second within 5 s clears | — |
 | BACK click | leaves the app (while a note is sending, a second BACK within 3 s) | same | same | **discard** (a note over 10 s asks for a second BACK within 3 s) |
 
-- **Home:** a short status line on top ("3 min ago", or why the bridge failed:
-  "No phone", "Wrong token"…), the reply in 32/28/24 px by length, the tab
+- **Home:** a short status line on top ("3 min ago", "Sending 40% · 6m" with
+  the minutes left while a note crosses BLE, or why the bridge failed: "No
+  phone", "Wrong token"…), the reply in 32/28/24 px by length, the tab
   counts with the queue badge (`? 2   ! 1   … 3   2↑ !1`). A pending question
-  turns the reply amber and shows "Yes"/"No" arcs by UP and DOWN; they stay
+  turns the reply amber and shows "Yes"/"No" arcs by UP and DOWN; the first
+  UP or DOWN click on it flashes "Hold UP: yes" / "Hold DOWN: no" instead of
+  paging away (a second click pages); the arcs stay
   while it waits, also after a failed answer, and go away once answered. An
   error never replaces the last reply: it is kept in `LocalStorage` and
   greyed. A first run with nothing set up says where to add the bridge. Three
@@ -328,8 +331,10 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    stopped with the phone reachable goes out without a reboot.
    Long note: record 10 minutes with the phone reachable; it arrives once, with
    no reboot. Lower the wrist on the home screen while it sends: the screen
-   stays on and "Sending N%" climbs; write down how long the transfer took
-   (the 60 s screen-on per chunk assumes a 32 KB chunk acks well within it).
+   stays on and "Sending N%" climbs, then shows the minutes left ("· 6m")
+   after the second chunk; write down how long the transfer took and whether
+   the estimate held (the 60 s screen-on per chunk assumes a 32 KB chunk acks
+   well within it). Record it in "Decisions".
    Battery: write down the % before this note is recorded and after it
    arrives, with nothing else running; that is the worst case of the
    screen-on decisions (README, "Decisions").
@@ -492,6 +497,14 @@ raise them again.
 - **The ring and clock stay lit on a long recording.** They are a few hundred
   pixels on black; the silence stop already ends the recordings nobody is
   talking into, which is where the screen-on time was wasted.
+- **No cap on the screen-on while a note crosses BLE (yet).** Home keeps the
+  screen on as long as chunks keep acking, and a stalled link lets it go off
+  within two chunk timeouts. A slow but live link could hold it for the whole
+  ~1.3 MB, about 10 minutes at the assumed 2 KB/s; the status line now shows
+  the minutes left. A cap would let the app exit mid-note, and the note then
+  waits for the next open, so it trades a delivered note for battery. The
+  transfer time and battery % for one 10-minute note (checklist item 8) are
+  not measured yet: set the cap from those numbers, not before.
 - **The sender does not re-stat the file before the last chunk.** A note
   saved without the STOP event waits out one more save cap before it is sent
   (`queueWait`), and a short read fails the attempt instead of sending zeros;

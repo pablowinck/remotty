@@ -148,6 +148,18 @@ test('releaseStuck sends back what lost its answer, keeps what is recent', () =>
   assert.equal(stateOf(Q.releaseStuck(failed, Infinity, T0), 'a'), 'failed')
 })
 
+// The rate for the time left is measured from the first ack: a resend starts at what the phone holds.
+test('progress keeps the first ack as rateFrom; a new transfer clears it', () => {
+  let q = step(withNotes('a'), 'a', { type: 'transferring' }, T0)
+  q = step(q, 'a', { type: 'progress', percent: 50 }, T0 + 1000)
+  q = step(q, 'a', { type: 'progress', percent: 60 }, T0 + 5000)
+  assert.deepEqual(q.items[0].rateFrom, { percent: 50, at: T0 + 1000 })
+  assert.equal(q.items[0].percent, 60)
+  q = step(q, 'a', { type: 'failure', error: 'BLE: x' }, T0 + 6000)
+  q = step({ ...q, items: [{ ...q.items[0], retryAt: 0 }] }, 'a', { type: 'transferring' }, T0 + 7000)
+  assert.equal(q.items[0].rateFrom, null)
+})
+
 // A 10-minute note takes longer than STUCK_MS to cross: every chunk ack moves `since`, so it is not stuck.
 test('a long transfer that keeps acking chunks is never released as stuck', () => {
   let q = step(withNotes('a'), 'a', { type: 'transferring' }, T0)

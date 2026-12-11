@@ -5,6 +5,31 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.5.0] - 2026-12-11 (code 15)
+
+### Added
+
+- **The minutes left while a note crosses BLE.** The status line reads
+  "Sending 40% · 6m" once two chunk acks give a rate, measured from the first
+  ack so a resumed note does not count the bytes the phone already held. A
+  10-minute note may take about as long to cross; the owner no longer lowers
+  the wrist expecting it done.
+- **A pending question names its hold.** The first UP or DOWN click on it
+  flashes "Hold UP: yes" / "Hold DOWN: no" (pt-BR "Segure UP: sim" / "Segure
+  DOWN: não") instead of paging away from the question; the next click pages.
+
+### Changed
+
+- **One copy of the file helpers.** `fileSize` and the read at an offset live
+  in `shared/files.js`, used by the sender (`app.js`) and the silence check
+  (`page/talk.js`); the sender now opens the file per chunk instead of holding
+  one handle for the whole transfer.
+
+### Removed
+
+- **`SHORT_MIDDLE`**, a vibration no screen played, from `app.js` and
+  `shared/vibration.js`.
+
 ## [0.4.3] - 2026-12-11 (code 14)
 
 ### Fixed

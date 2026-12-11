@@ -6,7 +6,7 @@
 // How long each scene may run before the app calls stop(), ms. The docs give 20 ms for SHORT_* and
 // 600 ms for DURATION; NOTIFICATION is "two short vibrations" with no length, so it gets the most.
 // PAUSE is silence between two pulses of a sequence.
-const CEILING_MS = { SHORT_STRONG: 250, SHORT_MIDDLE: 250, NOTIFICATION: 800, DURATION: 700, PAUSE: 350 }
+const CEILING_MS = { SHORT_STRONG: 250, NOTIFICATION: 800, DURATION: 700, PAUSE: 350 }
 const SEQUENCES = {
   // Three, so an error never feels like the two pulses of NOTIFICATION ("done").
   STRONG_REMINDER: ['SHORT_STRONG', 'SHORT_STRONG', 'SHORT_STRONG'],

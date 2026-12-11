@@ -50,11 +50,19 @@ export function counts(tabs, t = identity) {
   return parts.length ? parts.join('   ') : fill(t('All %d idle'), tabs.length)
 }
 
-// How much of the note crossing BLE the phone holds ("Sending 45%"), or '' when none is crossing.
-// items: voice.pending(); `percent` is set by every chunk ack (voice-queue.js transition).
+// How much of the note crossing BLE the phone holds ("Sending 45%"), or '' when none is crossing, with the
+// minutes left once two acks give a rate ("Sending 45% · 3m"; "Enviando 99% · 10m" is the 18 characters
+// the status line holds): a 10-minute note may take minutes, and the owner should not lower the wrist
+// expecting it done. items: voice.pending(); every chunk ack sets `percent`, `since` and `rateFrom`
+// (voice-queue.js transition).
 export function sendingText(items, t = identity) {
   const moving = items.find((i) => i.state === 'transferring')
-  return moving ? fill(t('Sending %d%'), moving.percent || 0) : ''
+  if (!moving) return ''
+  const percent = moving.percent || 0
+  const from = moving.rateFrom
+  if (!from || percent <= from.percent || !(moving.since > from.at)) return fill(t('Sending %d%'), percent)
+  const leftMs = ((moving.since - from.at) * (100 - percent)) / (percent - from.percent)
+  return fill(fill(t('Sending %d% · %dm'), percent), Math.ceil(leftMs / 60000)) // percent < 100: never 0m
 }
 
 // The home page's screen-on while a note crosses BLE: 'keep' re-arms it on every queue change (each chunk

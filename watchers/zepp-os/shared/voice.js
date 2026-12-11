@@ -17,14 +17,19 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
   let timer = null
 
   let reported = ''
+  // `queue` serialized (written or, after a chunk ack, only in memory); null until the first save.
+  let saved = null
 
   // report goes over BLE to the phone: only when the summary changes, not on every chunk ack.
   // persist false: a chunk ack only moves `percent`/`since`, kept in memory (about 40 flash writes a
   // note otherwise); a crash that loses them is what onOpen/releaseStuck already handle.
+  // An unchanged queue (every step and every 30 s /estado makes a new object) writes and redraws nothing.
   function save(updated, persist = true) {
-    if (updated === queue) return
+    const json = JSON.stringify(updated)
+    if (json === saved) return
     queue = updated
-    if (persist) storage.setItem(KEY, JSON.stringify(queue))
+    saved = json
+    if (persist) storage.setItem(KEY, json)
     const summary = JSON.stringify(Q.summary(queue))
     if (summary !== reported) report(JSON.parse(summary))
     reported = summary

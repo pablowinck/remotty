@@ -7,7 +7,7 @@ import { BasePage } from '@zeppos/zml/base-page'
 import { questionPending, relevantTabs, tabLine, counts, queueBadge, fontSize, statusText, coldStartText, noteError, sendingText, transferLight } from '../shared/screens'
 import { timeAgo } from '../shared/status'
 import { VERSION } from '../shared/version'
-import { keyAction } from '../shared/keys'
+import { keyAction, screenAt } from '../shared/keys'
 import { errorText, parseStored, fill } from '../shared/text'
 import { COLOR, text, fullScreen, arc, dot, setProps, show, keepLit, releaseLit, KEY_NAMES, EVENT_NAMES } from '../shared/ui'
 import { CHUNK_TIMEOUT_MS } from '../shared/packet'
@@ -15,7 +15,6 @@ import { t } from '../shared/i18n'
 
 const ROWS = 5
 const TAB_COLOR = { esperando: COLOR.amber, alerta: COLOR.red }
-const SCREENS = ['home', 'tabs', 'queue']
 const TALK_GUARD_MS = 1000
 // The queue runs only while the app is open, and the system exits it 10 s after the screen goes off:
 // the screen stays on while a note crosses BLE, re-armed by every chunk ack, so a stalled link lets it
@@ -205,7 +204,7 @@ Page(
     onKey(key, ev) {
       const now = Date.now()
       const action = keyAction({
-        screen: SCREENS[getSwiperIndex()], key: KEY_NAMES[key], event: EVENT_NAMES[ev], questionPending: this.pending(),
+        screen: screenAt(getSwiperIndex()), key: KEY_NAMES[key], event: EVENT_NAMES[ev], questionPending: this.pending(),
         hasFailed: this.voice.failed().length > 0, armedAt: this.armed || null, now,
         transferring: this.voice.transferring(), backAt: this.backAt || null,
       })

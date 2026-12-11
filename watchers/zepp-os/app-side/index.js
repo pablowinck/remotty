@@ -1,7 +1,7 @@
 import { BaseSideService } from '@zeppos/zml/base-side'
 import { readConfig, buildRequest, parseState } from '../shared/bridge'
 import { statusOf } from '../shared/status'
-import { openChunk, createAssembler, wholeFrames } from '../shared/packet'
+import { createReceiver } from '../shared/packet'
 import { errorText } from '../shared/text'
 
 class BridgeError extends Error {
@@ -10,11 +10,6 @@ class BridgeError extends Error {
     this.status = status
   }
 }
-
-// Notes rebuilt from the watch's chunks, kept until the bridge answers 2xx: a phone offline or not set
-// up retries /voz from here, and the watch's resend costs one empty request, not the whole note again.
-const notes = createAssembler()
-const posting = new Set()
 
 // Runs inside the Zepp phone app: the only side with fetch (the watch has no network).
 AppSideService(
@@ -70,34 +65,17 @@ AppSideService(
       if (['test', 'url', 'token'].includes(key)) this.state().catch(() => {})
     },
 
-    // One chunk of a voice note (shared/packet.js). The answer says which offset the phone wants next;
-    // once it holds the whole note the bridge's verdict follows as voice.result.
+    // One chunk of a voice note (shared/packet.js createReceiver). The answer says which offset the phone
+    // wants next; once it holds the whole note the bridge's verdict follows as voice.result. The notes stay
+    // here until the bridge answers 2xx, so a phone offline retries /voz from its copy.
     receiveVoice(packet, res) {
-      let part
-      try {
-        part = openChunk(packet)
-      } catch (e) {
-        return res(null, { ok: false, error: errorText(e) }, { dataType: 'json' })
-      }
-      const got = notes.receive(part)
-      res(null, { ok: true, next: got.next }, { dataType: 'json' })
-      // The watch lost the 2xx's voice.result: say it again instead of taking the whole note over BLE.
-      if (got.delivered) this.reportVoice(part.id, 200, null)
-      else if (got.audio) this.postVoice(part.id, got.audio)
-    },
-
-    // The watch deletes its copy only on status 2xx: no network here means status 0, a retry later.
-    // A note cut by its page dying may end in half a frame, which the bridge refuses: send whole frames.
-    postVoice(id, audio) {
-      if (posting.has(id)) return // a resend while the first POST is still running
-      posting.add(id)
-      this.callBridge('voz', audio.slice(0, wholeFrames(audio)), id)
-        .then(() => {
-          notes.delivered(id)
-          this.reportVoice(id, 200, null)
+      if (!this.voiceReceiver) {
+        this.voiceReceiver = createReceiver({
+          post: (id, audio) => this.callBridge('voz', audio, id),
+          report: (id, status, error) => this.reportVoice(id, status, error),
         })
-        .catch((e) => this.reportVoice(id, e.status || 0, errorText(e)))
-        .then(() => posting.delete(id))
+      }
+      this.voiceReceiver(packet, (answer) => res(null, answer, { dataType: 'json' }))
     },
 
     reportVoice(id, status, error) {

@@ -4,7 +4,7 @@
     "appId": 1093521,
     "appName": "remotty",
     "appType": "app",
-    "version": { "code": 9, "name": "0.3.3" },
+    "version": { "code": 10, "name": "0.3.4" },
     "icon": "icon.png",
     "vender": "remotty",
     "description": "remotty agents on your wrist"

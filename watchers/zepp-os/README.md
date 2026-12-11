@@ -86,7 +86,7 @@ already serves them; keep them exactly as written.
   answers 2xx to an id it already delivered without typing it again. Only a 2xx
   marks an id delivered (a 5xx may be retried); while the first copy is still
   being delivered, `409` tells the watch to try later. The bridge may forget
-  old ids (the reference one keeps 500, in memory). A request without the
+  old ids (the reference one keeps the last 500, across restarts). A request without the
   header is handled as before.
 - Status codes the queue acts on: 2xx delivered; 401 pauses the whole queue
   (shown as "check the token"); 408, 409, 429 and 5xx are retried; any other
@@ -135,7 +135,7 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   on open and every 30 s, and not while a note is crossing) skips the backoff of
   notes that failed on the bridge's side only: a note failing over BLE keeps
   its wait. An item caught in transit when the app
-  closed goes back to `gravado` on the next start; `X-Voz-Id` keeps that resend
+  closed goes back to `recorded` on the next start; `X-Voz-Id` keeps that resend
   from typing twice.
 - **Watch → phone:** ZML `request`s whose body is a `Buffer`: 1 byte of id
   length, the `X-Voz-Id`, the offset and the note's size (4 bytes each), then
@@ -159,9 +159,9 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   sender takes the file's size when it starts. A chunk ack updates the queue in
   memory only; the queue is written to `LocalStorage` on state changes. 0.2.0 used TransferFile (`sendFile`) and
   the T-Rex 3 rebooted on it.
-- **Crash guard:** a note still `transferindo` when the app starts means the
+- **Crash guard:** a note still `transferring` when the app starts means the
   app died while the watch was sending it (a clean exit turns it back into
-  `gravado` in `onDestroy`). It is not resent by itself: it shows as failed,
+  `recorded` in `onDestroy`). It is not resent by itself: it shows as failed,
   "App closed while sending", until you hold UP on the queue screen; a note
   that crashed it twice goes behind every other note. The rest of
   the queue and new recordings go on (0.2.1–0.2.2 paused the whole queue and a
@@ -203,7 +203,7 @@ physical keys do the rest, and every result is felt as a vibration.
   notes it shows "Hold UP to retry · DOWN to clear" and two arcs by the keys: white
   by UP, red by DOWN. Yes/no never answers here, even while a question waits.
 - **Recording:** starts on open, a ring fills over 10 minutes, the clock
-  counts up. At 9:30 the warning cue plays, the ring turns amber and the clock
+  counts up over a grey `10:00`, the limit. At 9:30 the warning cue plays, the ring turns amber and the clock
   counts down `0:30…0:00`; it stops by itself at 10:00 with the limit cue.
   Under 1 s is a stray tap and is thrown away. Leaving the page without a stop
   (system BACK, swipe, the page killed) keeps a note over 10 s and queues it
@@ -267,7 +267,10 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    Portuguese, the `…` of "Reading…", the `↑` of the queue badge and the
    accents ("não", "Configurações") render as letters, not boxes.
 1. **Keys:** a SELECT click records, UP/DOWN holds answer yes/no on home and
-   retry/clear on the queue screen, BACK leaves. Note whether a click on SELECT
+   retry/clear on the queue screen, BACK leaves, with and without a glove.
+   Hold UP on the tabs screen with a failed note and a question waiting: nothing
+   happens; hold UP on the queue screen: the failed note is retried. That
+   confirms `getSwiperIndex()` counts from 1 (0.3.3 read it from 0). Note whether a click on SELECT
    still does the system's action (the docs disagree, see below).
 2. **Paging:** UP and DOWN clicks move between the three screens, with and
    without a glove. If they do not, the page must call `swipeToIndex` itself.
@@ -295,7 +298,7 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
    clears. With two failed notes, record a third while the phone is reachable:
    it arrives at once (0.2.2 held it behind the failed ones).
-   Crash guard: the queue screen shows `v0.3.3` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.3.4` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
    Long note: record 10 minutes with the phone reachable; it arrives once, with
    no reboot. Lower the wrist on the home screen while it sends: the screen
@@ -338,6 +341,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   (`onDestroy` discards too). Only the holds carry the app's own actions. The
   same guide says the upper key held 5 s opens power-off: none of the app's
   holds should need 5 s. Checklist item 1.
+- **`getSwiperIndex()` counts from 1** (its typings: "starting from `1`"),
+  while the swiper's `on_page` callback counts from 0. `shared/keys.js`
+  `screenAt` turns it into the screen a hold acts on. Checklist item 1.
 - **`onKey` keeps one listener per app** ("the last registered" wins), so
   `shared/keys.js` hands the keys back to the page below when one closes.
 - **Wrist gestures exist but are not used:** `onWristMotion` (API 3.0, lift,
@@ -440,6 +446,12 @@ raise them again.
 - **"BACK again to exit" stays that short.** It flashes on the status line on
   the curved top edge, where about 18 characters fit; "Press BACK again to
   exit" would be cut.
+- **The recording page keeps its brightness for the whole note.** Dimming it
+  takes `setBrightness`, which changes the watch's own setting (auto
+  brightness off first) and must be put back by the page: a crash or a kill
+  mid-note would leave the owner's watch dim. Blanking the clock instead saves
+  little on an AMOLED that already shows only a ring and a few digits on
+  black. Revisit with checklist item 5's battery numbers.
 - **The sender does not re-stat the file before the last chunk.** A note
   saved without the STOP event waits out one more save cap before it is sent
   (`queueWait`), and a short read fails the attempt instead of sending zeros;

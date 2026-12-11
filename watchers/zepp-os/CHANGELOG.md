@@ -5,6 +5,25 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.3.4] - 2026-12-10 (code 10)
+
+### Fixed
+
+- **Holds act on the screen you are on.** `getSwiperIndex()` counts from 1,
+  and 0.3.3 read it from 0: yes/no never answered on home, and retry/clear
+  (the clear too) fired on the tabs screen. Now hold UP/DOWN answers on home
+  and retries/clears only on the queue screen.
+- **An unchanged queue is no longer rewritten** to `LocalStorage` and redrawn
+  on every queue step and every 30 s `/estado`.
+- **The recording screen shows the 10:00 limit** under the clock, so the
+  9:30 warning is no surprise.
+
+### Changed
+
+- The side service's voice handling (one `POST /voz` per note at a time, the
+  200 said again for a lost result, a failed POST retried from the phone's
+  copy) moved to `shared/packet.js` `createReceiver`, now under `node --test`.
+
 ## [0.3.3] - 2026-12-10 (code 9)
 
 ### Fixed

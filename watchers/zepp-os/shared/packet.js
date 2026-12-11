@@ -110,6 +110,39 @@ export function createAssembler(keep = 4) {
   }
 }
 
+// Phone side of a voice note: the watch's chunks in, the bridge's verdict out as report(id, status, error).
+// post(id, audio) → a Promise of POST /voz (a rejection's .status is the HTTP code, none without network).
+// receive(packet, answer) answers the watch's request first, then posts or reports. The watch deletes its
+// copy only on a 2xx, so a failed POST keeps the note here and the watch's resend posts it again from this
+// copy; one POST per note at a time, or a resend mid-POST would type it twice.
+export function createReceiver({ post, report, notes = createAssembler() }) {
+  const posting = new Set()
+  function send(id, audio) {
+    if (posting.has(id)) return
+    posting.add(id)
+    post(id, audio.slice(0, wholeFrames(audio)))
+      .then(() => {
+        notes.delivered(id)
+        report(id, 200, null)
+      })
+      .catch((e) => report(id, (e && e.status) || 0, errorText(e)))
+      .then(() => posting.delete(id))
+  }
+  return function receive(packet, answer) {
+    let part
+    try {
+      part = openChunk(packet)
+    } catch (e) {
+      return answer({ ok: false, error: errorText(e) })
+    }
+    const got = notes.receive(part)
+    answer({ ok: true, next: got.next })
+    // The watch lost the 2xx's voice.result: say it again instead of taking the whole note over BLE.
+    if (got.delivered) report(part.id, 200, null)
+    else if (got.audio) send(part.id, got.audio)
+  }
+}
+
 // A note kept when its page died may end in half a frame, and the bridge refuses a frame that runs
 // past the end. → the length of the whole frames (4-byte BE length, 4 bytes of flags, the packet).
 export function wholeFrames(audio) {

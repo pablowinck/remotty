@@ -430,3 +430,26 @@ test('createVoice: a recording orphaned by a reboot joins the queue on open; an 
   assert.deepEqual(removed, ['voz-k2-def.opus'])
   assert.equal(voice.pending().length, 1)
 })
+
+// Every step() and every 30 s /estado made a new queue object, so each one rewrote LocalStorage and redrew home.
+test('createVoice: a step or /estado that changes nothing writes nothing and calls no listener', () => {
+  const writes = []
+  const voice = createVoice({
+    storage: { getItem: () => null, setItem: (k, v) => writes.push(v) },
+    remove: () => {},
+    sendFile: () => {},
+    clock: { now: () => T0, setTimeout: () => 0, clearTimeout: () => {} },
+  })
+  voice.enqueue({ id: 'a', file: 'a.opus', bytes: 1 })
+  const before = writes.length
+  let changes = 0
+  voice.onChange(() => changes++)
+  voice.bridgeOk()
+  voice.bridgeOk()
+  assert.equal(writes.length, before, 'no LocalStorage write')
+  assert.equal(changes, 0, 'no redraw')
+  voice.retryFailed()
+  voice.onResult({ id: 'a', status: 200 })
+  assert.equal(writes.length, before + 1, 'a real change is still written')
+  assert.equal(changes, 1)
+})

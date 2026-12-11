@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createKeys, keyAction, ARMED_MS, BACK_AGAIN_MS } from '../shared/keys.js'
+import { createKeys, keyAction, screenAt, ARMED_MS, BACK_AGAIN_MS } from '../shared/keys.js'
 
 function fake() {
   const calls = []
@@ -72,4 +72,11 @@ test('keyAction: BACK leaves at once, but mid-transfer only a second BACK within
   assert.equal(action({ ...back, transferring: true, backAt: T - BACK_AGAIN_MS }), null, 'at exactly 3 s it still leaves')
   assert.equal(action({ ...back, transferring: true, backAt: T - BACK_AGAIN_MS - 1 }), 'confirm-leave', 'past 3 s it asks again')
   assert.equal(action({ ...back, event: 'long', transferring: true }), null, 'a BACK hold is the system\'s')
+})
+
+// getSwiperIndex() counts from 1: 0.3.3 read it from 0, so holds acted one screen off (retry/clear on tabs).
+test('screenAt: the 1-based swiper index names home, tabs, queue; anything else is no screen', () => {
+  assert.deepEqual([1, 2, 3].map(screenAt), ['home', 'tabs', 'queue'])
+  for (const i of [0, 4, undefined]) assert.equal(screenAt(i), null, String(i))
+  assert.equal(keyAction({ screen: screenAt(2), key: 'UP', event: 'long', questionPending: true, hasFailed: true, armedAt: null, now: 0 }), null, 'no hold acts on tabs')
 })

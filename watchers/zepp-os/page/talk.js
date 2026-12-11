@@ -4,7 +4,7 @@ import { create, id, codec } from '@zos/media'
 import { statSync, rmSync } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { BasePage } from '@zeppos/zml/base-page'
-import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clockText, fileReady, queueWait, ignoreStop, stepElapsed } from '../shared/recording'
+import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed } from '../shared/recording'
 import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
 
@@ -30,6 +30,8 @@ Page(
       this.ring = arc(0, 270, 270, COLOR.red, 12)
       this.title = text(90, 120, 300, 40, 28, COLOR.red, t('Recording'))
       this.clock = text(120, 170, 240, 90, 72, COLOR.white, '0:00')
+      // The limit, so 10:00 is no surprise when the 9:30 cue plays.
+      this.limit = text(190, 252, 100, 30, 24, COLOR.grey, clock(MAX_RECORDING_MS))
       this.hint = text(90, 280, 300, 80, 24, COLOR.grey, t('Tap: send') + '\n' + t('BACK: discard'))
       this.releaseKeys = app().keys((key, ev) => this.onKey(key, ev))
       this.record()
@@ -137,6 +139,7 @@ Page(
       this.title.setProperty(hmUI.prop.TEXT, t('Saving…'))
       this.title.setProperty(hmUI.prop.COLOR, COLOR.grey)
       this.hint.setProperty(hmUI.prop.TEXT, '')
+      this.limit.setProperty(hmUI.prop.TEXT, '')
       this.timer = setInterval(() => this.check(), READ_MS)
     },
 
@@ -227,6 +230,7 @@ Page(
       this.title.setProperty(hmUI.prop.TEXT, '')
       text(60, 150, 360, 110, 32, COLOR.red, headline + '\n' + detail)
       this.clock.setProperty(hmUI.prop.TEXT, '')
+      this.limit.setProperty(hmUI.prop.TEXT, '')
       this.hint.setProperty(hmUI.prop.TEXT, t('Tap to go back'))
     },
 

@@ -20,6 +20,7 @@ const BACKOFF_CAP_MS = 5 * 60 * 1000
 // 4xx the bridge may lift by itself (timeout, a duplicate still being delivered, rate limit).
 const TRANSIENT = [408, 409, 429]
 
+// Every queue is { items, pause } in this key order: voice.js skips a save whose JSON did not change.
 export function empty() {
   return { items: [], pause: null }
 }
@@ -157,7 +158,7 @@ export function onOpen(queue, now) {
 export function retryFailed(queue) {
   const items = queue.items.map((i) => (i.state === 'failed' ? { ...i, state: 'recorded', retryAt: 0, attempts: 0 } : i))
   const crashedTwice = (i) => (i.crashes || 0) >= 2
-  return { pause: null, items: [...items.filter((i) => !crashedTwice(i)), ...items.filter(crashedTwice)] }
+  return { items: [...items.filter((i) => !crashedTwice(i)), ...items.filter(crashedTwice)], pause: null }
 }
 
 // Lifts a backoff, never the first wait of a note the Recorder may still be flushing (add's `wait`).
@@ -165,14 +166,14 @@ const lift = (i) => (i.attempts ? { ...i, retryAt: 0 } : i)
 
 // A BLE reconnect: lift the 401 pause and every backoff wait.
 export function resume(queue) {
-  return { pause: null, items: queue.items.map((i) => (i.state === 'recorded' ? lift(i) : i)) }
+  return { items: queue.items.map((i) => (i.state === 'recorded' ? lift(i) : i)), pause: null }
 }
 
 // A working /estado (every 30 s while the app is open) proves the bridge, not BLE: lift the 401 pause
 // and the wait of notes that failed on the bridge's side, but keep the backoff of a failing BLE transfer.
 export function bridgeOk(queue) {
   const ready = (i) => i.state === 'recorded' && !/^BLE/.test(String(i.lastError || ''))
-  return { pause: null, items: queue.items.map((i) => (ready(i) ? lift(i) : i)) }
+  return { items: queue.items.map((i) => (ready(i) ? lift(i) : i)), pause: null }
 }
 
 export function clearFailed(queue) {

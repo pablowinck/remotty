@@ -21,6 +21,13 @@ export const ARMED_MS = 5000
 // A second BACK within this leaves the app mid-transfer, like the recording page's discard.
 export const BACK_AGAIN_MS = 3000
 
+// The home page's swiper screens, top to bottom. getSwiperIndex() counts from 1 (its typings and docs);
+// on_page counts from 0. An index outside them (undefined: not a swiper) is no screen, so no hold acts.
+const SCREENS = ['home', 'tabs', 'queue']
+export function screenAt(swiperIndex) {
+  return SCREENS[swiperIndex - 1] || null
+}
+
 // What a key does on the home page's three screens (screen: 'home' | 'tabs' | 'queue'). key and
 // event are names ('UP', 'long'). Clicks of UP/DOWN stay the system's paging (null).
 // Yes/no only on the home screen, retry/clear only on the queue screen: a question pending while

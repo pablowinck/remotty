@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { wrapChunk, openChunk, sendChunks, createAssembler, wholeFrames, CHUNK_BYTES } from '../shared/packet.js'
+import { wrapChunk, openChunk, sendChunks, createAssembler, createReceiver, wholeFrames, CHUNK_BYTES } from '../shared/packet.js'
 import { NOTE_MAX_BYTES } from '../shared/recording.js'
 
 const audio = new Uint8Array([0, 0, 0, 3, 0, 0, 0, 0, 0xf8, 0xff, 0xfe]).buffer
@@ -133,4 +133,64 @@ test('wholeFrames cuts a trailing half frame and keeps a whole file', () => {
   assert.equal(wholeFrames(two), 22)
   assert.equal(wholeFrames(new Uint8Array([...frame, ...frame.slice(0, 9)]).buffer), 11)
   assert.equal(wholeFrames(new Uint8Array([1, 2, 3]).buffer), 3, 'not the container: sent as is, the bridge says why')
+})
+
+// --- the side service's receiver (createReceiver), with a fake bridge ---
+
+function receiver() {
+  const posts = []
+  const reports = []
+  const answers = []
+  const receive = createReceiver({
+    post: (id, audio) => new Promise((resolve, reject) => posts.push({ id, bytes: audio.byteLength, resolve, reject })),
+    report: (id, status, error) => reports.push({ id, status, error }),
+  })
+  const whole = (id, bytes) => receive(wrapChunk(id, 0, bytes.byteLength, bytes.buffer), (a) => answers.push(a))
+  return { receive, posts, reports, answers, whole }
+}
+const tick = () => new Promise((r) => setImmediate(r))
+const frame = new Uint8Array([0, 0, 0, 3, 0, 0, 0, 0, 1, 2, 3])
+
+test('createReceiver: a resend while the first POST /voz runs does not post the note twice', async () => {
+  const r = receiver()
+  r.whole('a', frame)
+  r.whole('a', frame)
+  assert.equal(r.posts.length, 1, 'one POST in flight per note')
+  assert.deepEqual(r.answers, [{ ok: true, next: 11 }, { ok: true, next: 11 }])
+  r.posts[0].resolve()
+  await tick()
+  assert.deepEqual(r.reports, [{ id: 'a', status: 200, error: null }])
+})
+
+test('createReceiver: a lost voice.result is answered with 200 again, no second POST', async () => {
+  const r = receiver()
+  r.whole('a', frame)
+  r.posts[0].resolve()
+  await tick()
+  r.receive(wrapChunk('a', 0, 11, new ArrayBuffer(0)), (a) => r.answers.push(a))
+  assert.equal(r.posts.length, 1)
+  assert.deepEqual(r.answers.at(-1), { ok: true, next: 11 }, 'the empty first request hears it is all there')
+  assert.deepEqual(r.reports, [{ id: 'a', status: 200, error: null }, { id: 'a', status: 200, error: null }], 'the 200 is said again')
+})
+
+test('createReceiver: a failed POST reports its status and the resend posts again from the phone copy', async () => {
+  const r = receiver()
+  r.whole('a', frame)
+  r.posts[0].reject(Object.assign(new Error('bridge HTTP 503'), { status: 503 }))
+  await tick()
+  assert.deepEqual(r.reports, [{ id: 'a', status: 503, error: 'bridge HTTP 503' }])
+  r.receive(wrapChunk('a', 0, 11, new ArrayBuffer(0)), (a) => r.answers.push(a))
+  assert.equal(r.posts.length, 2, 'posted again without the bytes crossing BLE again')
+  assert.equal(r.posts[1].bytes, 11)
+  r.posts[1].reject(new Error('Network request failed'))
+  await tick()
+  assert.deepEqual(r.reports.at(-1), { id: 'a', status: 0, error: 'Network request failed' }, 'no network is status 0')
+})
+
+test('createReceiver: a bad packet is refused, half a frame at the end is not posted', () => {
+  const r = receiver()
+  r.receive(new ArrayBuffer(0), (a) => r.answers.push(a))
+  assert.equal(r.answers[0].ok, false)
+  r.whole('b', new Uint8Array([...frame, 0, 0, 0, 9, 0]))
+  assert.equal(r.posts[0].bytes, 11)
 })

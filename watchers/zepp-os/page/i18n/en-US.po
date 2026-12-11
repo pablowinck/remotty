@@ -31,14 +31,11 @@ msgstr "BACK again to discard"
 msgid "BACK: discard"
 msgstr "BACK: discard"
 
-msgid "Bridge OK"
-msgstr "Bridge OK"
+msgid "Computer error, will retry"
+msgstr "Computer error, will retry"
 
-msgid "Bridge error, will retry"
-msgstr "Bridge error, will retry"
-
-msgid "Bridge refused it"
-msgstr "Bridge refused it"
+msgid "Not delivered"
+msgstr "Not delivered"
 
 msgid "Check app permissions"
 msgstr "Check app permissions"
@@ -187,14 +184,14 @@ msgstr "No phone"
 msgid "Wrong token"
 msgstr "Wrong token"
 
-msgid "Bridge refused"
-msgstr "Bridge refused"
+msgid "Computer refused"
+msgstr "Computer refused"
 
-msgid "Bridge error"
-msgstr "Bridge error"
+msgid "Computer error"
+msgstr "Computer error"
 
-msgid "Bridge down"
-msgstr "Bridge down"
+msgid "Computer offline"
+msgstr "Computer offline"
 
 msgid "Wrong token (HTTP 401)"
 msgstr "Wrong token (HTTP 401)"

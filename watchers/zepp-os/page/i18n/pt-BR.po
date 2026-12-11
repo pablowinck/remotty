@@ -1,3 +1,6 @@
+# UP, DOWN, SELECT and BACK stay in English: they are the key names printed on
+# the T-Rex 3's bezel, whatever the watch's language.
+
 msgid "%d d ago"
 msgstr "há %d d"
 
@@ -31,14 +34,11 @@ msgstr "BACK de novo: descartar"
 msgid "BACK: discard"
 msgstr "BACK: descartar"
 
-msgid "Bridge OK"
-msgstr "Ponte OK"
+msgid "Computer error, will retry"
+msgstr "Erro no computador, tento de novo"
 
-msgid "Bridge error, will retry"
-msgstr "Erro na ponte, tento de novo"
-
-msgid "Bridge refused it"
-msgstr "A ponte recusou"
+msgid "Not delivered"
+msgstr "Não entregue"
 
 msgid "Check app permissions"
 msgstr "Veja as permissões do app"
@@ -187,14 +187,14 @@ msgstr "Sem celular"
 msgid "Wrong token"
 msgstr "Token errado"
 
-msgid "Bridge refused"
-msgstr "Ponte recusou"
+msgid "Computer refused"
+msgstr "Computador recusou"
 
-msgid "Bridge error"
-msgstr "Erro na ponte"
+msgid "Computer error"
+msgstr "Erro no computador"
 
-msgid "Bridge down"
-msgstr "Ponte fora do ar"
+msgid "Computer offline"
+msgstr "Computador offline"
 
 msgid "Wrong token (HTTP 401)"
 msgstr "Token errado (HTTP 401)"

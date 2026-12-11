@@ -5,6 +5,8 @@ import { statusLine, queueLine } from '../shared/status'
 // reads; the page re-renders by itself when the side service writes `status` or `queue` there.
 // Text goes through gettext (setting/i18n/<language>.po); a missing key falls back to the English key.
 const t = (key) => gettext(key) || key
+// Every text sits on a light block of its own: the Settings App API gives no theme hint, so no dark text may
+// land on the host page's background, which may be dark (README, "Decisions").
 const ACCENT = '#1f4e9c'
 const block = { margin: '0 16px 20px', padding: '14px 16px', borderRadius: '12px', background: '#f4f6fa' }
 const label = { fontSize: '14px', fontWeight: 'bold', color: ACCENT }
@@ -17,7 +19,7 @@ AppSettingsPage({
     const status = statusLine(storage.getItem('status'), Date.now(), t)
     const queue = queueLine(storage.getItem('queue'), t)
     return View({ style: { padding: '20px 0', fontFamily: 'sans-serif' } }, [
-      View({ style: { margin: '0 16px 20px' } }, [
+      View({ style: block }, [
         Text({ bold: true, style: { fontSize: '24px', color: ACCENT } }, ['remotty']),
         line(t('Your agents on the wrist: the last reply, the tabs, Yes/No and voice notes, through your bridge.')),
       ]),

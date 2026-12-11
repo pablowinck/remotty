@@ -98,15 +98,16 @@ test('fontSize: 32, 28, then 24 (the floor)', () => {
 test('errorKind and the short status line (fits the curved top edge)', () => {
   const cases = {
     'BLE: timeout': ['phone', 'No phone'], 'bridge HTTP 401': ['token', 'Wrong token'],
-    'Set the token in the Zepp app': ['setup', 'Set up in Zepp app'], 'bridge HTTP 502': ['bridge', 'Bridge error'],
-    'bridge HTTP 403': ['refused', 'Bridge refused'], 'bridge HTTP 422': ['silent', 'Bridge refused'],
-    'Network request failed': ['network', 'Bridge down'], undefined: ['network', 'Bridge down'],
+    'Set the token in the Zepp app': ['setup', 'Set up in Zepp app'], 'bridge HTTP 502': ['bridge', 'Computer error'],
+    'bridge HTTP 403': ['refused', 'Computer refused'], 'bridge HTTP 422': ['silent', 'Computer refused'],
+    'Network request failed': ['network', 'Computer offline'], undefined: ['network', 'Computer offline'],
   }
   for (const [error, [kind, line]] of Object.entries(cases)) {
     const e = error === 'undefined' ? undefined : error
     assert.equal(errorKind(e), kind, String(error))
     assert.equal(statusText(e), line)
     assert.ok(line.length <= 18, line)
+    assert.doesNotMatch(line, /bridge/i, 'an outcome, not the architecture')
   }
 })
 
@@ -125,7 +126,8 @@ test('noteError: words, never a raw error, on the queue screen', () => {
   assert.equal(noteError('file still growing at 3 s'), 'Saved, may be cut short')
   assert.equal(noteError('page closed while recording'), 'Saved, may be cut short')
   assert.equal(noteError('recovered after a crash'), 'Recovered after a crash')
-  assert.equal(noteError('HTTP 503'), 'Bridge error, will retry')
+  assert.equal(noteError('HTTP 503'), 'Computer error, will retry')
+  assert.equal(noteError('bridge HTTP 403'), 'Not delivered')
   assert.equal(noteError('no answer'), 'No answer, will retry')
   assert.equal(noteError('bad voice packet'), 'Phone could not send it')
 })

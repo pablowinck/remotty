@@ -221,6 +221,18 @@ test('silentWindows: only whole 10 s windows, silent under 10% distinct packets'
   assert.deepEqual(silentWindows(new Uint8Array([0, 0, 0, 9, 0])), { span: 0, quiet: [], tailQuiet: true }, 'half a frame')
 })
 
+// Real 60 ms packets are ~130 bytes: a packet differing from another in its first or last byte only is
+// a distinct packet (the key hashes every byte), and 17 distinct in a window is sound.
+test('silentWindows: long packets that differ in one byte, first or last, count as distinct', () => {
+  const W = WINDOW_PACKETS
+  const long = (i, at) => Array.from({ length: 130 }, (_, k) => (k === at ? i : 0x58))
+  for (const at of [0, 129]) {
+    const window = (n) => frames([...Array.from({ length: n }, (_, i) => long(i + 1, at)), ...Array(W - n).fill(long(0, at))])
+    assert.deepEqual(silentWindows(window(16)).quiet, [false], 'byte ' + at + ': 17 distinct is sound')
+    assert.deepEqual(silentWindows(window(15)).quiet, [true], 'byte ' + at + ': 16 distinct is silent')
+  }
+})
+
 // The bridge (fewer than 20% distinct over 10 s windows, half a window apart) must refuse what the watch drops.
 test('a recording silent on the watch is silent for the bridge too', () => {
   const W = WINDOW_PACKETS

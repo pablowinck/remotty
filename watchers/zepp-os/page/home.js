@@ -39,6 +39,8 @@ Page(
       // A page indicator by the right edge, the only cue that UP/DOWN page: each screen draws its own three
       // dots, its own one white. Radius 6 and grey, not 4 and dark grey: 0.3.2's were lost outdoors.
       ;[0, 1, 2].forEach((s) => [0, 1, 2].forEach((i) => dot(456, s * 480 + 216 + i * 24, i === s ? COLOR.white : COLOR.grey)))
+      // A red dot under "Talk", the record mark; a dim one at the foot of tabs and queue, where a tap records too.
+      ;[0, 1, 2].forEach((s) => dot(240, s * 480 + 452, s ? COLOR.dimRed : COLOR.red))
       this.releaseKeys = app().keys((key, ev) => this.onKey(key, ev))
       this.stopQueue = this.voice.onChange(() => this.drawQueue())
       this.last = this.read('ultimo-estado')
@@ -167,7 +169,7 @@ Page(
       const lastError = failed.length ? failed[failed.length - 1].lastError : pending.map((i) => i.lastError).filter(Boolean).pop()
       const why = this.voice.pause() === 'token' ? t('Paused: wrong token, fix it in the Zepp app') : lastError ? noteError(lastError, t) : ''
       this.queueError.setProperty(hmUI.prop.TEXT, why)
-      const bridge = this.error ? statusText(this.error, t) : this.last ? t('Bridge OK') : ''
+      const bridge = this.error ? statusText(this.error, t) : this.last ? t('Connected') : ''
       this.queueStatus.setProperty(hmUI.prop.TEXT, sendingText(pending, t) || bridge)
       ;[this.retryArc, this.clearArc, this.clearHint].forEach((w) => show(w, failed.length > 0))
       this.light()

@@ -173,13 +173,21 @@ export function eachFrame(bytes, onPacket = () => {}) {
 // a word just begun.
 export const WINDOW_PACKETS = 166 // 10 s of 60 ms packets
 export const SILENT_RATIO = 0.1
+// FNV-1a over the packet: a Set of numbers, not of ~450-character strings, all through a 10-minute note in
+// the watch heap. A collision counts a packet as a repeat, toward quiet: about 3 in a million per window.
+function packetKey(bytes, at, length) {
+  let hash = 0x811c9dc5
+  for (let i = at; i < at + length; i++) hash = Math.imul(hash ^ bytes[i], 0x01000193)
+  return hash >>> 0
+}
+
 export function silentWindows(bytes) {
   const quiet = []
   let span = 0
   let seen = new Set()
   let count = 0
   eachFrame(bytes, (at, length) => {
-    seen.add(bytes.subarray(at, at + length).join(','))
+    seen.add(packetKey(bytes, at, length))
     if (++count < WINDOW_PACKETS) return
     quiet.push(seen.size / count < SILENT_RATIO)
     span = at + length

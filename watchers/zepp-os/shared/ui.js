@@ -5,7 +5,7 @@ import { KEY_UP, KEY_DOWN, KEY_SELECT, KEY_BACK } from '@zos/interaction'
 import { KEY_EVENT_CLICK, KEY_EVENT_LONG_PRESS } from '@zos/interaction'
 
 // AMOLED: black background, few colours, each with one meaning (README, "Screens").
-export const COLOR = { white: 0xffffff, grey: 0x8a8a8a, amber: 0xffb020, red: 0xff3b30, green: 0x30d158, ring: 0x222222 }
+export const COLOR = { white: 0xffffff, grey: 0x8a8a8a, amber: 0xffb020, red: 0xff3b30, dimRed: 0x7a1c18, green: 0x30d158, ring: 0x222222 }
 
 // Text never takes a tap: the screen-sized button under it does.
 export function text(x, y, w, h, size, color, value, extra = {}) {

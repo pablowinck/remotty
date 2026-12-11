@@ -5,6 +5,25 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.4.3] - 2026-12-11 (code 14)
+
+### Fixed
+
+- **The wrist speaks in outcomes, not in its architecture.** "Bridge down",
+  "Bridge error" and "Bridge refused" read "Computer offline", "Computer
+  error" and "Computer refused"; the queue says "Connected" for "Bridge OK"
+  and "Not delivered" for "Bridge refused it". The Settings page, where the
+  bridge URL is typed, keeps the word.
+- **A tap's meaning shows on every screen.** A red dot under "Talk" marks the
+  tap that records, and a dim one sits at the foot of the tabs and queue
+  screens, where a tap records too.
+- **The silence check no longer builds a ~450-character string per packet.**
+  Packets are keyed by an FNV-1a hash, up to 10 minutes of a recording in the
+  watch heap; a test pins that a one-byte difference, first or last, still
+  counts as a distinct packet.
+- **The Settings header sits on a light block** like the rest of the page, so
+  no dark text lands on a dark Zepp app background.
+
 ## [0.4.2] - 2026-12-11 (code 13)
 
 ### Fixed

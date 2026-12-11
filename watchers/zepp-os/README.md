@@ -200,10 +200,16 @@ physical keys do the rest, and every result is felt as a vibration.
   error never replaces the last reply: it is kept in `LocalStorage` and
   greyed. A first run with nothing set up says where to add the bridge. Three
   dots by the right edge (radius 6, the current one white) show which of the
-  three screens you are on and are the cue that UP/DOWN page.
+  three screens you are on and are the cue that UP/DOWN page. A red dot under
+  "Talk" marks the tap that records; tabs and queue show a dim one at the same
+  place, since a tap records there too.
+- **Wording:** the wrist speaks in outcomes ("Computer offline", "Not
+  delivered"), not in the architecture; "bridge" stays on the Settings page,
+  where the owner types its URL. The key names stay English in pt-BR: they are
+  what the bezel prints.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
 - **Queue:** "2 waiting", "1 failed", the last error in words ("Too short or silent",
-  "Phone not reachable"…), "Sending 45%" or the bridge status, and the app version. With failed
+  "Phone not reachable"…), "Sending 45%" or the connection ("Connected", "Computer offline"), and the app version. With failed
   notes it shows "Hold UP to retry · DOWN to clear" and two arcs by the keys: white
   by UP, red by DOWN. Yes/no never answers here, even while a question waits.
 - **Recording:** starts on open, a ring fills over 10 minutes, the clock
@@ -269,7 +275,7 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
 
 0. **Fetch:** open remotty. The home screen shows the bridge's reply. A red
    status reads "No phone" (the watch did not reach the side service), "Wrong
-   token", "Set up in Zepp app" or "Bridge down" (the phone cannot reach the
+   token", "Set up in Zepp app" or "Computer offline" (the phone cannot reach the
    URL). Repeat with the phone locked for 10 minutes. In English and in
    Portuguese, the `…` of "Reading…", the `↑` of the queue badge and the
    accents ("não", "Configurações") render as letters, not boxes.
@@ -282,7 +288,10 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
 2. **Paging:** UP and DOWN clicks move between the three screens, with and
    without a glove. If they do not, the page must call `swipeToIndex` itself.
 3. **Tap = talk:** a tap anywhere on any screen opens the recording; a swipe
-   still pages (the screen-sized button must not swallow the drag).
+   still pages (the screen-sized button must not swallow the drag). The red
+   dot under "Talk" reads outdoors, and the dim one on tabs and queue is seen
+   but does not compete with the text. Check the bezel: if the keys are not
+   labelled UP/DOWN/SELECT/BACK, the hints must name what it prints.
 4. **SELECT with a glove** starts and stops a recording.
 5. **Recording:** one pulse at start, ring and timer moving, screen on for the
    whole 10 minutes with the wrist down, the warning cue and a countdown at
@@ -321,6 +330,9 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    no reboot. Lower the wrist on the home screen while it sends: the screen
    stays on and "Sending N%" climbs; write down how long the transfer took
    (the 60 s screen-on per chunk assumes a 32 KB chunk acks well within it).
+   Battery: write down the % before this note is recorded and after it
+   arrives, with nothing else running; that is the worst case of the
+   screen-on decisions (README, "Decisions").
    BACK once while it sends: it vibrates and asks, the app stays. Turn Bluetooth off halfway through its transfer and on again: it
    goes on, it does not start over. Measure the app's free `/data`: five
    10-minute notes (6.6 MB) must fit.
@@ -429,7 +441,8 @@ raise them again.
   there; `setWakeUpRelaunch` only reopens the app on the next wake, the
   recording would still be gone. What it costs is kept down instead: a 1 s
   redraw (0.2.x: 250 ms). Revisit after checklist item 5 shows what the T-Rex 3
-  really does with the screen off mid-recording.
+  really does with the screen off mid-recording, with checklist item 8's
+  battery % for one 10-minute note recorded and sent (not measured yet).
 - **The 5-minute backoff cap stays for notes failing over BLE.** A note that
   keeps failing on BLE (phone out of range) is never marked failed, since that
   is the phone and not the note; with chunked transfers each attempt costs one
@@ -456,10 +469,13 @@ raise them again.
 - **No jitter on the backoff.** Jitter spreads the retries of many clients
   hitting one server; here one watch sends to one phone, one note at a time,
   so there is nobody to fall in step with.
-- **The Settings page keeps its light colours.** The Settings App API docs
-  were not checked for a dark-theme hook, and a guess could leave dark text on
-  a dark page. A wrong URL or token now shows at once in the status line (the
-  side service tests every change), which is what "no feedback" meant.
+- **The Settings page keeps its light colours, each text on its own light
+  block.** The Settings App docs (UI components, register) show no theme hint,
+  so the page cannot tell a dark Zepp app from a light one. Neutral colours
+  with no background would leave the grey and blue text guessing; instead the
+  header moved into a light block like the rest (0.4.3), so no dark text sits
+  on the host's background in either theme. A wrong URL or token shows at once
+  in the status line (the side service tests every change).
 - **"BACK again to exit" stays that short.** It flashes on the status line on
   the curved top edge, where about 18 characters fit; "Press BACK again to
   exit" would be cut.

@@ -13,6 +13,9 @@ msgstr "Test connection"
 msgid "The phone must reach it (Tailscale on the phone works)."
 msgstr "The phone must reach it (Tailscale on the phone works)."
 
+msgid "Copy it from the bridge host. Only the phone keeps it, to call the bridge; the watch never gets it."
+msgstr "Copy it from the bridge host. Only the phone keeps it, to call the bridge; the watch never gets it."
+
 msgid "Token"
 msgstr "Token"
 

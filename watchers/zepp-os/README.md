@@ -205,7 +205,10 @@ physical keys do the rest, and every result is felt as a vibration.
 - **Recording:** starts on open, a ring fills over 10 minutes, the clock
   counts up over a grey `10:00`, the limit. At 9:30 the warning cue plays, the ring turns amber and the clock
   counts down `0:30…0:00`; it stops by itself at 10:00 with the limit cue.
-  Under 1 s is a stray tap and is thrown away. Leaving the page without a stop
+  Under 1 s is a stray tap and is thrown away. A minute with no sound (every
+  10 s window under 10% distinct packets, the mark of a muted or covered mic)
+  ends it: with nothing heard it is discarded ("No sound heard"), after speech
+  it is sent with the limit cue. Leaving the page without a stop
   (system BACK, swipe, the page killed) keeps a note over 10 s and queues it
   as it is. The screen stays on (`setPageBrightTime`,
   `pauseDropWristScreenOff`, `pausePalmScreenOff`); the page redraws once a
@@ -290,7 +293,13 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    arrives. Stop a 30 s recording and press BACK at once, while "Saving…"
    shows: the note is kept and arrives (0.3.1 deleted it). The app does not
    hang (reported on the GTR4).
-7. **A tap under 1 s** discards and does not join the queue.
+7. **A tap under 1 s** discards and does not join the queue. Cover the mic
+   with a palm from the start: about a minute later "No sound heard" shows and
+   nothing joins the queue. Talk 10 s, then keep quiet in a quiet room: the
+   note stops on its own about a minute later and arrives. If a quiet room does
+   not stop it, the T-Rex 3 encodes room noise as distinct packets and only a
+   muted mic triggers it; if it ever stops while you talk, lower
+   `SILENT_RATIO` in `shared/packet.js`.
 8. **Queue:** phone in airplane mode, record: the badge shows `1↑`. Network
    back: it arrives on its own and "sent" shows green. Then turn Bluetooth off,
    record two, reboot the watch, open it: still `2↑`; Bluetooth on: both arrive
@@ -298,7 +307,7 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
    clears. With two failed notes, record a third while the phone is reachable:
    it arrives at once (0.2.2 held it behind the failed ones).
-   Crash guard: the queue screen shows `v0.3.4` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.4.0` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
    Long note: record 10 minutes with the phone reachable; it arrives once, with
    no reboot. Lower the wrist on the home screen while it sends: the screen
@@ -452,6 +461,13 @@ raise them again.
   mid-note would leave the owner's watch dim. Blanking the clock instead saves
   little on an AMOLED that already shows only a ring and a few digits on
   black. Revisit with checklist item 5's battery numbers.
+- **No SELECT confirmation after 2 minutes of recording.** A stray touch is
+  caught by the silence stop instead (a minute, no question asked); a prompt
+  mid-note would interrupt a long note that is going fine and needs a hand
+  the owner may not have free.
+- **The ring and clock stay lit on a long recording.** They are a few hundred
+  pixels on black; the silence stop already ends the recordings nobody is
+  talking into, which is where the screen-on time was wasted.
 - **The sender does not re-stat the file before the last chunk.** A note
   saved without the STOP event waits out one more save cap before it is sent
   (`queueWait`), and a short read fails the attempt instead of sending zeros;

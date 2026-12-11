@@ -82,6 +82,9 @@ msgstr "Nobody needs you"
 msgid "Not tested yet"
 msgstr "Not tested yet"
 
+msgid "No sound heard"
+msgstr "No sound heard"
+
 msgid "Nothing recorded"
 msgstr "Nothing recorded"
 

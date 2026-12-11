@@ -23,13 +23,13 @@ msgid "All %d idle"
 msgstr "Todas as %d ociosas"
 
 msgid "App closed while sending"
-msgstr "O app fechou enviando"
+msgstr "App fechou no envio"
 
 msgid "BACK again to discard"
-msgstr "BACK de novo descarta"
+msgstr "BACK de novo: descartar"
 
 msgid "BACK: discard"
-msgstr "BACK: descarta"
+msgstr "BACK: descartar"
 
 msgid "Bridge OK"
 msgstr "Ponte OK"
@@ -82,6 +82,9 @@ msgstr "Ninguém precisa de você"
 msgid "Not tested yet"
 msgstr "Ainda não testado"
 
+msgid "No sound heard"
+msgstr "Nenhum som captado"
+
 msgid "Nothing recorded"
 msgstr "Nada gravado"
 
@@ -119,7 +122,7 @@ msgid "Reading…"
 msgstr "Lendo…"
 
 msgid "Recovered after a crash"
-msgstr "Recuperada após uma queda"
+msgstr "Recuperada (app caiu)"
 
 msgid "Saved, may be cut short"
 msgstr "Salva, pode estar cortada"
@@ -143,7 +146,7 @@ msgid "Tap to go back"
 msgstr "Toque para voltar"
 
 msgid "Tap: send"
-msgstr "Toque: envia"
+msgstr "Toque: enviar"
 
 msgid "Too short or silent"
 msgstr "Curta demais ou muda"
@@ -209,4 +212,4 @@ msgid "Sending %d%"
 msgstr "Enviando %d%"
 
 msgid "BACK again to exit"
-msgstr "BACK de novo sai"
+msgstr "BACK de novo: sair"

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { wrapChunk, openChunk, sendChunks, createAssembler, createReceiver, wholeFrames, CHUNK_BYTES } from '../shared/packet.js'
+import { wrapChunk, openChunk, sendChunks, createAssembler, createReceiver, wholeFrames, silentWindows, WINDOW_PACKETS, CHUNK_BYTES } from '../shared/packet.js'
 import { NOTE_MAX_BYTES } from '../shared/recording.js'
 
 const audio = new Uint8Array([0, 0, 0, 3, 0, 0, 0, 0, 0xf8, 0xff, 0xfe]).buffer
@@ -193,4 +193,42 @@ test('createReceiver: a bad packet is refused, half a frame at the end is not po
   assert.equal(r.answers[0].ok, false)
   r.whole('b', new Uint8Array([...frame, 0, 0, 0, 9, 0]))
   assert.equal(r.posts[0].bytes, 11)
+})
+
+// Zepp container frames: 4-byte BE length, 4 bytes of flags, the packet.
+const frames = (packets) => new Uint8Array(packets.flatMap((p) => [0, 0, 0, p.length, 0, 0, 0, 0, ...p]))
+const MUTE = [0x58, 0, 0] // the bridge test's 60 ms silent packet
+const spoken = (n, from = 0) => Array.from({ length: n }, (_, i) => [0x58, (from + i) >> 8, (from + i) & 255, 7])
+
+test('silentWindows: only whole 10 s windows, silent under 10% distinct packets', () => {
+  const W = WINDOW_PACKETS
+  assert.deepEqual(silentWindows(frames(Array(W - 1).fill(MUTE))), { span: 0, quiet: [], tailQuiet: true }, 'no whole window yet')
+  const mute = frames(Array(W).fill(MUTE))
+  assert.deepEqual(silentWindows(mute), { span: mute.length, quiet: [true], tailQuiet: true })
+  // with MUTE: 16 distinct in 166 is 9.6%, 17 is 10.2%
+  assert.deepEqual(silentWindows(frames([...spoken(15), ...Array(W - 15).fill(MUTE)])).quiet, [true], 'under 10% is silent')
+  assert.deepEqual(silentWindows(frames([...spoken(16), ...Array(W - 16).fill(MUTE)])).quiet, [false], '10.2% is sound')
+  assert.equal(silentWindows(frames([...Array(W).fill(MUTE), ...spoken(3)])).tailQuiet, false, 'a word after the window')
+  assert.equal(silentWindows(frames([...Array(W).fill(MUTE), ...Array(3).fill(MUTE)])).tailQuiet, true, 'a short silent tail')
+  assert.equal(silentWindows(frames([...Array(W).fill(MUTE), ...spoken(1), ...Array(20).fill(MUTE)])).tailQuiet, true, '2 in 21 is under 10%')
+  assert.equal(silentWindows(frames([...Array(W).fill(MUTE), ...spoken(1), ...Array(3).fill(MUTE)])).tailQuiet, false, '2 in 4 is not')
+  const two = frames([...Array(W).fill(MUTE), ...spoken(W), ...Array(5).fill(MUTE)])
+  const r = silentWindows(two)
+  assert.deepEqual(r.quiet, [true, false], 'one verdict per window, oldest first')
+  assert.equal(r.span, two.length - 5 * 11, 'the partial window is read again next time')
+  assert.deepEqual(silentWindows(new Uint8Array([0, 0, 0, 9, 0])), { span: 0, quiet: [], tailQuiet: true }, 'half a frame')
+})
+
+// The bridge (fewer than 20% distinct over 10 s windows, half a window apart) must refuse what the watch drops.
+test('a recording silent on the watch is silent for the bridge too', () => {
+  const W = WINDOW_PACKETS
+  // 15 distinct packets per watch window (16 with MUTE, just silent), at its start and end: a bridge
+  // window across two of them holds 31 distinct, the worst split.
+  const packets = []
+  for (let w = 0; w < 6; w++) for (let i = 0; i < W; i++) packets.push(i < 7 || i >= W - 8 ? spoken(1, w * W + i)[0] : MUTE)
+  assert.ok(silentWindows(frames(packets)).quiet.every(Boolean))
+  for (let k = 0; k + W <= packets.length; k += W / 2) {
+    const distinct = new Set(packets.slice(k, k + W).map(String)).size
+    assert.ok(distinct / W < 0.2, 'bridge window at ' + k + ' has ' + distinct + ' distinct')
+  }
 })

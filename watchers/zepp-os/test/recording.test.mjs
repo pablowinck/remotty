@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   MAX_RECORDING_MS, WARN_AT_MS, KEEP_MS, NOTE_MAX_BYTES, READ_MS, SAVE_CAP_MS,
   recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed, STOP_GUARD_MS, MAX_STEP_MS,
+  SILENCE_CHECK_MS, QUIET_STOP_WINDOWS, trackSilence, silenceAction,
 } from '../shared/recording.js'
 import { BACK_AGAIN_MS } from '../shared/keys.js'
 
@@ -91,4 +92,20 @@ test('stepElapsed: a clock set back counts 0, a jump forward at most MAX_STEP_MS
   assert.equal(stepElapsed(5000, 1e6, 1e6 + MAX_STEP_MS), 5000 + MAX_STEP_MS, 'a late tick counts whole')
   assert.equal(stepElapsed(5000, 1e6, 1e6 + 3600e3), 5000 + MAX_STEP_MS, 'an hour forward does not hit the limit')
   assert.equal(stepElapsed(5000, 1e6, 1e6 - 3600e3), 5000, 'an hour back does not run past it')
+})
+
+// A stray touch or a covered mic kept the screen on for up to 10 minutes, then sent 1.3 MB the bridge refused.
+test('trackSilence / silenceAction: six silent windows in a row stop; nothing heard is discarded', () => {
+  const start = { run: 0, heard: false }
+  const quiet = (n) => Array(n).fill(true)
+  const act = (state) => silenceAction(state, true)
+  assert.equal(act(trackSilence(start, quiet(QUIET_STOP_WINDOWS - 1))), null, 'under a minute goes on')
+  assert.equal(act(trackSilence(start, quiet(QUIET_STOP_WINDOWS))), 'discard', 'a minute of nothing')
+  assert.equal(silenceAction(trackSilence(start, quiet(QUIET_STOP_WINDOWS)), false), null, 'a word just begun is not cut')
+  const spoke = trackSilence(start, [false, ...quiet(QUIET_STOP_WINDOWS - 1)])
+  assert.equal(act(spoke), null, 'the spoken window breaks the run')
+  assert.equal(act(trackSilence(spoke, [true])), 'stop', 'speech then a minute of nothing is sent')
+  assert.equal(act(trackSilence(start, [...quiet(5), false, ...quiet(5)])), null, 'a word every minute keeps it going')
+  assert.deepEqual(trackSilence(start, []), start, 'no new window changes nothing')
+  assert.equal(QUIET_STOP_WINDOWS * SILENCE_CHECK_MS, 60000)
 })

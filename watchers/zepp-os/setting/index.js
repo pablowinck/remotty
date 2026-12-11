@@ -26,6 +26,7 @@ AppSettingsPage({
         line(t('The phone must reach it (Tailscale on the phone works).'), { fontSize: '12px', marginBottom: '12px' }),
         // shortcut: TextInput has no password mode in the Settings App API, so the token shows in clear.
         TextInput({ label: t('Token'), placeholder: t('Bearer token of the bridge'), settingsKey: 'token', labelStyle: label }),
+        line(t('Copy it from the bridge host. Only the phone keeps it, to call the bridge; the watch never gets it.'), { fontSize: '12px' }),
       ]),
       View({ style: block }, [
         Text({ style: label }, [t('Status')]),

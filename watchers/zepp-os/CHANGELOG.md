@@ -5,6 +5,28 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.4.0] - 2026-12-10 (code 11)
+
+### Added
+
+- **A recording with no sound stops by itself after a minute.** Every 10 s
+  the page reads the frames written since the last check and applies the
+  bridge's test for a muted mic (the same packet repeated). With nothing
+  heard for a minute, a stray touch or a covered mic no longer keeps the
+  screen on for 10 minutes and then sends 1.3 MB the bridge refuses (422): a
+  note with no sound at all is discarded ("No sound heard", three pulses), and
+  one that had speech before is sent with the limit cue. The watch's bar (10%
+  distinct packets per 10 s) is half the bridge's 20% because its windows do
+  not overlap, so it never drops a note the bridge would take.
+- **The Settings page says where the token comes from:** the bridge host,
+  and that it stays on the phone.
+
+### Changed
+
+- pt-BR wording on the watch: "App fechou no envio", "Recuperada (app
+  caiu)", "BACK de novo: sair", and the hints in the infinitive ("Toque:
+  enviar", "BACK: descartar").
+
 ## [0.3.4] - 2026-12-10 (code 10)
 
 ### Fixed

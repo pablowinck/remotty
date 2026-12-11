@@ -146,12 +146,45 @@ export function createReceiver({ post, report, notes = createAssembler() }) {
 // A note kept when its page died may end in half a frame, and the bridge refuses a frame that runs
 // past the end. → the length of the whole frames (4-byte BE length, 4 bytes of flags, the packet).
 export function wholeFrames(audio) {
-  const bytes = new Uint8Array(audio)
+  return eachFrame(new Uint8Array(audio)) || audio.byteLength
+}
+
+// Walks the whole frames at the start of bytes, calling onPacket(start, length) for each Opus packet.
+// → the bytes those frames span; a zero or overrunning length ends the walk.
+export function eachFrame(bytes, onPacket = () => {}) {
   let at = 0
   while (at + 8 <= bytes.length) {
     const length = getU32(bytes, at)
     if (!length || at + 8 + length > bytes.length) break
+    onPacket(at + 8, length)
     at += 8 + length
   }
-  return at || bytes.length
+  return at
+}
+
+// The bridge's "no speech" test on the watch, so a covered or muted mic is caught mid-recording instead
+// of as a 422 after up to 10 minutes on screen and 1.3 MB over BLE. A muted mic writes the same packet
+// over and over. The bridge calls a 10 s window silent under 20% distinct packets, in windows half a window
+// apart. These do not overlap, so with 60 ms packets one bridge window spans at most two of them: with the
+// bar at half, a recording silent here is silent for the bridge too, and discarding it loses nothing.
+// bytes: frames from a frame start. → { span, quiet }: span, the bytes of the whole windows read (the rest
+// is read again with the next bytes); quiet, one boolean per whole window, oldest first; tailQuiet, the same
+// test on the frames after them, where one packet repeated (or none) is quiet too: a few distinct ones may be
+// a word just begun.
+export const WINDOW_PACKETS = 166 // 10 s of 60 ms packets
+export const SILENT_RATIO = 0.1
+export function silentWindows(bytes) {
+  const quiet = []
+  let span = 0
+  let seen = new Set()
+  let count = 0
+  eachFrame(bytes, (at, length) => {
+    seen.add(bytes.subarray(at, at + length).join(','))
+    if (++count < WINDOW_PACKETS) return
+    quiet.push(seen.size / count < SILENT_RATIO)
+    span = at + length
+    seen = new Set()
+    count = 0
+  })
+  return { span, quiet, tailQuiet: seen.size <= 1 || seen.size / count < SILENT_RATIO }
 }

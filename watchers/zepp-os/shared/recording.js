@@ -78,3 +78,24 @@ export function fileReady({ readings, stoppedAt, since, now }) {
 export function queueWait(r) {
   return r === 'cap' ? SAVE_CAP_MS : 0
 }
+
+// A recording with no sound for QUIET_STOP_WINDOWS windows of 10 s in a row (shared/packet.js silentWindows)
+// stops by itself: a stray touch or a covered mic no longer keeps the screen on for 10 minutes. Nothing
+// heard at all: the bridge would answer 422, so it is discarded; speech earlier: it is kept and sent.
+export const SILENCE_CHECK_MS = 10000
+export const QUIET_STOP_WINDOWS = 6
+// state: { run, heard }; quiet: one boolean per new window, oldest first.
+export function trackSilence({ run, heard }, quiet) {
+  for (const q of quiet) {
+    run = q ? run + 1 : 0
+    heard = heard || !q
+  }
+  return { run, heard }
+}
+
+// → null (go on), 'stop' (queue what was said) or 'discard' (nothing heard). tailQuiet: the frames after the
+// last whole window are silent too, so a word just begun is not cut.
+export function silenceAction({ run, heard }, tailQuiet) {
+  if (run < QUIET_STOP_WINDOWS || !tailQuiet) return null
+  return heard ? 'stop' : 'discard'
+}

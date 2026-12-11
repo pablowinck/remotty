@@ -1,10 +1,11 @@
 import * as hmUI from '@zos/ui'
 import { back } from '@zos/router'
 import { create, id, codec } from '@zos/media'
-import { statSync, rmSync } from '@zos/fs'
+import { statSync, rmSync, openSync, readSync, closeSync, O_RDONLY } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { BasePage } from '@zeppos/zml/base-page'
-import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed } from '../shared/recording'
+import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed, SILENCE_CHECK_MS, trackSilence, silenceAction } from '../shared/recording'
+import { silentWindows } from '../shared/packet'
 import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
 
@@ -15,6 +16,9 @@ const app = () => getApp()._options
 // still stops the note at the limit, and adds up the steps, so a clock set back or forward does not.
 const LIT_MS = MAX_RECORDING_MS + 5000
 const TICK_MS = 1000
+// At most three 10 s windows per silence check (~22 KB each): a Recorder that flushes in bursts is
+// read over several checks instead of in one large buffer.
+const SILENCE_READ_BYTES = 64 * 1024
 
 // Opened by a tap: it records at once. A tap or SELECT stops it, waits for the file to be saved and
 // queues it (shared/voice.js sends it). BACK discards a short note; a longer one needs BACK twice, and
@@ -55,6 +59,7 @@ Page(
       if (!this.recording) return
       this.elapsed = 0
       this.lastAt = Date.now()
+      this.silence = { run: 0, heard: false, readFrom: 0, checkedMs: 0 }
       keepLit(LIT_MS)
       app().vibrate('SHORT_STRONG')
       this.timer = setInterval(() => this.tick(), TICK_MS)
@@ -90,6 +95,7 @@ Page(
       const ms = this.measure()
       const end = recordingEnd(ms)
       if (end === 'limit') return this.stop('LIMIT')
+      if (ms - this.silence.checkedMs >= SILENCE_CHECK_MS && this.checkSilence(ms)) return
       if (end === 'warn' && !this.warned) {
         this.warned = true
         app().vibrate('WARNING')
@@ -98,6 +104,25 @@ Page(
       }
       this.ring.setProperty(hmUI.prop.END_ANGLE, 270 + Math.round((360 * ms) / MAX_RECORDING_MS))
       this.clock.setProperty(hmUI.prop.TEXT, clockText(ms))
+    },
+
+    // Reads the frames written since the last check (shared/recording.js trackSilence). → true if it
+    // ended the recording. A Recorder that writes nothing until STOP leaves no windows: the note goes on.
+    checkSilence(ms) {
+      const s = this.silence
+      s.checkedMs = ms
+      const size = fileSize(this.recording.file)
+      const unread = size - s.readFrom
+      if (unread <= 0) return false
+      const length = Math.min(unread, SILENCE_READ_BYTES)
+      const { span, quiet, tailQuiet } = silentWindows(readSlice(this.recording.file, s.readFrom, length))
+      s.readFrom += span
+      Object.assign(s, trackSilence(s, quiet))
+      // Bytes left unread may hold speech: act only once the read reached the end of the file.
+      const action = silenceAction(s, tailQuiet && length === unread)
+      if (action === 'discard') this.nothingRecorded(this.close().file, t('No sound heard'))
+      else if (action === 'stop') this.stop('LIMIT')
+      return Boolean(action)
     },
 
     onKey(key, ev) {
@@ -159,10 +184,12 @@ Page(
       back()
     },
 
-    nothingRecorded(file) {
+    nothingRecorded(file, headline = t('Nothing recorded')) {
       removeFile(file)
       app().vibrate('STRONG_REMINDER')
-      this.title.setProperty(hmUI.prop.TEXT, t('Nothing recorded'))
+      this.hint.setProperty(hmUI.prop.TEXT, '')
+      this.limit.setProperty(hmUI.prop.TEXT, '')
+      this.title.setProperty(hmUI.prop.TEXT, headline)
       this.title.setProperty(hmUI.prop.COLOR, COLOR.red)
       this.leaving = setTimeout(back, 1500)
     },
@@ -253,6 +280,26 @@ function fileSize(file) {
     return (info && info.size) || 0
   } catch (e) {
     return 0
+  }
+}
+
+// → bytes [offset, offset + length) of file; empty if it cannot be read (a read that fails mid-recording
+// only skips that silence check).
+function readSlice(file, offset, length) {
+  const buffer = new ArrayBuffer(length)
+  let fd = null
+  try {
+    fd = openSync({ path: file, flag: O_RDONLY })
+    const got = readSync({ fd, buffer, options: { position: offset } })
+    return new Uint8Array(buffer, 0, typeof got === 'number' ? Math.max(0, Math.min(got, length)) : length)
+  } catch (e) {
+    return new Uint8Array(0)
+  } finally {
+    try {
+      if (fd !== null) closeSync(fd)
+    } catch (e) {
+      // the handle goes with the page
+    }
   }
 }
 

@@ -5,6 +5,16 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.5.1] - 2026-12-11 (code 16)
+
+### Fixed
+
+- **A silent note has one name.** The bridge's 422 read "Computer refused" on
+  the status lines and "Too short or silent" on the queue's error line; both
+  now say "Note was silent" (pt-BR "Nota muda").
+- **"Saving…" no longer looks like a hang.** The ring and clock turn grey with
+  the title when a note stops, instead of freezing in red.
+
 ## [0.5.0] - 2026-12-11 (code 15)
 
 ### Added

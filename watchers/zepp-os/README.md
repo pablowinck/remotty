@@ -211,7 +211,7 @@ physical keys do the rest, and every result is felt as a vibration.
   where the owner types its URL. The key names stay English in pt-BR: they are
   what the bezel prints.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
-- **Queue:** "2 waiting", "1 failed", the last error in words ("Too short or silent",
+- **Queue:** "2 waiting", "1 failed", the last error in words ("Note was silent",
   "Phone not reachable"…), "Sending 45%" or the connection ("Connected", "Computer offline"), and the app version. With failed
   notes it shows "Hold UP to retry · DOWN to clear" and two arcs by the keys: white
   by UP, red by DOWN. Yes/no never answers here, even while a question waits.
@@ -307,7 +307,7 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    the bridge. Over 10 s, the first BACK only vibrates and asks; a second
    within 3 s discards. Swipe away a 20 s recording: it shows in the queue and
    arrives. Stop a 30 s recording and press BACK at once, while "Saving…"
-   shows: the note is kept and arrives (0.3.1 deleted it). The app does not
+   shows (title, ring and clock grey): the note is kept and arrives (0.3.1 deleted it). The app does not
    hang (reported on the GTR4). Discard a 20 s note with BACK twice, then
    close the app and open it again: the queue stays empty and nothing reaches
    the bridge (a Recorder still flushing after `stop()` would have brought it
@@ -463,6 +463,11 @@ raise them again.
 - **The version stays on the queue screen at 24 px** (was 20 px): the owner
   checks which build runs on the watch itself after a sideload, where the
   Settings page may lag.
+- **"Saving…" dims the ring and clock instead of animating them.** The save
+  holds the page at most `SAVE_CAP_MS` (3 s); the extra `SAVE_CAP_MS` wait a
+  capped note gets runs in the queue, after the page has gone. Grey title,
+  ring and clock mark "stopped, writing" at once, and a sweep would only
+  redraw an arc 15 times to say the same in under 3 s.
 - **The token field shows the token in clear:** the Settings App's
   `TextInput` has no password mode.
 - **Bridge wire words stay Portuguese** (`/estado`, `/resposta`, `/voz`,

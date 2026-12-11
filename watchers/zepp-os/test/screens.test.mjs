@@ -99,7 +99,7 @@ test('errorKind and the short status line (fits the curved top edge)', () => {
   const cases = {
     'BLE: timeout': ['phone', 'No phone'], 'bridge HTTP 401': ['token', 'Wrong token'],
     'Set the token in the Zepp app': ['setup', 'Set up in Zepp app'], 'bridge HTTP 502': ['bridge', 'Computer error'],
-    'bridge HTTP 403': ['refused', 'Computer refused'], 'bridge HTTP 422': ['silent', 'Computer refused'],
+    'bridge HTTP 403': ['refused', 'Computer refused'], 'bridge HTTP 422': ['silent', 'Note was silent'],
     'Network request failed': ['network', 'Computer offline'], undefined: ['network', 'Computer offline'],
   }
   for (const [error, [kind, line]] of Object.entries(cases)) {
@@ -118,7 +118,7 @@ test('coldStartText: a first run says what to do', () => {
 })
 
 test('noteError: words, never a raw error, on the queue screen', () => {
-  assert.equal(noteError('bridge HTTP 422'), 'Too short or silent')
+  assert.equal(noteError('bridge HTTP 422'), statusText('bridge HTTP 422'), 'the queue line and the status line name a 422 alike')
   assert.equal(noteError('HTTP 401'), 'Wrong token, fix in Zepp app')
   assert.equal(noteError('BLE: request id=3 timeout in 30000ms'), 'Phone not reachable')
   assert.equal(noteError(CRASH), 'App closed while sending')

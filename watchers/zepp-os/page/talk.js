@@ -170,6 +170,9 @@ Page(
       this.stopCalledAt = Date.now()
       this.title.setProperty(hmUI.prop.TEXT, headline || t('Saving…'))
       this.title.setProperty(hmUI.prop.COLOR, COLOR.grey)
+      // Ring and clock go grey too: a frozen red ring read as a hang (README, "Decisions").
+      this.ring.setProperty(hmUI.prop.COLOR, COLOR.grey)
+      this.clock.setProperty(hmUI.prop.COLOR, COLOR.grey)
       this.hint.setProperty(hmUI.prop.TEXT, '')
       this.limit.setProperty(hmUI.prop.TEXT, '')
       this.timer = setInterval(() => this.check(), READ_MS)

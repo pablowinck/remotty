@@ -106,7 +106,7 @@ export function errorKind(error) {
 // The status line: an outcome, not the architecture ("Computer offline", not "Bridge down"). Short: it sits
 // on the curved top edge (about 18 characters fit).
 const STATUS = {
-  phone: 'No phone', token: 'Wrong token', setup: 'Set up in Zepp app', silent: 'Computer refused',
+  phone: 'No phone', token: 'Wrong token', setup: 'Set up in Zepp app', silent: 'Note was silent',
   bridge: 'Computer error', refused: 'Computer refused', network: 'Computer offline',
 }
 export function statusText(error, t = identity) {
@@ -132,7 +132,7 @@ export function noteError(error, t = identity) {
   if (kind === 'phone') return t('Phone not reachable')
   if (kind === 'token') return t('Wrong token, fix in Zepp app')
   if (kind === 'setup') return t('Set up in Zepp app')
-  if (kind === 'silent') return t('Too short or silent')
+  if (kind === 'silent') return t(STATUS.silent) // the status line's words: one event, one name
   if (kind === 'bridge') return t('Computer error, will retry')
   if (kind === 'refused') return t('Not delivered')
   return t('Phone could not send it')

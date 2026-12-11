@@ -151,8 +151,8 @@ msgstr "Toque para voltar"
 msgid "Tap: send"
 msgstr "Toque: enviar"
 
-msgid "Too short or silent"
-msgstr "Curta demais ou muda"
+msgid "Note was silent"
+msgstr "Nota muda"
 
 msgid "Wrong token, fix in Zepp app"
 msgstr "Token errado, corrija no app Zepp"

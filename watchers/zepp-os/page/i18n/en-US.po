@@ -148,8 +148,8 @@ msgstr "Tap to go back"
 msgid "Tap: send"
 msgstr "Tap: send"
 
-msgid "Too short or silent"
-msgstr "Too short or silent"
+msgid "Note was silent"
+msgstr "Note was silent"
 
 msgid "Wrong token, fix in Zepp app"
 msgstr "Wrong token, fix in Zepp app"

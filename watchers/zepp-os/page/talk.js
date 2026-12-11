@@ -8,6 +8,7 @@ import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLe
 import { silentWindows } from '../shared/packet'
 import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
+import { BACK_AGAIN_MS } from '../shared/keys'
 
 const app = () => getApp()._options
 // The screen stays on for the whole recording: the docs (setWakeUpRelaunch) say the system exits a mini
@@ -19,6 +20,7 @@ const TICK_MS = 1000
 // At most three 10 s windows per silence check (~22 KB each): a Recorder that flushes in bursts is
 // read over several checks instead of in one large buffer.
 const SILENCE_READ_BYTES = 64 * 1024
+const recordHint = () => t('Tap: send') + '\n' + t('BACK: discard')
 
 // Opened by a tap: it records at once. A tap or SELECT stops it, waits for the file to be saved and
 // queues it (shared/voice.js sends it). BACK discards a short note; a longer one needs BACK twice, and
@@ -36,7 +38,7 @@ Page(
       this.clock = text(120, 170, 240, 90, 72, COLOR.white, '0:00')
       // The limit, so 10:00 is no surprise when the 9:30 cue plays.
       this.limit = text(190, 252, 100, 30, 24, COLOR.grey, clock(MAX_RECORDING_MS))
-      this.hint = text(90, 280, 300, 80, 24, COLOR.grey, t('Tap: send') + '\n' + t('BACK: discard'))
+      this.hint = text(90, 280, 300, 80, 24, COLOR.grey, recordHint())
       this.releaseKeys = app().keys((key, ev) => this.onKey(key, ev))
       this.record()
     },
@@ -121,7 +123,7 @@ Page(
       // Bytes left unread may hold speech: act only once the read reached the end of the file.
       const action = silenceAction(s, tailQuiet && length === unread)
       if (action === 'discard') this.nothingRecorded(this.close().file, t('No sound heard'))
-      else if (action === 'stop') this.stop('LIMIT')
+      else if (action === 'stop') this.stop('LIMIT', t('Stopped: silence'))
       return Boolean(action)
     },
 
@@ -140,6 +142,9 @@ Page(
         this.backAt = now
         app().vibrate('SHORT_STRONG')
         this.hint.setProperty(hmUI.prop.TEXT, t('BACK again to discard'))
+        // Past BACK_AGAIN_MS the next BACK only asks again: the hint must not promise a discard.
+        if (this.backHint) clearTimeout(this.backHint)
+        this.backHint = setTimeout(() => this.recording && this.hint.setProperty(hmUI.prop.TEXT, recordHint()), BACK_AGAIN_MS)
         return true
       }
       if (action === 'discard') this.discard()
@@ -151,17 +156,19 @@ Page(
     // Stop, wait for the file, queue; under 1 s it was a stray tap, thrown away. Taps while saving do nothing,
     // nor the second tap of the double tap that opened the page (STOP_GUARD_MS).
     // done: the vibration once queued; 'LIMIT' says "cut at the limit", unlike a stop the user made.
-    stop(done = 'NOTIFICATION') {
+    // headline: why it stopped by itself, held on screen 1 s after queueing, so a silence stop and
+    // the 10:00 limit (same cue) read apart.
+    stop(done = 'NOTIFICATION', headline = null) {
       if (this.saving) return
       if (ignoreStop(Date.now() - this.builtAt)) return
       if (!this.recording) return back()
       const ms = this.measure()
       const recording = this.close()
       if (recordingEnd(ms) === 'short') return this.drop(recording.file, 'DURATION')
-      this.saving = { ...recording, done }
+      this.saving = { ...recording, done, headline }
       this.readings = []
       this.stopCalledAt = Date.now()
-      this.title.setProperty(hmUI.prop.TEXT, t('Saving…'))
+      this.title.setProperty(hmUI.prop.TEXT, headline || t('Saving…'))
       this.title.setProperty(hmUI.prop.COLOR, COLOR.grey)
       this.hint.setProperty(hmUI.prop.TEXT, '')
       this.limit.setProperty(hmUI.prop.TEXT, '')
@@ -174,14 +181,15 @@ Page(
       this.readings.push({ at: now, bytes: fileSize(this.saving.file) })
       const r = fileReady({ readings: this.readings, stoppedAt: this.stoppedAt, since: this.stopCalledAt, now })
       if (r === 'wait') return
-      const { id: voiceId, file, done } = this.saving
+      const { id: voiceId, file, done, headline } = this.saving
       this.stopSaving()
       const bytes = this.readings[this.readings.length - 1].bytes
       if (!bytes) return this.nothingRecorded(file)
       const warning = r === 'cap' ? (this.stoppedAt === null ? 'no STOP event in 3 s' : 'file still growing at 3 s') : undefined
       this.voice.enqueue({ id: voiceId, file, bytes, warning, wait: queueWait(r) })
       app().vibrate(done)
-      back()
+      if (headline) this.leaving = setTimeout(back, 1000)
+      else back()
     },
 
     nothingRecorded(file, headline = t('Nothing recorded')) {
@@ -242,6 +250,7 @@ Page(
       this.recording = null
       if (this.timer) clearInterval(this.timer)
       this.timer = null
+      if (this.backHint) clearTimeout(this.backHint)
       try {
         this.recorder.stop()
       } catch (e) {

@@ -135,7 +135,8 @@ test('capacity: refuses the 21st item, and any recording without room for a whol
   const room = (bytes) => Q.canRecord(Q.add(Q.empty(), { id: 'g', file: 'x', bytes }, T0)).ok
   assert.equal(room(Q.MAX_BYTES - NOTE_MAX_BYTES), true, 'exactly one whole note left')
   assert.equal(room(Q.MAX_BYTES - NOTE_MAX_BYTES + 1), false, 'one byte short of a whole note')
-  assert.ok(Q.MAX_BYTES >= 3 * NOTE_MAX_BYTES, 'several 10-minute notes fit')
+  assert.equal(room(4 * NOTE_MAX_BYTES), true, 'four full 10-minute notes queued: room for a fifth')
+  assert.equal(room(4 * NOTE_MAX_BYTES + 1), false, 'the cap is five 10-minute notes, not more')
 })
 
 test('releaseStuck sends back what lost its answer, keeps what is recent', () => {

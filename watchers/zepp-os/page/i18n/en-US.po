@@ -142,6 +142,9 @@ msgstr "Set up in Zepp app"
 msgid "Tabs"
 msgstr "Tabs"
 
+msgid "Stopped: silence"
+msgstr "Stopped: silence"
+
 msgid "Tap to go back"
 msgstr "Tap to go back"
 

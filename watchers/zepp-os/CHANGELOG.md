@@ -5,6 +5,20 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.4.2] - 2026-12-11 (code 13)
+
+### Fixed
+
+- **The recording and queue hints no longer promise what the next press will
+  not do.** "BACK again to discard" goes back to "Tap: send / BACK: discard"
+  after the 3 s window, and "Hold DOWN again to clear" goes back to the queue
+  hint after 5 s, when the next press would only ask again.
+- **A silence stop says so.** After speech, a minute of silence stopped the
+  note with the limit cue and nothing on screen, so it read like hitting
+  10:00. It now shows "Stopped: silence" for a second before leaving.
+- Tests pin the queue cap at five 10-minute notes and the chunk timeout to a
+  32 KB chunk crossing at 2 KB/s with 1.5x slack.
+
 ## [0.4.1] - 2026-12-10 (code 12)
 
 ### Fixed

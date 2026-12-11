@@ -142,6 +142,9 @@ msgstr "Configure no app Zepp"
 msgid "Tabs"
 msgstr "Abas"
 
+msgid "Stopped: silence"
+msgstr "Parado: silêncio"
+
 msgid "Tap to go back"
 msgstr "Toque para voltar"
 

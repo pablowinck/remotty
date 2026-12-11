@@ -7,7 +7,7 @@ import { BasePage } from '@zeppos/zml/base-page'
 import { questionPending, relevantTabs, tabLine, counts, queueBadge, fontSize, statusText, coldStartText, noteError, sendingText, transferLight } from '../shared/screens'
 import { timeAgo } from '../shared/status'
 import { VERSION } from '../shared/version'
-import { keyAction, screenAt } from '../shared/keys'
+import { keyAction, screenAt, ARMED_MS } from '../shared/keys'
 import { errorText, parseStored, fill } from '../shared/text'
 import { COLOR, text, fullScreen, arc, dot, setProps, show, keepLit, releaseLit, KEY_NAMES, EVENT_NAMES } from '../shared/ui'
 import { CHUNK_TIMEOUT_MS } from '../shared/packet'
@@ -237,6 +237,9 @@ Page(
       this.armed = now
       app().vibrate('SHORT_STRONG')
       this.clearHint.setProperty(hmUI.prop.TEXT, t('Hold DOWN again to clear'))
+      // Past ARMED_MS the next hold only arms again: the hint goes back with the arming.
+      if (this.armTimer) clearTimeout(this.armTimer)
+      this.armTimer = setTimeout(() => this.disarm(), ARMED_MS)
     },
 
     clear() {
@@ -246,6 +249,7 @@ Page(
     },
 
     disarm() {
+      if (this.armTimer) clearTimeout(this.armTimer)
       this.armed = null
       this.clearHint.setProperty(hmUI.prop.TEXT, t('Hold UP to retry · DOWN to clear'))
     },
@@ -280,6 +284,7 @@ Page(
       if (this.stopQueue) this.stopQueue()
       if (this.timer) clearInterval(this.timer)
       if (this.flashTimer) clearTimeout(this.flashTimer)
+      if (this.armTimer) clearTimeout(this.armTimer)
       if (this.lit) releaseLit()
       // home is the bottom page: leaving it leaves the app, and no vibration may outlive it.
       app().stopVibration()

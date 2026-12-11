@@ -212,7 +212,7 @@ physical keys do the rest, and every result is felt as a vibration.
   Under 1 s is a stray tap and is thrown away. A minute with no sound (every
   10 s window under 10% distinct packets, the mark of a muted or covered mic)
   ends it: with nothing heard it is discarded ("No sound heard"), after speech
-  it is sent with the limit cue. Leaving the page without a stop
+  it is sent with the limit cue and "Stopped: silence" for a second. Leaving the page without a stop
   (system BACK, swipe, the page killed) keeps a note over 10 s and queues it
   as it is. The screen stays on (`setPageBrightTime`,
   `pauseDropWristScreenOff`, `pausePalmScreenOff`); the page redraws once a
@@ -303,7 +303,8 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
 7. **A tap under 1 s** discards and does not join the queue. Cover the mic
    with a palm from the start: about a minute later "No sound heard" shows and
    nothing joins the queue. Talk 10 s, then keep quiet in a quiet room: the
-   note stops on its own about a minute later and arrives. If a quiet room does
+   note stops on its own about a minute later, shows "Stopped: silence" and
+   arrives. If a quiet room does
    not stop it, the T-Rex 3 encodes room noise as distinct packets and only a
    muted mic triggers it; if it ever stops while you talk, lower
    `SILENT_RATIO` in `shared/packet.js`.

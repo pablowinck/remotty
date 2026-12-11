@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { wrapChunk, openChunk, sendChunks, createAssembler, createReceiver, wholeFrames, silentWindows, WINDOW_PACKETS, CHUNK_BYTES } from '../shared/packet.js'
+import { wrapChunk, openChunk, sendChunks, createAssembler, createReceiver, wholeFrames, silentWindows, WINDOW_PACKETS, CHUNK_BYTES, CHUNK_TIMEOUT_MS } from '../shared/packet.js'
 import { NOTE_MAX_BYTES } from '../shared/recording.js'
 
 const audio = new Uint8Array([0, 0, 0, 3, 0, 0, 0, 0, 0xf8, 0xff, 0xfe]).buffer
@@ -56,6 +56,8 @@ test('a 10-minute note crosses in chunks no larger than CHUNK_BYTES and arrives 
   assert.deepEqual(new Uint8Array(p.audio), bytes)
   assert.ok(Math.max(...reads) <= CHUNK_BYTES, 'the watch never reads the whole file at once')
   assert.ok(CHUNK_BYTES <= 64 * 1024, 'a request stays a few dozen BLE messages, not hundreds')
+  // A slow link (2 KB/s, the Recorder's own rate) must not time out a chunk that is still moving: 1.5x slack.
+  assert.ok(CHUNK_TIMEOUT_MS >= 1.5 * (CHUNK_BYTES / 2048) * 1000, 'a chunk has time to cross at 2 KB/s')
   assert.equal(p.sizes[0], 0, 'the first request asks what the phone already holds')
   assert.equal(reads.length, Math.ceil(bytes.length / CHUNK_BYTES))
 })

@@ -3,7 +3,7 @@
 Your tmux windows in a browser tab. Built to run 20–30 coding agents on a home
 machine and drive them from a tablet while travelling.
 
-![One tmux session on a PC, a tablet and a phone at once: typing on the phone shows on every screen, and each device can watch a different agent](docs/remotty.gif)
+![One tmux session on a PC, a tablet, a phone and an Amazfit watch: typing on the phone syncs every screen, each device can watch a different agent, and the watch answers yes and records a voice note](docs/remotty.gif)
 
 - **One binary, no runtime.** Go, with the UI embedded. Nothing is fetched at runtime.
 - **Nothing phones home.** No analytics, no telemetry, no auto-update, no third-party

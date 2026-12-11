@@ -2,7 +2,7 @@ module github.com/pablowinck/remotty
 
 go 1.24
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/coder/websocket v1.8.15

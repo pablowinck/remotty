@@ -1,7 +1,7 @@
 import * as hmUI from '@zos/ui'
 import { back } from '@zos/router'
 import { create, id, codec } from '@zos/media'
-import { statSync, rmSync, openSync, readSync, closeSync, O_RDONLY } from '@zos/fs'
+import { statSync, openSync, readSync, closeSync, O_RDONLY } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { BasePage } from '@zeppos/zml/base-page'
 import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed, SILENCE_CHECK_MS, trackSilence, silenceAction } from '../shared/recording'
@@ -79,7 +79,7 @@ Page(
     // START reports a boolean; undefined says nothing, false means the microphone never started.
     onStart(ok) {
       if (ok !== false || !this.recording) return
-      removeFile(this.close().file)
+      this.voice.discard(this.close().file)
       this.fail(t('Mic unavailable'), t('Check app permissions'))
     },
 
@@ -185,7 +185,7 @@ Page(
     },
 
     nothingRecorded(file, headline = t('Nothing recorded')) {
-      removeFile(file)
+      this.voice.discard(file)
       app().vibrate('STRONG_REMINDER')
       this.hint.setProperty(hmUI.prop.TEXT, '')
       this.limit.setProperty(hmUI.prop.TEXT, '')
@@ -204,7 +204,7 @@ Page(
       const recording = this.recording ? this.close() : this.saving
       if (!recording) return
       this.stopSaving()
-      removeFile(recording.file)
+      this.voice.discard(recording.file)
       app().vibrate('DURATION')
     },
 
@@ -231,7 +231,7 @@ Page(
     },
 
     drop(file, vibration) {
-      removeFile(file)
+      this.voice.discard(file)
       app().vibrate(vibration)
       back()
     },
@@ -300,13 +300,5 @@ function readSlice(file, offset, length) {
     } catch (e) {
       // the handle goes with the page
     }
-  }
-}
-
-function removeFile(file) {
-  try {
-    rmSync({ path: file })
-  } catch (e) {
-    // an orphan file only costs space
   }
 }

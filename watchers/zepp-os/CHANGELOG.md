@@ -5,6 +5,18 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.4.1] - 2026-12-10 (code 12)
+
+### Fixed
+
+- **A discarded note can no longer come back and be sent.** BACK twice, a
+  tap under 1 s, "No sound heard" and a microphone that never started deleted
+  the file right after the Recorder's `stop()`, but the Recorder may still be
+  flushing then. A file it wrote again was found on the next start and sent
+  as "Recovered after a crash". The discarded name is now kept in
+  `LocalStorage` (`voice-discarded`, the last 20) before the delete, and such
+  a file is deleted on the next start instead of queued.
+
 ## [0.4.0] - 2026-12-10 (code 11)
 
 ### Added

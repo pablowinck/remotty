@@ -252,7 +252,12 @@ test('onOpen: a note the phone held (sending) is resent, no pause; the token pau
 
 test('orphans: recordings on /data that no item knows', () => {
   const q = Q.add(Q.empty(), { id: 'a', file: 'voz-a.opus', bytes: 1 }, T0)
-  assert.deepEqual(Q.orphans(q, ['voz-a.opus', 'voz-b.opus', 'other.txt', 'voz-c.opus.tmp', 'voz-.opus']), ['voz-b.opus'])
+  assert.deepEqual(Q.orphans(q, ['voz-a.opus', 'voz-b.opus', 'other.txt', 'voz-c.opus.tmp', 'voz-.opus']), { recover: ['voz-b.opus'], remove: [] })
+})
+
+test('orphans: a file the user discarded is deleted again, never recovered', () => {
+  const q = Q.add(Q.empty(), { id: 'a', file: 'voz-a.opus', bytes: 1 }, T0)
+  assert.deepEqual(Q.orphans(q, ['voz-a.opus', 'voz-b.opus', 'voz-c.opus'], ['voz-c.opus', 'voz-gone.opus']), { recover: ['voz-b.opus'], remove: ['voz-c.opus'] })
 })
 
 test('a new note goes out at once past two older notes waiting out their backoff', () => {
@@ -267,8 +272,8 @@ test('a new note goes out at once past two older notes waiting out their backoff
 
 // --- createVoice with fakes ---
 
-function mount(saved, { files = [], sizes = {} } = {}) {
-  const mem = { 'voice-queue': saved }
+function mount(saved, { files = [], sizes = {}, stored = {} } = {}) {
+  const mem = { ...stored, 'voice-queue': saved }
   const removed = []
   const sent = []
   const reports = []
@@ -429,6 +434,32 @@ test('createVoice: a recording orphaned by a reboot joins the queue on open; an 
   assert.match(item('k1-abc').lastError, /recovered/)
   assert.deepEqual(removed, ['voz-k2-def.opus'])
   assert.equal(voice.pending().length, 1)
+})
+
+// A Recorder still flushing after stop() can write a discarded note again; it used to be sent as "recovered".
+test('createVoice: a discarded note the Recorder wrote again is deleted on open, not sent; its tombstone then goes', () => {
+  const first = mount()
+  first.voice.discard('voz-k3-ghi.opus')
+  assert.deepEqual(first.removed, ['voz-k3-ghi.opus'])
+  const emptyListing = mount(first.mem['voice-queue'], { stored: first.mem })
+  assert.deepEqual(JSON.parse(emptyListing.mem['voice-discarded']), ['voz-k3-ghi.opus'], 'an empty listing (maybe a failed readdir) prunes nothing')
+  const files = ['voz-k3-ghi.opus', 'voz-k1-abc.opus']
+  const sizes = { 'voz-k3-ghi.opus': 9000, 'voz-k1-abc.opus': 4000 }
+  const reopened = mount(first.mem['voice-queue'], { files, sizes, stored: first.mem })
+  assert.deepEqual(reopened.removed, ['voz-k3-ghi.opus'])
+  assert.equal(reopened.item('k3-ghi'), undefined, 'a discarded note never joins the queue')
+  assert.equal(reopened.item('k1-abc').bytes, 4000, 'a real orphan is still recovered')
+  assert.deepEqual(JSON.parse(reopened.mem['voice-discarded']), ['voz-k3-ghi.opus'], 'kept while the file was on /data')
+  const later = mount(reopened.mem['voice-queue'], { files: ['voz-k1-abc.opus'], stored: reopened.mem })
+  assert.deepEqual(JSON.parse(later.mem['voice-discarded']), [], 'the tombstone goes once the file is gone')
+})
+
+test('createVoice: the tombstone list keeps only the last CAPACITY discards', () => {
+  const { voice, mem } = mount()
+  for (let n = 0; n <= Q.CAPACITY; n++) voice.discard('voz-d' + n + '.opus')
+  const kept = JSON.parse(mem['voice-discarded'])
+  assert.equal(kept.length, Q.CAPACITY)
+  assert.equal(kept[kept.length - 1], 'voz-d' + Q.CAPACITY + '.opus')
 })
 
 // Every step() and every 30 s /estado made a new queue object, so each one rewrote LocalStorage and redrew home.

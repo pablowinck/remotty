@@ -182,11 +182,13 @@ export function clearFailed(queue) {
 }
 
 // A recording whose page died before it was queued (watch reboot, app killed): files on /data that
-// match the recording's name and no queue item. → the files to queue. The 'voz-' prefix is kept from
-// 0.2.x: it names files already on the watch.
-export function orphans(queue, names) {
+// match the recording's name and no queue item. The 'voz-' prefix is kept from 0.2.x: it names files
+// already on the watch. discarded: files the user threw away, which a Recorder flushing after stop() may
+// have written again. → { recover: the files to queue, remove: the discarded ones to delete again }.
+export function orphans(queue, names, discarded = []) {
   const known = new Set(queue.items.map((i) => i.file))
-  return names.filter((n) => /^voz-[A-Za-z0-9_-]+\.opus$/.test(n) && !known.has(n))
+  const found = names.filter((n) => /^voz-[A-Za-z0-9_-]+\.opus$/.test(n) && !known.has(n))
+  return { recover: found.filter((n) => !discarded.includes(n)), remove: found.filter((n) => discarded.includes(n)) }
 }
 
 // Milliseconds until the queue needs another look (backoff over, or an item stuck in transit), or null.

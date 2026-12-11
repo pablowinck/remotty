@@ -5,6 +5,8 @@ import { errorText, parseStored } from './text.js'
 
 const KEY = 'voice-queue'
 const OLD_KEY = 'voz-fila' // 0.2.x
+// Files the user discarded: the Recorder may write one again after stop(), and recoverOrphans must not send it.
+const DISCARDED_KEY = 'voice-discarded'
 
 // storage: getItem/setItem. remove(file). sendFile(item, onState('progress' | 'transferred' | 'error', detail?)):
 // 'progress' with the percent the phone holds after every chunk ack, 'transferred' once it holds the whole
@@ -86,6 +88,11 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
     schedule()
   }
 
+  function discardedFiles() {
+    const stored = parseStored(storage.getItem(DISCARDED_KEY))
+    return Array.isArray(stored) ? stored : []
+  }
+
   // A recording whose page died before it was queued (reboot, app killed) joins the queue now.
   function recoverOrphans() {
     let names = []
@@ -94,7 +101,12 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
     } catch (e) {
       return
     }
-    Q.orphans(queue, names).forEach((file) => {
+    const discarded = discardedFiles()
+    const found = Q.orphans(queue, names, discarded)
+    found.remove.forEach(removeQuietly)
+    // A tombstone goes once its file is no longer on /data; an empty listing may be a failed readdir.
+    if (names.length) storage.setItem(DISCARDED_KEY, JSON.stringify(discarded.filter((f) => names.includes(f))))
+    found.recover.forEach((file) => {
       const bytes = fileSize(file)
       if (!bytes) return removeQuietly(file)
       const id = file.slice(4, -5)
@@ -111,6 +123,14 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
       if (!room.ok) return room
       const id = Q.newId(clock.now(), Math.random())
       return { ok: true, id, file: 'voz-' + id + '.opus' }
+    },
+    // A recording thrown away (BACK, a stray tap, no sound): tombstoned before the delete, so a file the
+    // Recorder writes again after stop() is deleted on the next open instead of sent.
+    discard(file) {
+      const discarded = discardedFiles()
+      // The last CAPACITY only: an empty /data never prunes the list (it reads like a failed readdir).
+      if (!discarded.includes(file)) storage.setItem(DISCARDED_KEY, JSON.stringify([...discarded, file].slice(-Q.CAPACITY)))
+      removeQuietly(file)
     },
     enqueue({ id, file, bytes, warning, wait }) {
       save(Q.add(queue, { id, file, bytes, warning, wait }, clock.now()))

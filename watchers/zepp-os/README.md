@@ -127,7 +127,11 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   recording starts only with room for a whole 10-minute note; a full queue
   refuses to record and says so; it never drops an old recording. A recording
   orphaned by a reboot or a killed app (its file on `/data`, no queue item)
-  joins the queue on the next start as "Recovered after a crash".
+  joins the queue on the next start as "Recovered after a crash". A note you
+  threw away (BACK, a tap under 1 s, no sound) is never one of them: its name
+  is written to `voice-discarded` before the delete, because the Recorder may
+  still be flushing after `stop()` and write the file again; such a file is
+  deleted on the next start, not sent.
 - **Order and retry:** one send at a time, the oldest note that is ready; a
   note waiting out its backoff (5 s, 10 s, 20 s... up to 5 min) never holds a
   newer one back. A BLE reconnect (ZML's `onBleChanged`, from `@zos/ble`
@@ -292,7 +296,10 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    within 3 s discards. Swipe away a 20 s recording: it shows in the queue and
    arrives. Stop a 30 s recording and press BACK at once, while "Saving…"
    shows: the note is kept and arrives (0.3.1 deleted it). The app does not
-   hang (reported on the GTR4).
+   hang (reported on the GTR4). Discard a 20 s note with BACK twice, then
+   close the app and open it again: the queue stays empty and nothing reaches
+   the bridge (a Recorder still flushing after `stop()` would have brought it
+   back as "Recovered after a crash" before 0.4.1).
 7. **A tap under 1 s** discards and does not join the queue. Cover the mic
    with a palm from the start: about a minute later "No sound heard" shows and
    nothing joins the queue. Talk 10 s, then keep quiet in a quiet room: the

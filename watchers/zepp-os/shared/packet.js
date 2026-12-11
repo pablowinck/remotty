@@ -56,7 +56,10 @@ export async function sendChunks({ id, total, read, request, onProgress = () => 
   let offset = 0
   let length = 0 // the first request carries no audio: the phone answers with what it already holds
   for (let tries = Math.ceil(total / CHUNK_BYTES) * 2 + 2; tries > 0; tries--) {
-    const packet = wrapChunk(id, offset, total, length ? read(offset, length) : new ArrayBuffer(0))
+    const chunk = length ? read(offset, length) : new ArrayBuffer(0)
+    // A short read (the file shrank or is still being written) would send zeros as audio.
+    if (chunk.byteLength !== length) throw new Error('short read: ' + chunk.byteLength + ' of ' + length)
+    const packet = wrapChunk(id, offset, total, chunk)
     let answer
     try {
       answer = await request(packet)
@@ -74,12 +77,17 @@ export async function sendChunks({ id, total, read, request, onProgress = () => 
 }
 
 // Phone side: rebuilds notes from chunks, at most `keep` at once (the oldest is dropped and the watch
-// resends it from 0). The bytes stay until forget(id), so a failed POST /voz is retried without BLE.
-// receive(chunk) → { next, audio? }: audio, an ArrayBuffer, whenever the note is complete.
+// resends it from 0). The bytes stay until delivered(id), so a failed POST /voz is retried without BLE.
+// The last DELIVERED_KEPT delivered ids are remembered: the watch may lose the voice.result and resend.
+// receive(chunk) → { next, audio?, delivered? }: audio, an ArrayBuffer, whenever the note is complete;
+// delivered: true for a note the bridge already took, answered at once with next = total.
+const DELIVERED_KEPT = 20
 export function createAssembler(keep = 4) {
   const notes = new Map()
+  const done = []
   return {
     receive({ id, offset, total, chunk }) {
+      if (done.includes(id)) return { next: total, delivered: true }
       let note = notes.get(id)
       if (!note || note.total !== total) {
         if (offset !== 0) return { next: 0 }
@@ -94,8 +102,10 @@ export function createAssembler(keep = 4) {
       }
       return note.have === total ? { next: total, audio: note.bytes.buffer } : { next: note.have }
     },
-    forget(id) {
+    delivered(id) {
       notes.delete(id)
+      if (!done.includes(id)) done.push(id)
+      if (done.length > DELIVERED_KEPT) done.shift()
     },
   }
 }

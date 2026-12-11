@@ -19,10 +19,12 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
   let reported = ''
 
   // report goes over BLE to the phone: only when the summary changes, not on every chunk ack.
-  function save(updated) {
+  // persist false: a chunk ack only moves `percent`/`since`, kept in memory (about 40 flash writes a
+  // note otherwise); a crash that loses them is what onOpen/releaseStuck already handle.
+  function save(updated, persist = true) {
     if (updated === queue) return
     queue = updated
-    storage.setItem(KEY, JSON.stringify(queue))
+    if (persist) storage.setItem(KEY, JSON.stringify(queue))
     const summary = JSON.stringify(Q.summary(queue))
     if (summary !== reported) report(JSON.parse(summary))
     reported = summary
@@ -32,7 +34,7 @@ export function createVoice({ storage, remove, sendFile, clock, report = () => {
   function apply(id, event) {
     const r = Q.transition(queue, id, event, clock.now())
     // Saved before the delete: a crash in between leaves an orphan file, never a lost recording.
-    save(r.queue)
+    save(r.queue, event.type !== 'progress')
     if (r.remove) removeQuietly(r.remove)
   }
 

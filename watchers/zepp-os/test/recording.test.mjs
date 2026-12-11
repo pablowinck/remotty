@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MAX_RECORDING_MS, WARN_AT_MS, KEEP_MS, NOTE_MAX_BYTES, READ_MS, SAVE_CAP_MS,
-  recordingEnd, onLeave, backAction, clock, clockText, fileReady,
+  recordingEnd, onLeave, backAction, clock, clockText, fileReady, queueWait, ignoreStop, stepElapsed, STOP_GUARD_MS, MAX_STEP_MS,
 } from '../shared/recording.js'
 import { BACK_AGAIN_MS } from '../shared/keys.js'
 
@@ -68,4 +68,27 @@ test('fileReady: the cap queues whatever there is, at exactly 3 s', () => {
   assert.equal(fileReady({ readings, stoppedAt: null, since: t, now: t + SAVE_CAP_MS }), 'cap')
   assert.equal(fileReady({ readings, stoppedAt: t, since: t, now: t + SAVE_CAP_MS }), 'cap')
   assert.equal(SAVE_CAP_MS, 3000)
+})
+
+// 0.3.2: a note queued on 'cap' was sent at once, its size taken while the Recorder still flushed it.
+test('queueWait: a note saved on the cap waits out the flush before it is sent', () => {
+  assert.equal(queueWait('cap'), SAVE_CAP_MS)
+  assert.equal(queueWait('ready'), 0)
+})
+
+// A double tap opens the page and its second tap would stop (and drop) the new note.
+test('ignoreStop: taps right after the page opens do not stop it', () => {
+  assert.equal(ignoreStop(STOP_GUARD_MS - 1), true)
+  assert.equal(ignoreStop(STOP_GUARD_MS), false)
+  assert.equal(ignoreStop(0), true)
+  assert.equal(ignoreStop(-1), false, 'a clock set back never blocks the stop')
+  assert.ok(STOP_GUARD_MS < 1000, 'shorter than the stray-tap discard, so a real stop still works')
+})
+
+// A time sync can move the watch's clock mid-recording.
+test('stepElapsed: a clock set back counts 0, a jump forward at most MAX_STEP_MS', () => {
+  assert.equal(stepElapsed(5000, 1e6, 1e6 + 1000), 6000, 'a normal tick')
+  assert.equal(stepElapsed(5000, 1e6, 1e6 + MAX_STEP_MS), 5000 + MAX_STEP_MS, 'a late tick counts whole')
+  assert.equal(stepElapsed(5000, 1e6, 1e6 + 3600e3), 5000 + MAX_STEP_MS, 'an hour forward does not hit the limit')
+  assert.equal(stepElapsed(5000, 1e6, 1e6 - 3600e3), 5000, 'an hour back does not run past it')
 })

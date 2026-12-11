@@ -16,6 +16,7 @@ export const STUCK_MS = 3 * 60 * 1000
 // BLE errors never count: a phone out of range is not a broken note.
 export const MAX_ATTEMPTS = 8
 const IN_TRANSIT = ['transferring', 'sending']
+const BACKOFF_CAP_MS = 5 * 60 * 1000
 // 4xx the bridge may lift by itself (timeout, a duplicate still being delivered, rate limit).
 const TRANSIENT = [408, 409, 429]
 
@@ -63,11 +64,13 @@ export function add(queue, { id, file, bytes, warning, wait = 0 }, now) {
 export function next(queue, now) {
   if (queue.pause) return null
   if (queue.items.some((i) => IN_TRANSIT.includes(i.state))) return null
-  return queue.items.find((i) => i.state === 'recorded' && (i.retryAt || 0) <= now) || null
+  // A retryAt further off than any backoff means the clock was set back: it is due now.
+  const due = (i) => (i.retryAt || 0) <= now || i.retryAt - now > BACKOFF_CAP_MS
+  return queue.items.find((i) => i.state === 'recorded' && due(i)) || null
 }
 
 export function backoff(attempts) {
-  return Math.min(5000 * 2 ** Math.max(attempts - 1, 0), 5 * 60 * 1000)
+  return Math.min(5000 * 2 ** Math.max(attempts - 1, 0), BACKOFF_CAP_MS)
 }
 
 export function classify(status) {
@@ -128,10 +131,10 @@ export function transition(queue, id, event, now) {
 }
 
 // An item in transit since before `limit` lost its answer (app closed, side service gone):
-// back to recorded. On app start pass Infinity; the bridge's X-Voz-Id makes the resend safe.
+// back to recorded. So is one whose `since` is in the future: the clock was set back (time sync). On app start pass Infinity; the bridge's X-Voz-Id makes the resend safe.
 export function releaseStuck(queue, limit, now) {
   const items = queue.items.map((i) =>
-    IN_TRANSIT.includes(i.state) && (i.since || 0) <= limit ? { ...i, ...backToRecorded(i, 'no answer', now) } : i,
+    IN_TRANSIT.includes(i.state) && ((i.since || 0) <= limit || i.since > now) ? { ...i, ...backToRecorded(i, 'no answer', now) } : i,
   )
   return { ...queue, items }
 }
@@ -157,16 +160,19 @@ export function retryFailed(queue) {
   return { pause: null, items: [...items.filter((i) => !crashedTwice(i)), ...items.filter(crashedTwice)] }
 }
 
+// Lifts a backoff, never the first wait of a note the Recorder may still be flushing (add's `wait`).
+const lift = (i) => (i.attempts ? { ...i, retryAt: 0 } : i)
+
 // A BLE reconnect: lift the 401 pause and every backoff wait.
 export function resume(queue) {
-  return { pause: null, items: queue.items.map((i) => (i.state === 'recorded' ? { ...i, retryAt: 0 } : i)) }
+  return { pause: null, items: queue.items.map((i) => (i.state === 'recorded' ? lift(i) : i)) }
 }
 
 // A working /estado (every 30 s while the app is open) proves the bridge, not BLE: lift the 401 pause
 // and the wait of notes that failed on the bridge's side, but keep the backoff of a failing BLE transfer.
 export function bridgeOk(queue) {
   const ready = (i) => i.state === 'recorded' && !/^BLE/.test(String(i.lastError || ''))
-  return { pause: null, items: queue.items.map((i) => (ready(i) ? { ...i, retryAt: 0 } : i)) }
+  return { pause: null, items: queue.items.map((i) => (ready(i) ? lift(i) : i)) }
 }
 
 export function clearFailed(queue) {
@@ -183,11 +189,12 @@ export function orphans(queue, names) {
 }
 
 // Milliseconds until the queue needs another look (backoff over, or an item stuck in transit), or null.
+// Never longer than STUCK_MS or the backoff cap: a clock set back by hours must not freeze the queue.
 export function nextWait(queue, now) {
   if (queue.pause) return null
   const moving = queue.items.find((i) => IN_TRANSIT.includes(i.state))
-  if (moving) return Math.max((moving.since || 0) + STUCK_MS - now, 0)
-  const waits = queue.items.filter((i) => i.state === 'recorded').map((i) => Math.max((i.retryAt || 0) - now, 0))
+  if (moving) return Math.min(Math.max((moving.since || 0) + STUCK_MS - now, 0), STUCK_MS)
+  const waits = queue.items.filter((i) => i.state === 'recorded').map((i) => Math.min(Math.max((i.retryAt || 0) - now, 0), BACKOFF_CAP_MS))
   return waits.length ? Math.min(...waits) : null
 }
 

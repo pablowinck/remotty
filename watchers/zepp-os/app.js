@@ -42,8 +42,9 @@ function sendFile(item, onState) {
   const fd = openSync({ path: item.file, flag: O_RDONLY })
   const read = (offset, length) => {
     const buffer = new ArrayBuffer(length)
-    readSync({ fd, buffer, options: { position: offset } })
-    return buffer
+    const got = readSync({ fd, buffer, options: { position: offset } })
+    // sendChunks refuses a short read; a firmware that returns no count keeps the whole buffer.
+    return typeof got === 'number' && got < length ? buffer.slice(0, Math.max(got, 0)) : buffer
   }
   // A Buffer, not the ArrayBuffer: ZML's request takes a plain object (an ArrayBuffer too) for JSON-RPC.
   const request = (packet) => globalData.messaging.request(Buffer.from(packet), { timeout: CHUNK_TIMEOUT_MS })

@@ -52,6 +52,8 @@ test('tabLine: icon and a name cut at 18', () => {
   assert.equal(tabLine({ nome: 'build', icon: '?' }), '?  build')
   assert.equal(tabLine({ nome: 'a'.repeat(18), icon: '!' }), '!  ' + 'a'.repeat(18))
   assert.equal(tabLine({ nome: 'a'.repeat(19), icon: '!' }), '!  ' + 'a'.repeat(17) + '…')
+  assert.equal(tabLine({ nome: 'a'.repeat(16) + '🚀🚀🚀', icon: '!' }), '!  ' + 'a'.repeat(16) + '🚀…', 'an emoji at the cut stays whole')
+  assert.equal(tabLine({ nome: '🚀'.repeat(18), icon: '!' }), '!  ' + '🚀'.repeat(18), '18 emoji fit')
 })
 
 test('counts, through the translator', () => {
@@ -90,6 +92,7 @@ test('fontSize: 32, 28, then 24 (the floor)', () => {
   assert.equal(fontSize('a'.repeat(151)), 24)
   assert.equal(fontSize('a'.repeat(400)), 24)
   assert.equal(fontSize(null), 32)
+  assert.equal(fontSize('🚀'.repeat(100)), 32, 'an emoji counts once')
 })
 
 test('errorKind and the short status line (fits the curved top edge)', () => {

@@ -151,7 +151,13 @@ can be down: BLE to the phone, or the phone's network (no Tailscale, no signal).
   phone holds the whole note (`transferring` → `sending`) it keeps it until the
   bridge answers 2xx, retrying `POST /voz` from its copy, and the bridge's
   verdict follows as `voice.result`; a 2xx that arrives after the watch gave
-  up on the transfer still counts. 0.2.0 used TransferFile (`sendFile`) and
+  up on the transfer still counts. The phone remembers the last 20 notes it
+  delivered: if that `voice.result` is lost, the watch's resend gets
+  `next = total` on its first, empty request and the 200 again, never the
+  whole note over BLE. A note saved without the Recorder's STOP event (the 3 s
+  cap) waits 3 s more before its first send, also across a reconnect: the
+  sender takes the file's size when it starts. A chunk ack updates the queue in
+  memory only; the queue is written to `LocalStorage` on state changes. 0.2.0 used TransferFile (`sendFile`) and
   the T-Rex 3 rebooted on it.
 - **Crash guard:** a note still `transferindo` when the app starts means the
   app died while the watch was sending it (a clean exit turns it back into
@@ -189,11 +195,12 @@ physical keys do the rest, and every result is felt as a vibration.
   while it waits, also after a failed answer, and go away once answered. An
   error never replaces the last reply: it is kept in `LocalStorage` and
   greyed. A first run with nothing set up says where to add the bridge. Three
-  dots by the right edge show which of the three screens you are on.
+  dots by the right edge (radius 6, the current one white) show which of the
+  three screens you are on and are the cue that UP/DOWN page.
 - **Tabs:** only `esperando`, `alerta`, `ocupada`, at most 5, then "+N · 41 idle".
 - **Queue:** "2 waiting", "1 failed", the last error in words ("Too short or silent",
   "Phone not reachable"…), "Sending 45%" or the bridge status, and the app version. With failed
-  notes it shows "Hold UP retry · hold DOWN clear" and two arcs by the keys: white
+  notes it shows "Hold UP to retry · DOWN to clear" and two arcs by the keys: white
   by UP, red by DOWN. Yes/no never answers here, even while a question waits.
 - **Recording:** starts on open, a ring fills over 10 minutes, the clock
   counts up. At 9:30 the warning cue plays, the ring turns amber and the clock
@@ -288,7 +295,7 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
    screen; hold DOWN: it vibrates and asks, hold DOWN again within 5 s: it
    clears. With two failed notes, record a third while the phone is reachable:
    it arrives at once (0.2.2 held it behind the failed ones).
-   Crash guard: the queue screen shows `v0.3.2` at the bottom; a recording
+   Crash guard: the queue screen shows `v0.3.3` at the bottom; a recording
    stopped with the phone reachable goes out without a reboot.
    Long note: record 10 minutes with the phone reachable; it arrives once, with
    no reboot. Lower the wrist on the home screen while it sends: the screen
@@ -307,7 +314,8 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
     the last reply stays on screen.
 11. **47 idle and 2 waiting:** the tabs screen shows only the 2 and "47 idle".
 12. **A 200-character reply** fits the home screen without being cut by the
-    round edge. A longer one from another bridge is cut to 200 with `…`; an
+    round edge, and so does a 200-character amber question (the reply box
+    narrows to x 115–415 for the yes/no hints). A longer one from another bridge is cut to 200 with `…`; an
     empty one reads "No reply yet".
 13. **Settings page:** in the Zepp app, Settings shows the status in green
     ("Connected · N tabs"); a wrong token turns it red after "Test
@@ -372,7 +380,8 @@ page showed the bridge's reply over the tailnet). The rest is not yet.*
   the side service writes to `settingsStorage` ("the Settings App is
   responsive", [Settings Storage](https://docs.zepp.com/docs/reference/app-settings-api/settings-storage/));
   "Test connection" writes `test`, which the side service hears in
-  `onSettingsChange`.
+  `onSettingsChange`; a change to `url` or `token` runs the same test, so a
+  bad one turns the status red without a tap.
 - **Screen on while recording:** `setPageBrightTime` resets with the page;
   `pauseDropWristScreenOff`/`pausePalmScreenOff` are reset by the page when it
   stops. The forum's T-Rex 2 fix ([discussions #396](https://github.com/orgs/zepp-health/discussions/396))
@@ -421,3 +430,18 @@ raise them again.
   page already wrote (`ultimo-estado`, `respondido`) and the recording's file
   name (`voz-<id>.opus`): renaming them would break the bridge or strand data
   already on the watch. Everything else in the code is English.
+- **No jitter on the backoff.** Jitter spreads the retries of many clients
+  hitting one server; here one watch sends to one phone, one note at a time,
+  so there is nobody to fall in step with.
+- **The Settings page keeps its light colours.** The Settings App API docs
+  were not checked for a dark-theme hook, and a guess could leave dark text on
+  a dark page. A wrong URL or token now shows at once in the status line (the
+  side service tests every change), which is what "no feedback" meant.
+- **"BACK again to exit" stays that short.** It flashes on the status line on
+  the curved top edge, where about 18 characters fit; "Press BACK again to
+  exit" would be cut.
+- **The sender does not re-stat the file before the last chunk.** A note
+  saved without the STOP event waits out one more save cap before it is sent
+  (`queueWait`), and a short read fails the attempt instead of sending zeros;
+  re-reading the size mid-transfer would change `total` under the phone's
+  copy.

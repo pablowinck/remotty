@@ -35,8 +35,10 @@ export function relevantTabs(tabs, max = 5) {
   }
 }
 
+// By characters, not UTF-16 units: an emoji cut in half shows as a box.
 export function tabLine(tab) {
-  const name = tab.nome.length > 18 ? tab.nome.slice(0, 17) + '…' : tab.nome
+  const chars = Array.from(tab.nome)
+  const name = chars.length > 18 ? chars.slice(0, 17).join('') + '…' : tab.nome
   return tab.icon + '  ' + name
 }
 
@@ -74,7 +76,7 @@ export function queueBadge({ pending, failed, pause }, t = identity) {
 
 // The reply is cut at ~200 characters by the central's hook; 24 is the smallest size the Zepp guide allows.
 export function fontSize(text) {
-  const n = String(text || '').length
+  const n = Array.from(String(text || '')).length
   if (n <= 100) return 32
   if (n <= 150) return 28
   return 24

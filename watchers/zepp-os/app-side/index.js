@@ -64,9 +64,10 @@ AppSideService(
       if (msg && msg.method === 'voice.queue') this.settings.setItem('queue', JSON.stringify(msg.params || {}))
     },
 
-    // The Settings page's "Test connection" writes a fresh value to `test`.
+    // The Settings page's "Test connection" writes a fresh value to `test`; a new URL or token is
+    // tested at once too, so a bad one shows on the page without a tap.
     onSettingsChange({ key }) {
-      if (key === 'test') this.state().catch(() => {})
+      if (['test', 'url', 'token'].includes(key)) this.state().catch(() => {})
     },
 
     // One chunk of a voice note (shared/packet.js). The answer says which offset the phone wants next;
@@ -80,7 +81,9 @@ AppSideService(
       }
       const got = notes.receive(part)
       res(null, { ok: true, next: got.next }, { dataType: 'json' })
-      if (got.audio) this.postVoice(part.id, got.audio)
+      // The watch lost the 2xx's voice.result: say it again instead of taking the whole note over BLE.
+      if (got.delivered) this.reportVoice(part.id, 200, null)
+      else if (got.audio) this.postVoice(part.id, got.audio)
     },
 
     // The watch deletes its copy only on status 2xx: no network here means status 0, a retry later.
@@ -90,7 +93,7 @@ AppSideService(
       posting.add(id)
       this.callBridge('voz', audio.slice(0, wholeFrames(audio)), id)
         .then(() => {
-          notes.forget(id)
+          notes.delivered(id)
           this.reportVoice(id, 200, null)
         })
         .catch((e) => this.reportVoice(id, e.status || 0, errorText(e)))

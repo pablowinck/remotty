@@ -49,8 +49,8 @@ msgstr "Conectado"
 msgid "Hold DOWN again to clear"
 msgstr "Segure DOWN de novo para limpar"
 
-msgid "Hold UP retry · hold DOWN clear"
-msgstr "Segure UP reenvia · DOWN limpa"
+msgid "Hold UP to retry · DOWN to clear"
+msgstr "Segure UP: reenviar · DOWN: limpar"
 
 msgid "Just now"
 msgstr "Agora"
@@ -188,7 +188,7 @@ msgid "Bridge error"
 msgstr "Erro na ponte"
 
 msgid "Bridge down"
-msgstr "Ponte fora"
+msgstr "Ponte fora do ar"
 
 msgid "Wrong token (HTTP 401)"
 msgstr "Token errado (HTTP 401)"

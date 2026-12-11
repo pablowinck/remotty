@@ -4,7 +4,7 @@ import { create, id, codec } from '@zos/media'
 import { statSync, rmSync } from '@zos/fs'
 import { KEY_SELECT, KEY_BACK, KEY_EVENT_CLICK } from '@zos/interaction'
 import { BasePage } from '@zeppos/zml/base-page'
-import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clockText, fileReady } from '../shared/recording'
+import { MAX_RECORDING_MS, BYTES_PER_S, READ_MS, SAVE_CAP_MS, recordingEnd, onLeave, backAction, clockText, fileReady, queueWait, ignoreStop, stepElapsed } from '../shared/recording'
 import { COLOR, text, fullScreen, arc, keepLit, releaseLit } from '../shared/ui'
 import { t } from '../shared/i18n'
 
@@ -12,7 +12,7 @@ const app = () => getApp()._options
 // The screen stays on for the whole recording: the docs (setWakeUpRelaunch) say the system exits a mini
 // app 10 s after its screen goes off, which would cut the note there (README, "Decisions"). The battery
 // cost is kept down by a 1 s tick instead of 0.2.x's 250 ms; the tick reads the clock, so a late one
-// still stops the note at the limit.
+// still stops the note at the limit, and adds up the steps, so a clock set back or forward does not.
 const LIT_MS = MAX_RECORDING_MS + 5000
 const TICK_MS = 1000
 
@@ -24,6 +24,7 @@ Page(
   BasePage({
     build() {
       app().globalData.talkOpen = true
+      this.builtAt = Date.now()
       fullScreen(0, () => this.stop())
       arc(0, 0, 360, COLOR.ring, 12)
       this.ring = arc(0, 270, 270, COLOR.red, 12)
@@ -50,7 +51,8 @@ Page(
         return this.fail(t('Mic unavailable'), t('Check app permissions'))
       }
       if (!this.recording) return
-      this.startedAt = Date.now()
+      this.elapsed = 0
+      this.lastAt = Date.now()
       keepLit(LIT_MS)
       app().vibrate('SHORT_STRONG')
       this.timer = setInterval(() => this.tick(), TICK_MS)
@@ -74,8 +76,16 @@ Page(
       this.fail(t('Mic unavailable'), t('Check app permissions'))
     },
 
+    // The recording's length so far (shared/recording.js stepElapsed).
+    measure() {
+      const now = Date.now()
+      this.elapsed = stepElapsed(this.elapsed, this.lastAt, now)
+      this.lastAt = now
+      return this.elapsed
+    },
+
     tick() {
-      const ms = Date.now() - this.startedAt
+      const ms = this.measure()
       const end = recordingEnd(ms)
       if (end === 'limit') return this.stop('LIMIT')
       if (end === 'warn' && !this.warned) {
@@ -96,7 +106,7 @@ Page(
       }
       if (key !== KEY_BACK) return false
       const now = Date.now()
-      const recordingMs = this.recording ? now - this.startedAt : null
+      const recordingMs = this.recording ? this.measure() : null
       const action = backAction({ recordingMs, saving: Boolean(this.saving), backAt: this.backAt ?? null, now })
       // If the system leaves the page even on 'confirm', onDestroy keeps the note.
       if (action === 'confirm') {
@@ -111,12 +121,14 @@ Page(
       return false
     },
 
-    // Stop, wait for the file, queue; under 1 s it was a stray tap, thrown away. Taps while saving do nothing.
+    // Stop, wait for the file, queue; under 1 s it was a stray tap, thrown away. Taps while saving do nothing,
+    // nor the second tap of the double tap that opened the page (STOP_GUARD_MS).
     // done: the vibration once queued; 'LIMIT' says "cut at the limit", unlike a stop the user made.
     stop(done = 'NOTIFICATION') {
       if (this.saving) return
+      if (ignoreStop(Date.now() - this.builtAt)) return
       if (!this.recording) return back()
-      const ms = Date.now() - this.startedAt
+      const ms = this.measure()
       const recording = this.close()
       if (recordingEnd(ms) === 'short') return this.drop(recording.file, 'DURATION')
       this.saving = { ...recording, done }
@@ -139,7 +151,7 @@ Page(
       const bytes = this.readings[this.readings.length - 1].bytes
       if (!bytes) return this.nothingRecorded(file)
       const warning = r === 'cap' ? (this.stoppedAt === null ? 'no STOP event in 3 s' : 'file still growing at 3 s') : undefined
-      this.voice.enqueue({ id: voiceId, file, bytes, warning })
+      this.voice.enqueue({ id: voiceId, file, bytes, warning, wait: queueWait(r) })
       app().vibrate(done)
       back()
     },
@@ -175,7 +187,7 @@ Page(
         return this.enqueueAsIs(voiceId, file, 'saving cut short: page closed')
       }
       if (!this.recording) return
-      const ms = Date.now() - this.startedAt
+      const ms = this.measure()
       if (onLeave(ms) === 'discard') return this.discard()
       const { id: voiceId, file } = this.close()
       this.enqueueAsIs(voiceId, file, 'page closed while recording', ms)

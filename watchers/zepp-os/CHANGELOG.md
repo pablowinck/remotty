@@ -5,6 +5,33 @@ All notable changes to the remotty Zepp OS watch app. The format follows
 [Semantic Versioning](https://semver.org) (policy in the README, "Versions").
 `code` is `app.json`'s `version.code`, one more for every published version.
 
+## [0.3.3] - 2026-12-10 (code 9)
+
+### Fixed
+
+- **A long note saved without the Recorder's STOP event is no longer sent
+  cut short.** It waits 3 s more before its first send (a reconnect or a
+  working `/estado` no longer skips that wait), and a short file read fails
+  the attempt instead of sending zero bytes as audio.
+- **A lost "delivered" no longer costs the whole note again over BLE:** the
+  phone remembers the last 20 notes it delivered and answers a resend at once
+  with the 200.
+- **A watch clock set back (time sync) no longer freezes the queue** for
+  hours, and no longer stops a recording early or lets it run past 10 minutes:
+  the length is added up tick by tick.
+- **A double tap that opens the recording no longer stops and drops it:** taps
+  in the first 0.6 s are ignored.
+- **Tab names with emoji** are cut between characters, not inside one, and
+  emoji count once toward the reply's font size.
+- **A long amber question stays inside the round edge** (the reply box is
+  10 px narrower while the yes/no hints show).
+- **The page dots are larger and brighter**, the only cue that UP/DOWN page.
+- **Clearer copy:** "Hold UP to retry · DOWN to clear", "Ponte fora do ar".
+- **Settings tests a new URL or token at once**, so a bad one shows without
+  "Test connection".
+- **Fewer flash writes:** a chunk ack updates the queue in memory only, about
+  40 writes fewer per 10-minute note.
+
 ## [0.3.2] - 2026-12-10 (code 8)
 
 ### Fixed

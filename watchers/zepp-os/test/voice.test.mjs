@@ -74,6 +74,29 @@ test('one at a time, oldest ready first; one in backoff does not hold the next b
   assert.equal(Q.next(Q.resume(q), T0).id, 'a', 'resume skips the backoff')
 })
 
+// A time sync from the phone can set the watch's clock back by hours mid-send.
+test('a clock set back never freezes the queue', () => {
+  const moving = step(withNotes('a', 'b'), 'a', { type: 'transferring' }, T0)
+  const back = T0 - 3 * 3600 * 1000
+  assert.equal(Q.nextWait(moving, back), Q.STUCK_MS, 'the stuck check comes within STUCK_MS, not hours')
+  assert.equal(stateOf(Q.releaseStuck(moving, back - Q.STUCK_MS, back), 'a'), 'recorded', 'a since in the future is stuck')
+  assert.equal(stateOf(Q.releaseStuck(moving, T0 - 1, T0), 'a'), 'transferring', 'since == now is not')
+  const waiting = withNotes('b')
+  assert.equal(Q.nextWait(waiting, back), 5 * 60 * 1000, 'a retryAt hours ahead waits no longer than the backoff cap')
+  assert.equal(Q.next(waiting, back).id, 'b', 'and is due at once')
+  const backingOff = Q.add(Q.empty(), { id: 'c', file: 'c', bytes: 1, wait: 5 * 60 * 1000 }, T0)
+  assert.equal(Q.next(backingOff, T0), null, 'a wait within the cap is still kept')
+})
+
+// 0.3.2: a note saved on the cap went out at once, its size read while the Recorder still flushed it.
+test('the save wait of a new note survives a BLE reconnect and a working /estado', () => {
+  const q = Q.add(Q.empty(), { id: 'a', file: 'a', bytes: 1, warning: 'no STOP event in 3 s', wait: 3000 }, T0)
+  assert.equal(Q.next(q, T0), null)
+  assert.equal(Q.next(Q.resume(q), T0), null, 'resume keeps it')
+  assert.equal(Q.next(Q.bridgeOk(q), T0), null, 'bridgeOk keeps it')
+  assert.equal(Q.next(q, T0 + 3000).id, 'a')
+})
+
 test('backoff grows and is capped', () => {
   assert.equal(Q.backoff(1), 5000)
   assert.equal(Q.backoff(2), 10000)
@@ -318,13 +341,15 @@ test('createVoice: after a reboot mid-send the item is resent, then the next one
 })
 
 test('createVoice: a failed transfer retries after the backoff; progress keeps it in transit', () => {
-  const { voice, sent, advance, item, reports } = mount()
+  const { voice, sent, advance, item, reports, mem } = mount()
   voice.enqueue({ id: 'a', file: 'a.opus', bytes: 1 })
   const before = reports.length
   assert.equal(item('a').percent, 0, 'a new transfer starts at 0%')
+  const writes = mem['voice-queue']
   for (let i = 0; i < 40; i++) sent[0].onState('progress', i * 2)
   assert.equal(item('a').state, 'transferring')
-  assert.equal(item('a').percent, 78, 'the last ack\'s percent, for the screens')
+  assert.equal(voice.pending()[0].percent, 78, 'the last ack\'s percent, for the screens')
+  assert.equal(mem['voice-queue'], writes, 'chunk acks are kept in memory, not written to flash')
   assert.equal(reports.length, before, 'chunk acks do not report the queue to the phone')
   sent[0].onState('error', 'BLE: timeout')
   assert.equal(item('a').state, 'recorded')

@@ -49,8 +49,8 @@ msgstr "Connected"
 msgid "Hold DOWN again to clear"
 msgstr "Hold DOWN again to clear"
 
-msgid "Hold UP retry · hold DOWN clear"
-msgstr "Hold UP retry · hold DOWN clear"
+msgid "Hold UP to retry · DOWN to clear"
+msgstr "Hold UP to retry · DOWN to clear"
 
 msgid "Just now"
 msgstr "Just now"

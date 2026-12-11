@@ -106,9 +106,24 @@ test('the assembler restarts a note it does not know from 0 and keeps a bounded 
   resized.receive({ id: 'r', offset: 0, total: 8, chunk: new ArrayBuffer(4) })
   assert.deepEqual(resized.receive({ id: 'r', offset: 0, total: 6, chunk: new ArrayBuffer(4) }), { next: 4 }, 'a new size starts over')
   assert.equal(resized.receive({ id: 'r', offset: 4, total: 6, chunk: new ArrayBuffer(2) }).audio.byteLength, 6)
+})
+
+// The watch can lose the voice.result of a 2xx and resend: it must not cross BLE again (~1.3 MB).
+test('the assembler answers a delivered note at once, for the last 20 delivered', () => {
+  const a = createAssembler()
   a.receive({ id: 'w', offset: 0, total: 2, chunk: new ArrayBuffer(2) })
-  a.forget('w')
-  assert.deepEqual(a.receive({ id: 'w', offset: 0, total: 2, chunk: new ArrayBuffer(0) }), { next: 0 })
+  a.delivered('w')
+  assert.deepEqual(a.receive({ id: 'w', offset: 0, total: 2, chunk: new ArrayBuffer(0) }), { next: 2, delivered: true })
+  for (let i = 0; i < 19; i++) a.delivered('d' + i)
+  assert.equal(a.receive({ id: 'w', offset: 0, total: 2, chunk: new ArrayBuffer(0) }).delivered, true, '20th newest still known')
+  a.delivered('d19')
+  assert.deepEqual(a.receive({ id: 'w', offset: 0, total: 2, chunk: new ArrayBuffer(0) }), { next: 0 }, 'the 21st is forgotten')
+})
+
+test('sendChunks refuses a short read instead of sending zeros', async () => {
+  const bytes = note(CHUNK_BYTES + 10)
+  const short = (offset, length) => bytes.slice(offset, offset + length - 1).buffer
+  await assert.rejects(sendChunks({ id: 'sr', total: bytes.length, read: short, request: phone().request }), /short read/)
 })
 
 // A note kept when its page died may end mid-frame; the bridge refuses a frame running past the end.

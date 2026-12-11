@@ -37,8 +37,9 @@ Page(
       this.buildHome(0)
       this.buildTabs(480)
       this.buildQueue(960)
-      // A page indicator by the right edge: each screen draws its own three dots, its own one white.
-      ;[0, 1, 2].forEach((s) => [0, 1, 2].forEach((i) => dot(456, s * 480 + 216 + i * 24, i === s ? COLOR.white : COLOR.dot)))
+      // A page indicator by the right edge, the only cue that UP/DOWN page: each screen draws its own three
+      // dots, its own one white. Radius 6 and grey, not 4 and dark grey: 0.3.2's were lost outdoors.
+      ;[0, 1, 2].forEach((s) => [0, 1, 2].forEach((i) => dot(456, s * 480 + 216 + i * 24, i === s ? COLOR.white : COLOR.grey)))
       this.releaseKeys = app().keys((key, ev) => this.onKey(key, ev))
       this.stopQueue = this.voice.onChange(() => this.drawQueue())
       this.last = this.read('ultimo-estado')
@@ -77,7 +78,7 @@ Page(
       this.queueStatus = text(60, y + 270, 360, 32, 24, COLOR.grey, '')
       this.retryArc = arc(y, 195, 225, COLOR.white)
       this.clearArc = arc(y, 135, 165, COLOR.red)
-      this.clearHint = text(80, y + 320, 320, 60, 24, COLOR.grey, t('Hold UP retry · hold DOWN clear'))
+      this.clearHint = text(80, y + 320, 320, 60, 24, COLOR.grey, t('Hold UP to retry · DOWN to clear'))
       text(170, y + 400, 140, 32, 24, COLOR.grey, 'v' + VERSION)
     },
 
@@ -125,7 +126,8 @@ Page(
       const question = this.pending()
       const body = reply ? reply.texto : this.last ? t('No reply yet') : coldStartText(this.error, t)
       const color = this.error ? COLOR.grey : question ? COLOR.amber : COLOR.white
-      const box = question ? { x: 115, w: 310 } : { x: 60, w: 360 }
+      // 115 + 300: at y=80 the circle's right edge is at x≈419, so the top corners stay on the glass.
+      const box = question ? { x: 115, w: 300 } : { x: 60, w: 360 }
       setProps(this.reply, { ...box, y: 80, h: 260, text: body, color, text_size: fontSize(body) })
       ;[this.yesArc, this.noArc, this.yesHint, this.noHint].forEach((w) => show(w, question))
       this.drawStatus()
@@ -246,7 +248,7 @@ Page(
 
     disarm() {
       this.armed = null
-      this.clearHint.setProperty(hmUI.prop.TEXT, t('Hold UP retry · hold DOWN clear'))
+      this.clearHint.setProperty(hmUI.prop.TEXT, t('Hold UP to retry · DOWN to clear'))
     },
 
     // The wire words stay Portuguese: they are what POST /resposta types into the agent. One answer in

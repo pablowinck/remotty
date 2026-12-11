@@ -6,11 +6,25 @@ export const MAX_RECORDING_MS = 10 * 60 * 1000
 export const WARN_BEFORE_MS = 30000
 export const WARN_AT_MS = MAX_RECORDING_MS - WARN_BEFORE_MS
 export const SHORT_MS = 1000
+// A double tap opens the page and lands its second tap on the stop button: ignore taps this early.
+export const STOP_GUARD_MS = 600
 // Longer than this, leaving the page keeps the note: one stray BACK or swipe must not lose minutes of speech.
 export const KEEP_MS = 10000
 // The T-Rex 3 records SILK wideband in 60 ms Opus packets, about 2 KB/s with the Zepp container.
 export const BYTES_PER_S = 2200
 export const NOTE_MAX_BYTES = (MAX_RECORDING_MS / 1000) * BYTES_PER_S
+
+// ms since the page opened, by the wall clock: one set back reads negative, and must not block every stop.
+export function ignoreStop(ms) {
+  return ms >= 0 && ms < STOP_GUARD_MS
+}
+
+// The recording's length, summed tick by tick: the wall clock can jump (time sync from the phone), so
+// a step back counts 0 and a step forward at most MAX_STEP_MS. A late tick (up to 5 s) still counts whole.
+export const MAX_STEP_MS = 5000
+export function stepElapsed(elapsed, lastAt, now) {
+  return elapsed + Math.min(Math.max(now - lastAt, 0), MAX_STEP_MS)
+}
 
 export function recordingEnd(ms) {
   if (ms < SHORT_MS) return 'short'
@@ -57,4 +71,10 @@ export function fileReady({ readings, stoppedAt, since, now }) {
   const after = readings.filter((r) => r.at > stoppedAt).slice(-2)
   if (after.length < 2 || !after[1].bytes) return 'wait'
   return after[0].bytes === after[1].bytes ? 'ready' : 'wait'
+}
+
+// ms before the queue may send a saved note. On 'cap' the Recorder may still be flushing, and the
+// sender takes the file's size when it starts: sending at once cut a long note short.
+export function queueWait(r) {
+  return r === 'cap' ? SAVE_CAP_MS : 0
 }

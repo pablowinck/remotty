@@ -184,3 +184,30 @@ func TestClosingTheLastWindowKeepsTheFolders(t *testing.T) {
 		}
 	}
 }
+
+// Close (the confirm menu, MCP close_agent) skipped the guard CloseUndoable has:
+// killing the only window ended the session and its folder list with it.
+func TestCloseOfTheLastWindowKeepsTheFolders(t *testing.T) {
+	tm := newTestTmux(t)
+	windows, err := tm.List()
+	if err != nil || len(windows) != 1 {
+		t.Fatalf("list = %v, %v; want the one window Ensure made", windows, err)
+	}
+	if err := tm.AddFolder("jobs"); err != nil {
+		t.Fatal(err)
+	}
+	// Anchor by name: a tmux server that died with the session reuses the id.
+	if err := tm.Rename(windows[0].ID, "doomed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tm.Close(windows[0].ID); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	after, err := tm.List()
+	if err != nil || len(after) != 1 || after[0].Name == "doomed" {
+		t.Fatalf("after close = %v, %v; want only a fresh shell", after, err) // anchor: it really closed
+	}
+	if f, err := tm.Folders(); err != nil || len(f) != 1 || f[0] != "jobs" {
+		t.Fatalf("folders after closing the last window = %q, %v; want [jobs]", f, err)
+	}
+}

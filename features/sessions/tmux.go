@@ -224,6 +224,9 @@ func (t Tmux) Close(id string) error {
 	if err := t.checkWindow(id); err != nil {
 		return err
 	}
+	if err := t.keepSessionPast(id); err != nil {
+		return err
+	}
 	_, err := t.run("kill-window", "-t", id)
 	return err
 }

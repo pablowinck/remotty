@@ -143,7 +143,7 @@ func TestParsePSKeepsLstartAsPsPrintsIt(t *testing.T) {
 	got := parsePS("  812 Fri Sep  5 09:03:07 2026\n91234 Thu Sep 25 22:10:00 2026\n")
 	want := map[int]string{812: "Fri Sep  5 09:03:07 2026", 91234: "Thu Sep 25 22:10:00 2026"}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("parsePS = %q, want %q", got, want)
+		t.Fatalf("parsePS = %v, want %v", got, want)
 	}
 }
 

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to run Claude Code from your phone</title>
+  <meta name="description" content="Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch.">
+  <link rel="canonical" href="https://remotty.tech/blog/run-claude-code-from-phone">
+  <link rel="alternate" type="text/markdown" href="/blog/run-claude-code-from-phone.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to run Claude Code from your phone">
+  <meta property="og:description" content="Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch.">
+  <meta property="og:url" content="https://remotty.tech/blog/run-claude-code-from-phone">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/run-claude-code-from-phone#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/run-claude-code-from-phone",
+    "headline": "How to run Claude Code from your phone",
+    "description": "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch.",
+    "datePublished": "2026-12-15",
+    "dateModified": "2026-12-15",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>How to run Claude Code from your phone</h1>
+      <p class="meta"><time datetime="2026-12-15">December 15, 2026</time></p>
+
+      <p>You do not run Claude Code <em>on</em> the phone. You run it on a computer you own, keep it alive when nobody is looking, and use the phone as a window into it. Three pieces make that work: something that keeps the session running, a private way to reach the machine, and a screen that is usable with thumbs. This post walks through each, with the trade-offs.</p>
+
+      <h2>1. Keep the session alive with tmux</h2>
+      <p>Claude Code is a terminal program. If it runs in a normal terminal window, it dies when that window or the ssh connection closes. Run it inside <a href="https://github.com/tmux/tmux/wiki">tmux</a> instead: tmux owns the terminal, and any number of clients can attach and detach without the program noticing.</p>
+<pre>tmux new -s main          # a session called main
+claude                    # start Claude Code in its first window
+# Ctrl-b c opens another window, Ctrl-b d detaches</pre>
+      <p>Each agent gets its own tmux window. Detach, walk away, attach again from any device, and the conversation is exactly where it was. This is also what makes a long task safe: the phone losing signal on a train does not kill the agent, only your view of it.</p>
+
+      <h2>2. Reach the machine without opening it to the internet</h2>
+      <p>The machine sits at home or in the office, behind a router. Do not forward a port to it. A terminal on that machine can do anything you can, with your credentials, so it should be reachable only by your own devices.</p>
+      <p>The simplest way is a private mesh network such as <a href="https://tailscale.com/kb/1017/install">Tailscale</a>: install it on the computer and on the phone, sign in to the same account, and the two can reach each other by name, encrypted, from anywhere, while the rest of the internet cannot see the machine at all. A VPN you already run works too; the point is that only your devices get in.</p>
+
+      <h2>3. Pick the screen</h2>
+      <p>With the session alive and the machine reachable, you need a client on the phone. There are two families.</p>
+      <h3>An ssh app</h3>
+      <p>Termius, Blink Shell (iOS) or Termux (Android) connect over ssh, and you run <code>tmux attach</code>. It works, and it is the most universal answer: any server, any program. What gets in the way on a phone is tmux itself. Switching between ten windows means prefix keys on a touch keyboard, there is no list of which agent is waiting for you, and scrolling back through a long answer needs tmux's copy mode (or <code>set -g mouse on</code>). Mobile networks also drop ssh connections often; <a href="https://mosh.org/">mosh</a> helps with that.</p>
+      <h3>A browser tab</h3>
+      <p>The other option is a small server on the machine that shows the tmux windows in a web page. That is what <a href="/">remotty</a> does: each tmux window becomes a tab in a list, one tap opens it, and a key bar adds the keys a phone keyboard lacks (Esc, Tab, Ctrl, arrows). It listens on localhost only and you publish it on your tailnet with <code>tailscale serve</code>, so the page is reachable only from your own devices.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+tailscale serve --bg 7681
+remotty serve
+remotty pair              # scan the QR code with the phone</pre>
+      <p>The trade-off: it only shows tmux windows on that one machine, and it needs Linux, macOS or WSL2 with tmux 3.2 or newer.</p>
+
+      <h2>Know when an agent needs you</h2>
+      <p>The hard part of running agents from a phone is not typing, it is knowing which one is stuck on a question. Claude Code has <a href="https://docs.claude.com/en/docs/claude-code/hooks">hooks</a> that run a command when it waits for input or finishes. Point them at something that reaches the phone: a push notification service, a chat bot, or a marker in the tab list. In remotty, <code>remotty hooks install</code> adds hooks that turn a tab amber when the agent asks something and green when it finished while you looked elsewhere.</p>
+
+      <h2>Permission prompts</h2>
+      <p>Claude Code asks before running commands it is not allowed to run on its own. From a phone those prompts are a menu with numbered options: answer with the digit, or the arrow keys and Enter. If you approve the same things every time, add them to the allow list in <code>.claude/settings.json</code> instead of answering from a train. Be careful with skipping permissions entirely on a machine that holds credentials; nothing in a remote viewer sandboxes the agent.</p>
+
+      <h2>Pasting screenshots and files</h2>
+      <p>Claude Code reads an image when its file path appears in the prompt. From a phone, the file first has to reach the machine. Options are a shared folder (Syncthing, a cloud drive) or a client that uploads it: remotty's 📎 button saves the file on the host and pastes its path at the prompt, the way a desktop terminal pastes a dropped file.</p>
+
+      <h2>A setup that holds up</h2>
+      <ul>
+        <li>Agents run in tmux on a machine that stays on (on WSL2, keep the distro alive; on a laptop, stop it from sleeping).</li>
+        <li>The machine is reachable only over a private network, never a forwarded port.</li>
+        <li>Hooks tell you which agent is waiting, so you do not poll thirty windows.</li>
+        <li>The same session is still one <code>tmux attach</code> away from a laptop when you get back.</li>
+      </ul>
+      <p>That last point matters more than any client: because tmux holds the agents, you can change how you look at them at any time without stopping one. If you want the browser route, the <a href="https://github.com/pablowinck/remotty#quick-start">quick start</a> takes a few minutes.</p>
+    </article>
+  </main>
+</body>
+</html>

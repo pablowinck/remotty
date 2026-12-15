@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "remotty.tech: static pages, no build. The only code Vercel runs is middleware.js (Markdown for agents).",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test tools/*.test.mjs" }
+}

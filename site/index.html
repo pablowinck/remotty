@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>remotty: your tmux agents in a browser tab</title>
+  <meta name="description" content="Run 20–30 coding agents in tmux on your own machine and drive them from a tablet, phone or watch. One Go binary, private on your tailnet, no telemetry.">
+  <link rel="canonical" href="https://remotty.tech/">
+  <link rel="alternate" type="text/markdown" href="/index.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="color-scheme" content="dark">
+  <meta name="is-agentic-site-type" content="content">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="remotty: your tmux agents in a browser tab">
+  <meta property="og:description" content="Drive the coding agents on your machine from any screen. One Go binary, no telemetry.">
+  <meta property="og:url" content="https://remotty.tech/">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/site.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "remotty",
+    "url": "https://remotty.tech/",
+    "description": "Your tmux windows in a browser tab. Built to run 20–30 coding agents on a home machine and drive them from a tablet, phone or watch.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows (WSL2)",
+    "softwareRequirements": "tmux 3.2+, Go 1.24+ to build",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "codeRepository": "https://github.com/pablowinck/remotty",
+    "sameAs": ["https://github.com/pablowinck/remotty"],
+    "keywords": "tmux, web terminal, Claude Code, Codex, coding agents, Tailscale, MCP, self-hosted"
+  }
+  </script>
+</head>
+<body>
+  <main>
+    <section class="hero snap" aria-labelledby="hero-title">
+      <h1 id="hero-title">Your agents,<br>on every screen.</h1>
+      <p class="lede">tmux in a browser tab. One Go binary. Private on your tailnet.</p>
+      <div class="cmd" data-copy>
+        <code>go install github.com/pablowinck/remotty/cmd/remotty@latest</code>
+        <button type="button" aria-label="Copy the install command">Copy</button>
+      </div>
+      <p class="hint">then <code>remotty serve</code> · Linux, macOS, WSL2 · <a href="https://github.com/pablowinck/remotty">GitHub</a></p>
+      <a class="down" data-nomd href="#devices" aria-label="See it on each device">↓</a>
+    </section>
+
+    <section id="devices" class="track" aria-label="The same agents on each device">
+      <div class="stage">
+        <figure class="device desktop is-on" data-device="desktop">
+          <div class="screen"><img src="/media/desktop.png" width="1440" height="900" alt="remotty on a desktop browser: agents in folders on the left, a terminal running go test on the right"></div>
+          <figcaption><strong>Desktop.</strong> Every tmux window is a tab. Folders, search, Alt+1…9.</figcaption>
+        </figure>
+        <figure class="device tablet" data-device="tablet">
+          <div class="screen"><img src="/media/tablet.png" width="2560" height="1600" alt="remotty on a tablet: the agent list beside the terminal and a key bar with Esc, Tab, Ctrl and arrows" loading="lazy"></div>
+          <figcaption><strong>Tablet.</strong> Built for it. A key bar for Esc, Ctrl and arrows.</figcaption>
+        </figure>
+        <figure class="device phone" data-device="phone">
+          <div class="screen"><img src="/media/phone.png" width="1082" height="2202" alt="remotty on a phone: one agent full screen with the key bar under it" loading="lazy"></div>
+          <figcaption><strong>Phone.</strong> Pair with a QR code. Install it as an app.</figcaption>
+        </figure>
+        <figure class="device watch" data-device="watch">
+          <div class="screen">
+            <svg viewBox="0 0 480 480" role="img" aria-label="The watch app: the last reply asks a yes or no question, with Yes and No by the edge and Talk at the bottom">
+              <circle cx="240" cy="240" r="240" fill="#000"/>
+              <path d="M 52 140 A 232 232 0 0 1 120 52" stroke="#ffb020" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <path d="M 52 340 A 232 232 0 0 0 120 428" stroke="#8a8a8a" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <text x="240" y="64" fill="#8a8a8a" font-size="24" text-anchor="middle">Just now</text>
+              <text x="75" y="136" fill="#ffb020" font-size="24" text-anchor="middle">Yes</text>
+              <text x="75" y="354" fill="#8a8a8a" font-size="24" text-anchor="middle">No</text>
+              <text x="250" y="180" fill="#fff" font-size="32" text-anchor="middle">Tests are green.</text>
+              <text x="250" y="222" fill="#fff" font-size="32" text-anchor="middle">Push to main?</text>
+              <text x="250" y="264" fill="#fff" font-size="32" text-anchor="middle">(yes/no)</text>
+              <text x="240" y="376" fill="#fff" font-size="28" text-anchor="middle">?&#8201;1&#8195;!&#8201;1&#8195;…&#8201;3</text>
+              <text x="240" y="424" fill="#ff3b30" font-size="24" text-anchor="middle">Talk</text>
+              <circle cx="240" cy="452" r="6" fill="#ff3b30"/>
+              <circle cx="456" cy="216" r="6" fill="#fff"/><circle cx="456" cy="240" r="6" fill="#8a8a8a"/><circle cx="456" cy="264" r="6" fill="#8a8a8a"/>
+            </svg>
+          </div>
+          <figcaption><strong>Watch.</strong> The last reply, yes or no, a voice note. Zepp OS today.</figcaption>
+        </figure>
+        <figure class="device mcp" data-device="mcp">
+          <div class="screen">
+<pre><span class="dim">$ claude mcp add remotty -- remotty mcp</span>
+<span class="dim">› tools/call</span> list_agents
+{ "agents": [
+  { "id": "@0", "name": "api-tests", "folder": "remotty" },
+  { "id": "@1", "name": "history",   "folder": "remotty" },
+  { "id": "@3", "name": "disk",      "folder": "infra",
+    "attention": <span class="amber">"ask"</span> },
+  { "id": "@4", "name": "uptime",    "folder": "infra",
+    "attention": <span class="green">"done"</span> } ],
+  "folders": ["remotty", "infra"] }
+<span class="dim">› tools/call</span> send_text { "id": "@3", "text": "yes" }</pre>
+          </div>
+          <figcaption><strong>Another agent.</strong> <code>remotty mcp</code> lets one agent open, read and prompt the others.</figcaption>
+        </figure>
+      </div>
+      <div class="steps" aria-hidden="true">
+        <div class="step snap" data-step="desktop"></div>
+        <div class="step snap" data-step="tablet"></div>
+        <div class="step snap" data-step="phone"></div>
+        <div class="step snap" data-step="watch"></div>
+        <div class="step snap" data-step="mcp"></div>
+      </div>
+    </section>
+
+    <section class="bits snap" aria-labelledby="security-title">
+      <h2 id="security-title">Private by default.</h2>
+      <ul>
+        <li>Listens on <code>127.0.0.1</code>. You publish it on your tailnet.</li>
+        <li>One-time 50-bit pairing code, valid 5 minutes.</li>
+        <li><code>remotty revoke</code> closes a lost device's terminals within a second.</li>
+        <li>No analytics, no telemetry, no third-party request. A test fails if one appears.</li>
+      </ul>
+    </section>
+
+    <section class="bits snap" aria-labelledby="arch-title">
+      <h2 id="arch-title">Small on purpose.</h2>
+      <ul>
+        <li>One Go binary with the UI inside. Nothing fetched at runtime.</li>
+        <li>tmux holds the agents. Close the browser, they keep running.</li>
+        <li>The same windows are one <code>tmux attach</code> away over ssh.</li>
+        <li>Three Go dependencies. MIT licensed.</li>
+      </ul>
+    </section>
+
+    <section class="end snap" aria-labelledby="end-title">
+      <h2 id="end-title">Start in a minute.</h2>
+      <div class="cmd" data-copy>
+        <code>go install github.com/pablowinck/remotty/cmd/remotty@latest</code>
+        <button type="button" aria-label="Copy the install command">Copy</button>
+      </div>
+      <p class="hint">Needs tmux 3.2+ and Go 1.24+. <a href="https://github.com/pablowinck/remotty#quick-start">Quick start</a></p>
+      <footer>
+        <a href="https://github.com/pablowinck/remotty">GitHub</a>
+        <a href="/blog">Blog</a>
+        <a href="/about">About</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/llms.txt">llms.txt</a>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

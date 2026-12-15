@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · remotty</title>
+  <meta name="description" content="remotty collects nothing: no analytics, no telemetry, no cookies on this site. What the program itself stores on your machine, and where.">
+  <link rel="canonical" href="https://remotty.tech/privacy">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy · remotty">
+  <meta property="og:url" content="https://remotty.tech/privacy">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <h1>Privacy</h1>
+    <h2>This website</h2>
+    <p>remotty.tech is a set of static pages. It sets no cookies, runs no analytics or tracking script and loads nothing from another origin: no fonts, no CDN, no embeds. The hosting provider (Vercel) keeps standard request logs, as every web server does. Search engines report to the author which searches led to the site, in aggregate, through Google Search Console.</p>
+    <h2>The program</h2>
+    <p>remotty runs on your own machine and talks to nobody but your own devices. It has no analytics, no telemetry, no crash reporting and no update check. Its browser tests fail if the page ever requests anything outside its own origin.</p>
+    <p>What it stores stays on the host, in <code>~/.local/state/remotty</code>, with file mode 0600:</p>
+    <ul>
+      <li>hashes (SHA-256) of the pairing code and of each device token, never the token itself;</li>
+      <li>each paired device's name and expiry, which moves 30 days ahead on each use;</li>
+      <li>files and voice notes you attach, under <code>uploads/</code>, until you delete them;</li>
+      <li>snapshots of the tab layout (names, folders, directories) so you can restore it after a restart.</li>
+    </ul>
+    <p>The agents themselves, and whatever they send to their model providers, are outside remotty: it shows their terminals, it does not read or relay their traffic.</p>
+    <h2>Contact</h2>
+    <p>Questions go to the issue tracker on <a href="https://github.com/pablowinck/remotty/issues">GitHub</a>.</p>
+  </main>
+</body>
+</html>

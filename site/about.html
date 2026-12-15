@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About remotty</title>
+  <meta name="description" content="Why remotty exists: one person running 20–30 coding agents on a home machine and driving them from a tablet while travelling. Open source, MIT.">
+  <link rel="canonical" href="https://remotty.tech/about">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="About remotty">
+  <meta property="og:url" content="https://remotty.tech/about">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "url": "https://remotty.tech/about",
+    "name": "About remotty",
+    "about": { "@type": "SoftwareApplication", "name": "remotty", "url": "https://remotty.tech/", "codeRepository": "https://github.com/pablowinck/remotty" },
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" }
+  }
+  </script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <h1>About remotty</h1>
+    <p>remotty started in September 2026 for one reason: twenty to thirty coding agents (Claude Code, Codex and plain shells) running in tmux on a home machine, and a need to keep driving them from a tablet while travelling. ssh apps worked, but switching between thirty windows on a touch screen did not.</p>
+    <p>So remotty shows the tmux windows of one session as tabs in a browser. tmux stays the source of truth: closing the browser stops nothing, and the same windows are one <code>tmux attach</code> away over ssh or mosh. The page works on a desktop, a tablet and a phone, and a small watch app answers yes or no and sends voice notes.</p>
+    <h2>Principles</h2>
+    <ul>
+      <li><strong>Your machine, your network.</strong> remotty listens on loopback. You publish it on your own tailnet with <code>tailscale serve</code>; there is no hosted version and no account.</li>
+      <li><strong>Nothing phones home.</strong> No analytics, no telemetry, no update check, no third-party origin in the page. The browser tests fail if the page ever makes such a request.</li>
+      <li><strong>Small enough to read.</strong> One Go binary with the UI embedded, three Go dependencies, no JavaScript build step.</li>
+    </ul>
+    <h2>Who makes it</h2>
+    <p>remotty is written by Pablo Winck with contributors, and released under the MIT licence. Issues and pull requests are welcome on <a href="https://github.com/pablowinck/remotty">GitHub</a>, which is also the place to reach the author.</p>
+    <p>Versions follow Semantic Versioning: only a new major version can break your flags, the <code>remotty mcp</code> tools or a paired device.</p>
+  </main>
+</body>
+</html>

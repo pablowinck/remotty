@@ -56,6 +56,16 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
   .cmd code { white-space: normal; }
 }
 .hero { position: relative; }
+.star {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 44px; padding: 0 6px 0 16px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); text-decoration: none; font: 600 0.95rem var(--sans);
+  transition: border-color 0.2s, background 0.2s;
+}
+.star:hover { color: var(--fg); border-color: var(--amber); background: #1d1a14; }
+.star:hover .count { color: var(--amber); }
+.star .count { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-left: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.star:not(:has(.count:not([hidden]))) { padding-right: 16px; }
+.nudge { margin: 10px 0 0; color: var(--muted); font-size: 0.8rem; }
 
 /* The device stage: sticky for the whole track, one snap step per device. The device sits in the middle of the
    space above a caption slot of fixed height, so the caption stays put while the devices swap. */
@@ -92,11 +102,8 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .phone .screen { width: min(76%, calc(var(--h) * 0.49)); border-radius: 38px; border-width: 10px; border-color: #1c1c1f; }
 .watch .screen { width: min(84%, var(--h), 420px); border-radius: 50%; border: 14px solid #1c1c1f; }
 .watch svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-.mcp .screen { width: min(100%, 760px); border-radius: 12px; background: var(--panel); text-align: left; }
-.mcp pre { margin: 0; padding: clamp(14px, 3vw, 22px); font-size: clamp(0.75rem, 3.4vw, 0.95rem); line-height: 1.6; white-space: pre-wrap; }
-.dim { color: var(--muted); }
-.amber { color: var(--amber); }
-.green { color: var(--green); }
+.mcp .screen { width: min(100%, 880px, calc(var(--h) * 1.25)); border-radius: 12px; box-shadow: 0 0 0 1px #2a2416, 0 30px 90px rgba(255, 176, 32, 0.12); }
+.device figcaption code { color: var(--fg); font-size: 0.85em; white-space: nowrap; }
 
 .bits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 34rem; }
 .bits li { color: var(--muted); font-size: clamp(1rem, 2vw, 1.15rem); }

@@ -18,6 +18,15 @@ for (const box of document.querySelectorAll('[data-copy]')) {
   });
 }
 
+// The star count comes through this site's own /api/stars (the page may not call GitHub itself). Without it the
+// button still links to GitHub, just without a number.
+const stars = document.querySelector('[data-stars]');
+if (stars) fetch('/api/stars').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  if (!Number.isInteger(d?.stars)) return;
+  stars.querySelector('b').textContent = d.stars.toLocaleString('en');
+  stars.hidden = false;
+}).catch(() => {});
+
 function flash(button, status, label, message) {
   button.textContent = label;
   status.textContent = message;

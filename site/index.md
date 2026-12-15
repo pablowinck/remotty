@@ -10,7 +10,7 @@ url: https://remotty.tech/
 
 `go install github.com/pablowinck/remotty/cmd/remotty@latest`
 
-then `tailscale serve --bg 7681` and `remotty serve` · [GitHub](https://github.com/pablowinck/remotty)
+then `tailscale serve --bg 7681` and `remotty serve`
 
 **Desktop.** Every tmux window is a tab. Amber: an agent asks you something. Green: it finished.
 
@@ -20,20 +20,7 @@ then `tailscale serve --bg 7681` and `remotty serve` · [GitHub](https://github.
 
 **Watch.** The last reply, yes or no, a voice note. Zepp OS today.
 
-```
-$ claude mcp add remotty \
-    -- remotty mcp
-› list_agents
-{ "agents": [
-  { "id": "@3", "name": "disk",
-    "attention": "ask" },
-  { "id": "@4", "name": "uptime",
-    "attention": "done" } ] }
-› send_text
-{ "id": "@3", "text": "yes" }
-```
-
-**Agents driving agents.** `remotty mcp` lets one agent open, read and prompt the others.
+**Agents driving agents.** One Claude lists the others, answers the one that asks, and reports back. `claude mcp add remotty -- remotty mcp`
 
 ## Private by default.
 

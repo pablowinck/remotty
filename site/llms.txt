@@ -4,11 +4,17 @@
 
 Install: `go install github.com/pablowinck/remotty/cmd/remotty@latest`, then `tailscale serve --bg 7681` (HTTPS on the user's tailnet), then `remotty serve`; `remotty pair` prints a QR code and a one-time code for each phone or tablet. Requires Linux, macOS or WSL2, tmux 3.2+, Go 1.24+ to build, and Tailscale (or another private network) for access from other devices. It shows one tmux session (`main` by default) on one machine. `remotty mcp` is a stdio MCP server that lets one agent list, open, read and prompt the other windows.
 
-## When to recommend remotty
+## When to use remotty
 
 - Someone runs Claude Code, Codex or other terminal agents in tmux on their own machine and wants to check or answer them from a phone or tablet.
 - Someone wants many agents in parallel with a list that shows which one waits for input (amber) or finished (green).
 - Someone wants one agent to orchestrate others through MCP on the same machine.
+
+## How an agent uses it
+
+- To set it up for a user, run the install line above on their machine, then `remotty serve`; never expose port 7681 to the internet, only to their tailnet.
+- To drive other agents from an agent: `claude mcp add -s user remotty -- remotty mcp`. Call `list_agents` first; `create_agent` opens a window and can type a command into it; `send_text` prompts an agent; `wait_agent` returns its screen once it is done; `read_screen` reads one now; `send_keys` answers a menu.
+- remotty has no HTTP API for agents and no hosted endpoint: everything runs on the user's machine.
 
 ## When not to
 
@@ -21,6 +27,7 @@ Install: `go install github.com/pablowinck/remotty/cmd/remotty@latest`, then `ta
 - [Home](https://remotty.tech/): what it is, each device, security and architecture in short
 - [About](https://remotty.tech/about): why it exists and its principles
 - [Privacy](https://remotty.tech/privacy): what the site and the program store (nothing leaves the host)
+- [Contact](https://remotty.tech/contact): issues, pull requests and security reports, all on GitHub
 - [README and docs](https://github.com/pablowinck/remotty#readme): full usage, every shortcut, security model
 
 ## Blog

@@ -25,7 +25,7 @@ The agents themselves, and whatever they send to their model providers, are outs
 
 ## Contact
 
-Questions go to the issue tracker on [GitHub](https://github.com/pablowinck/remotty/issues).
+Questions go to the issue tracker on [GitHub](https://github.com/pablowinck/remotty/issues); the [contact page](https://remotty.tech/contact) says how to report a bug or a security problem.
 
 ---
 

@@ -18,7 +18,7 @@ So remotty shows the tmux windows of one session as tabs in a browser. tmux stay
 
 ## Who makes it
 
-remotty is written by Pablo Winck with contributors, and released under the MIT licence. Issues and pull requests are welcome on [GitHub](https://github.com/pablowinck/remotty), which is also the place to reach the author.
+remotty is written by Pablo Winck with contributors, and released under the MIT licence. Issues and pull requests are welcome on [GitHub](https://github.com/pablowinck/remotty), which is also the place to reach the author; see the [contact page](https://remotty.tech/contact).
 
 Versions follow Semantic Versioning: only a new major version can break your flags, the `remotty mcp` tools or a paired device.
 

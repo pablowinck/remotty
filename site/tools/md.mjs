@@ -59,6 +59,7 @@ export const PAGES = (posts) => [
   ['index.html', 'index.md', 'https://remotty.tech/'],
   ['about.html', 'about.md', 'https://remotty.tech/about'],
   ['privacy.html', 'privacy.md', 'https://remotty.tech/privacy'],
+  ['contact.html', 'contact.md', 'https://remotty.tech/contact'],
   ['blog/index.html', 'blog/index.md', 'https://remotty.tech/blog'],
   ...posts.map((slug) => [`blog/${slug}.html`, `blog/${slug}.md`, `https://remotty.tech/blog/${slug}`]),
 ];

@@ -56,7 +56,7 @@ $ claude mcp add remotty -- remotty mcp
 
 then `tailscale serve --bg 7681`, `remotty serve`, and `remotty pair` for each phone or tablet. Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. [Quick start](https://github.com/pablowinck/remotty#quick-start)
 
-[GitHub](https://github.com/pablowinck/remotty) [Blog](https://remotty.tech/blog) [About](https://remotty.tech/about) [Privacy](https://remotty.tech/privacy) [llms.txt](https://remotty.tech/llms.txt)
+[GitHub](https://github.com/pablowinck/remotty) [Blog](https://remotty.tech/blog) [About](https://remotty.tech/about) [Privacy](https://remotty.tech/privacy) [Contact](https://remotty.tech/contact) [llms.txt](https://remotty.tech/llms.txt)
 
 ---
 

@@ -48,9 +48,9 @@
     <section class="hero snap" aria-labelledby="hero-title">
       <p class="mark"><img src="/icon.svg" width="28" height="28" alt=""> remotty</p>
       <h1 id="hero-title">Your agents,<br>on every screen.</h1>
-      <p class="lede">tmux in a browser tab. One Go binary. Private on your tailnet.</p>
+      <p class="lede">20–30 coding agents in tmux. One browser tab. Private on your tailnet.</p>
       <div class="cmd" data-copy>
-        <code>go install github.com/pablowinck/remotty/cmd/remotty@latest</code>
+        <code>go install github.com/<wbr>pablowinck/<wbr>remotty/<wbr>cmd/<wbr>remotty@latest</code>
         <button type="button" aria-label="Copy the install command">Copy</button>
         <span class="sr" role="status"></span>
       </div>
@@ -69,16 +69,16 @@
         </nav>
         <p class="sr" role="status" data-device-status></p>
         <figure class="device desktop is-on near" data-device="desktop">
-          <div class="screen"><img src="/media/desktop.webp" width="1650" height="1032" loading="lazy" alt="remotty on a desktop browser: agents in folders on the left, one amber because it asks something and one green because it finished, beside a terminal running go test"></div>
-          <figcaption><strong>Desktop.</strong> One tab per window of your tmux session. Amber: an agent asks you something. Green: it finished while you looked elsewhere.</figcaption>
+          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/desktop-crop.webp" width="840" height="525"><img src="/media/desktop.webp" width="1650" height="1032" loading="lazy" alt="remotty on a desktop browser: agents in folders on the left, one amber because it asks something and one green because it finished, beside a terminal running go test"></picture>
+          <figcaption><strong>Desktop.</strong> Every tmux window is a tab. Amber: an agent asks you something. Green: it finished.</figcaption>
         </figure>
         <figure class="device tablet" data-device="tablet">
-          <div class="screen"><img src="/media/tablet.webp" width="1280" height="800" alt="remotty on a tablet: the agent list beside the terminal and a key bar with Esc, Tab, Ctrl and arrows" loading="lazy"></div>
+          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/tablet-crop.webp" width="800" height="500"><img src="/media/tablet.webp" width="1280" height="800" alt="remotty on a tablet: the terminal with a key bar under it, Esc, Tab, Ctrl and arrows" loading="lazy"></picture>
           <figcaption><strong>Tablet.</strong> Esc, Ctrl and arrows without a hardware keyboard.</figcaption>
         </figure>
         <figure class="device phone" data-device="phone">
           <div class="screen"><img src="/media/phone.webp" width="824" height="1678" alt="remotty on a phone: one agent full screen with the key bar under it" loading="lazy"></div>
-          <figcaption><strong>Phone.</strong> Pair with a QR code. Install it as an app.</figcaption>
+          <figcaption><strong>Phone.</strong> The terminal full width, every agent one tap away. Pair by QR code, install it as an app.</figcaption>
         </figure>
         <figure class="device watch" data-device="watch">
           <div class="screen">
@@ -87,8 +87,8 @@
               <path d="M 52 140 A 232 232 0 0 1 120 52" stroke="#ffb020" stroke-width="8" fill="none" stroke-linecap="round"/>
               <path d="M 52 340 A 232 232 0 0 0 120 428" stroke="#8a8a8a" stroke-width="8" fill="none" stroke-linecap="round"/>
               <text x="240" y="64" fill="#8a8a8a" font-size="24" text-anchor="middle">Just now</text>
-              <text x="75" y="136" fill="#ffb020" font-size="24" text-anchor="middle">Yes</text>
-              <text x="75" y="354" fill="#8a8a8a" font-size="24" text-anchor="middle">No</text>
+              <text x="118" y="128" fill="#ffb020" font-size="24" text-anchor="middle">Yes</text>
+              <text x="104" y="322" fill="#8a8a8a" font-size="24" text-anchor="middle">No</text>
               <text x="250" y="180" fill="#fff" font-size="32" text-anchor="middle">Tests are green.</text>
               <text x="250" y="222" fill="#fff" font-size="32" text-anchor="middle">Push to main?</text>
               <text x="250" y="264" fill="#fff" font-size="32" text-anchor="middle">(yes/no)</text>
@@ -102,17 +102,16 @@
         </figure>
         <figure class="device mcp" data-device="mcp">
           <div class="screen">
-<pre><span class="dim">$ claude mcp add remotty -- remotty mcp</span>
-<span class="dim">› tools/call</span> list_agents
+<pre><span class="dim">$ claude mcp add remotty \
+    -- remotty mcp
+› list_agents</span>
 { "agents": [
-  { "id": "@0", "name": "api-tests", "folder": "remotty" },
-  { "id": "@1", "name": "history",   "folder": "remotty" },
-  { "id": "@3", "name": "disk",      "folder": "infra",
+  { "id": "@3", "name": "disk",
     "attention": <span class="amber">"ask"</span> },
-  { "id": "@4", "name": "uptime",    "folder": "infra",
-    "attention": <span class="green">"done"</span> } ],
-  "folders": ["remotty", "infra"] }
-<span class="dim">› tools/call</span> send_text { "id": "@3", "text": "yes" }</pre>
+  { "id": "@4", "name": "uptime",
+    "attention": <span class="green">"done"</span> } ] }
+<span class="dim">› send_text</span>
+{ "id": "@3", "text": "yes" }</pre>
           </div>
           <figcaption><strong>Agents driving agents.</strong> <code>remotty mcp</code> lets one agent open, read and prompt the others.</figcaption>
         </figure>
@@ -142,6 +141,7 @@
         <li>One Go binary with the UI inside. Nothing fetched at runtime.</li>
         <li>tmux holds the agents. Close the browser, they keep running.</li>
         <li>The same windows are one <code>tmux attach</code> away over ssh.</li>
+        <li>Single-user: one tmux session on one machine.</li>
         <li>Three Go dependencies. MIT licensed.</li>
       </ul>
     </section>
@@ -149,7 +149,7 @@
     <section class="end snap" aria-labelledby="end-title">
       <h2 id="end-title">Install, serve, pair.</h2>
       <div class="cmd" data-copy>
-        <code>go install github.com/pablowinck/remotty/cmd/remotty@latest</code>
+        <code>go install github.com/<wbr>pablowinck/<wbr>remotty/<wbr>cmd/<wbr>remotty@latest</code>
         <button type="button" aria-label="Copy the install command">Copy</button>
         <span class="sr" role="status"></span>
       </div>

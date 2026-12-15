@@ -67,7 +67,8 @@ async function toWebp(browser, png) {
 }
 
 // fontSize goes in through Settings' own storage key (web/features/settings.js): text big enough to read on the site.
-async function shoot(browser, host, name, device, window, fontSize) {
+// crop (CSS px) also writes <name>-crop.webp: the part a phone shows instead, the whole UI being unreadable at 358px.
+async function shoot(browser, host, name, device, window, fontSize, crop) {
   const ctx = await browser.newContext({ ...device, colorScheme: 'dark' });
   await ctx.addInitScript((px) => localStorage.setItem('remotty.font-size', String(px)), fontSize);
   const page = await ctx.newPage();
@@ -76,6 +77,7 @@ async function shoot(browser, host, name, device, window, fontSize) {
   await page.keyboard.press(`Alt+${WINDOWS.findIndex((w) => w.name === window) + 1}`);
   await page.waitForTimeout(1500);
   writeFileSync(join(OUT, `${name}.webp`), await toWebp(browser, await page.screenshot()));
+  if (crop) writeFileSync(join(OUT, `${name}-crop.webp`), await toWebp(browser, await page.screenshot({ clip: crop })));
   await ctx.close();
 }
 
@@ -86,8 +88,11 @@ try {
   seed(host);
   execFileSync('sleep', ['25']); // go test and node --test need a moment to print
   // Sizes match site/index.html's width/height: about the pixels the site draws them at, on a 2x screen.
-  await shoot(browser, host, 'desktop', { viewport: { width: 1100, height: 688 }, deviceScaleFactor: 1.5 }, 'api-tests', 18);
-  await shoot(browser, host, 'tablet', { ...devices['Galaxy Tab S9 landscape'], deviceScaleFactor: 1.25 }, 'history', 18);
+  // Crops: the agent list with its amber and green dots; on the tablet, the key bar under the terminal.
+  await shoot(browser, host, 'desktop', { viewport: { width: 1100, height: 688 }, deviceScaleFactor: 1.5 }, 'api-tests', 18,
+    { x: 0, y: 0, width: 560, height: 350 });
+  await shoot(browser, host, 'tablet', { ...devices['Galaxy Tab S9 landscape'], deviceScaleFactor: 1.25 }, 'history', 18,
+    { x: 240, y: 240, width: 640, height: 400 });
   await shoot(browser, host, 'phone', { ...devices['Pixel 7'], deviceScaleFactor: 2 }, 'watch-app', 17);
   writeFileSync(join(OUT, 'mcp.json'), mcpListAgents(host));
   console.log(`shots in ${OUT}`);

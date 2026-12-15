@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /blog/_modelo
 
 Sitemap: https://remotty.tech/sitemap.xml

@@ -42,6 +42,7 @@ export function problems(dir = SITE) {
     if (lastmod(url) !== ld.dateModified) e(`sitemap lastmod ${lastmod(url)} ≠ dateModified ${ld.dateModified}`);
     if ((lastmod('https://remotty.tech/blog') ?? '') < ld.dateModified) e('the /blog lastmod is older than this post');
     if (!index.includes(`href="/blog/${slug}"`)) e('no card in blog/index.html');
+    if (!index.includes(`"url": "${url}"`)) e('not in the blogPost list of blog/index.html\'s JSON-LD');
     if (!llms.includes(`(${url})`)) e('not in llms.txt');
   }
   for (const [, path] of sitemap.matchAll(/<loc>https:\/\/remotty\.tech\/([^<]*)<\/loc>/g)) {
@@ -69,6 +70,7 @@ test('the check fails on each kind of broken page', () => {
   };
   const cases = {
     'post missing from the sitemap': edit('sitemap.xml', new RegExp(`<url><loc>[^<]*/blog/${slug}</loc>[^\\n]*\\n`), ''),
+    'post missing from the blog JSON-LD': edit('blog/index.html', new RegExp(`"url": "https://remotty\\.tech/blog/${slug}"`), '"url": "x"'),
     'post without a card': edit('blog/index.html', new RegExp(`href="/blog/${slug}"`), 'href="/x"'),
     'old lastmod': edit('sitemap.xml', new RegExp(`(/blog/${slug}</loc><lastmod>)[\\d-]+`), '$12020-01-01'),
     'wrong canonical': edit('about.html', /rel="canonical" href="https:\/\/remotty\.tech\/about"/, 'rel="canonical" href="https://remotty.tech/"'),

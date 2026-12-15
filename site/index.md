@@ -6,32 +6,31 @@ url: https://remotty.tech/
 
 # Your agents, on every screen.
 
-tmux in a browser tab. One Go binary. Private on your tailnet.
+20–30 coding agents in tmux. One browser tab. Private on your tailnet.
 
 `go install github.com/pablowinck/remotty/cmd/remotty@latest`
 
 then `tailscale serve --bg 7681` and `remotty serve` · [GitHub](https://github.com/pablowinck/remotty)
 
-**Desktop.** One tab per window of your tmux session. Amber: an agent asks you something. Green: it finished while you looked elsewhere.
+**Desktop.** Every tmux window is a tab. Amber: an agent asks you something. Green: it finished.
 
 **Tablet.** Esc, Ctrl and arrows without a hardware keyboard.
 
-**Phone.** Pair with a QR code. Install it as an app.
+**Phone.** The terminal full width, every agent one tap away. Pair by QR code, install it as an app.
 
 **Watch.** The last reply, yes or no, a voice note. Zepp OS today.
 
 ```
-$ claude mcp add remotty -- remotty mcp
-› tools/call list_agents
+$ claude mcp add remotty \
+    -- remotty mcp
+› list_agents
 { "agents": [
-  { "id": "@0", "name": "api-tests", "folder": "remotty" },
-  { "id": "@1", "name": "history",   "folder": "remotty" },
-  { "id": "@3", "name": "disk",      "folder": "infra",
+  { "id": "@3", "name": "disk",
     "attention": "ask" },
-  { "id": "@4", "name": "uptime",    "folder": "infra",
-    "attention": "done" } ],
-  "folders": ["remotty", "infra"] }
-› tools/call send_text { "id": "@3", "text": "yes" }
+  { "id": "@4", "name": "uptime",
+    "attention": "done" } ] }
+› send_text
+{ "id": "@3", "text": "yes" }
 ```
 
 **Agents driving agents.** `remotty mcp` lets one agent open, read and prompt the others.
@@ -48,6 +47,7 @@ $ claude mcp add remotty -- remotty mcp
 - One Go binary with the UI inside. Nothing fetched at runtime.
 - tmux holds the agents. Close the browser, they keep running.
 - The same windows are one `tmux attach` away over ssh.
+- Single-user: one tmux session on one machine.
 - Three Go dependencies. MIT licensed.
 
 ## Install, serve, pair.

@@ -50,9 +50,10 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
   position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px;
   display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: 1.4rem;
 }
-/* Narrow screens wrap the command instead of hiding most of it; what Copy copies is the same. */
+/* Narrow screens: the command on its own row, wrapped at its <wbr> after each "/", Copy under it. */
 @media (max-width: 640px) {
-  .cmd code { white-space: normal; overflow-wrap: anywhere; }
+  .cmd { flex-direction: column; align-items: stretch; padding: 14px; }
+  .cmd code { white-space: normal; }
 }
 .hero { position: relative; }
 
@@ -73,21 +74,26 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
   grid-area: 2 / 1; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) 6.5em; justify-items: center; align-items: center;
   opacity: 0; transform: scale(0.96); transition: opacity 0.45s ease, transform 0.45s ease; pointer-events: none;
 }
-.device:not(.near) { display: none; } /* nor loaded: a lazy image waits until its device is next */
+/* Not rendered, so a lazy image waits until its device is next. .leaving keeps the one fading out (site.js); the
+   :not() list keeps this at stacked.css's specificity, which comes later and shows them all. */
+.device:not(.near, .leaving) { display: none; }
 .device.is-on { opacity: 1; transform: none; pointer-events: auto; }
+@starting-style { .device.is-on { opacity: 0; transform: scale(0.96); } } /* a jump past the next device fades in too */
 .device figcaption { align-self: start; padding-top: 18px; color: var(--muted); text-align: center; max-width: 40ch; font-size: 1rem; }
 .device figcaption strong { color: var(--fg); }
-.screen { border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.screen { display: block; border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .screen img { display: block; width: 100%; height: auto; }
-/* 100svh minus the picker, the caption slot and the padding: the space left for the device. */
+/* The height left for the device above the caption slot. The device's own grid row knows it even when the picker
+   wraps (89px tall at 320px wide); the fallback guesses a one-line picker. */
 .device { --h: calc(100svh - 44px - 6.5em - 40px); }
+@supports (container-type: size) { .device { container-type: size; --h: calc(100cqh - 6.5em); } }
 .desktop .screen { width: min(100%, 1000px, calc(var(--h) * 1.6)); border-radius: 12px; }
 .tablet .screen { width: min(100%, 900px, calc(var(--h) * 1.6)); border-radius: 26px; border-width: 14px; border-color: #1c1c1f; }
 .phone .screen { width: min(76%, calc(var(--h) * 0.49)); border-radius: 38px; border-width: 10px; border-color: #1c1c1f; }
 .watch .screen { width: min(84%, var(--h), 420px); border-radius: 50%; border: 14px solid #1c1c1f; }
 .watch svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
 .mcp .screen { width: min(100%, 760px); border-radius: 12px; background: var(--panel); text-align: left; }
-.mcp pre { margin: 0; padding: 22px; font-size: clamp(0.62rem, 1.6vw, 0.9rem); line-height: 1.6; overflow-x: auto; }
+.mcp pre { margin: 0; padding: clamp(14px, 3vw, 22px); font-size: clamp(0.75rem, 3.4vw, 0.95rem); line-height: 1.6; white-space: pre-wrap; }
 .dim { color: var(--muted); }
 .amber { color: var(--amber); }
 .green { color: var(--green); }

@@ -24,7 +24,7 @@ Each agent gets its own tmux window. Detach, walk away, attach again from any de
 
 The machine sits at home or in the office, behind a router. Do not forward a port to it. A terminal on that machine can do anything you can, with your credentials, so it should be reachable only by your own devices.
 
-The simplest way is a private mesh network such as [Tailscale](https://tailscale.com/kb/1017/install): install it on the computer and on the phone, sign in to the same account, and the two can reach each other by name, encrypted, from anywhere, while the rest of the internet cannot see the machine at all. A VPN you already run works too; the point is that only your devices get in.
+The simplest way is a private mesh network such as [Tailscale](https://tailscale.com/kb/1017/install): install it on the computer and on the phone, sign in to the same account, and the two can reach each other by name, encrypted, from anywhere, with no port open to the internet. What you publish only on the tailnet, as remotty is, stays out of reach of everyone else; other services on the machine keep whatever exposure they already had. A VPN you already run works too; the point is that only your devices get in.
 
 ## 3. Pick the screen
 

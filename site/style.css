@@ -30,7 +30,7 @@ code, pre { font-family: var(--mono); }
 .mark { display: flex; align-items: center; gap: 10px; margin: 0 0 28px; font: 700 1.3rem var(--sans); letter-spacing: -0.02em; }
 h1 { font-size: clamp(2.6rem, 8vw, 5.5rem); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 20px; font-weight: 700; }
 h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 28px; line-height: 1.1; }
-.lede { color: var(--muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); margin: 0 0 36px; max-width: 34ch; }
+.lede { color: var(--muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); margin: 0 0 36px; max-width: 34ch; text-wrap: balance; }
 .hint { color: var(--muted); font-size: 0.9rem; margin: 16px 0 0; }
 .hint code { color: var(--fg); }
 .end .hint { max-width: 62ch; margin-inline: auto; }

@@ -161,3 +161,24 @@ footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; m
 .posts { list-style: none; padding: 0; display: grid; gap: 28px; }
 .posts time, .meta { color: var(--muted); font-size: 0.85rem; }
 html:has(.page) { scroll-snap-type: none; }
+
+/* Blog posts: comparison table, the CTA box in the middle, figures and the "was this helpful?" stars. */
+.page table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 0.92rem; display: block; overflow-x: auto; }
+.page caption { text-align: left; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
+.page th, .page td { border-bottom: 1px solid var(--line); padding: 8px 12px 8px 0; text-align: left; vertical-align: top; color: #cfcfcf; }
+.page thead th { color: var(--fg); }
+.page .cta { border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 10px; padding: 4px 16px; margin: 32px 0; background: var(--panel); }
+.page .cta pre { background: var(--bg); }
+.page figure { margin: 32px 0; }
+.page figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+.page figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+.rate { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 8px; }
+.rate[hidden] { display: none; }
+.rate h2 { font-size: 1.1rem; }
+.rate button { font: inherit; font-size: 1.6rem; line-height: 1; background: none; border: 0; padding: 8px; min-width: 44px; min-height: 44px; color: var(--muted); cursor: pointer; }
+.rate div:has(button:enabled:hover) button { color: var(--amber); }
+.rate button:enabled:hover ~ button { color: var(--muted); }
+.rate button[aria-pressed="true"] { color: var(--amber); }
+.rate button:disabled { cursor: default; }
+.rate button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+.rate [role=status] { color: var(--muted); font-size: 0.85rem; min-height: 1.4em; }

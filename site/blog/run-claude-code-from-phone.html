@@ -34,6 +34,7 @@
     "image": "https://remotty.tech/media/og.png"
   }
   </script>
+  <script type="module" src="/rating.js"></script>
 </head>
 <body>
   <main class="page">
@@ -85,6 +86,13 @@ remotty pair              # scan the QR code with the phone</pre>
       </ul>
       <p>That last point matters more than any client: because tmux holds the agents, you can change how you look at them at any time without stopping one. If you want the browser route, the <a href="https://github.com/pablowinck/remotty#quick-start">quick start</a> takes a few minutes.</p>
     </article>
+    <section class="rate" data-rate="run-claude-code-from-phone" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
   </main>
 </body>
 </html>

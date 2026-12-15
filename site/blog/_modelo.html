@@ -34,6 +34,16 @@
     "image": "https://remotty.tech/media/og.png"
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "QUESTION", "acceptedAnswer": { "@type": "Answer", "text": "ANSWER" } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
 </head>
 <body>
   <main class="page">
@@ -41,8 +51,33 @@
     <article>
       <h1>TITLE</h1>
       <p class="meta"><time datetime="YYYY-MM-DD">Month D, YYYY</time></p>
-      <!-- body: answer the reader's question first; remotty only where it really fits -->
+      <!-- body: answer the reader's question first (40-60 words, the key phrase in sentence one); remotty only where it really fits.
+           Every post has, in the body: at least one table, one CTA box near the middle and one useful image (diagram or real screen). -->
+      <table>
+        <caption>CAPTION: what the table compares</caption>
+        <thead><tr><th scope="col">Option</th><th scope="col">COLUMN</th></tr></thead>
+        <tbody><tr><th scope="row">ROW</th><td>CELL</td></tr></tbody>
+      </table>
+      <aside class="cta" aria-label="Try remotty">
+        <p>ONE LINE on how remotty fits this post's problem, honest about its limits.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+      <figure>
+        <img src="/media/blog/SLUG-WHAT.webp" width="WIDTH" height="HEIGHT" alt="ALT: what the image shows, for someone who cannot see it" loading="lazy">
+        <figcaption>CAPTION</figcaption>
+      </figure>
+      <h2>FAQ</h2>
+      <h3>QUESTION a reader really asked</h3>
+      <p>ANSWER</p>
     </article>
+    <section class="rate" data-rate="SLUG" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
   </main>
 </body>
 </html>

@@ -98,6 +98,12 @@ test('the Markdown twin numbers an ordered list and dashes the rest', () => {
   assert.match(md, /^1\. Again$/m);
 });
 
+test('the Markdown twin keeps a table as a Markdown table, header first', () => {
+  const md = toMarkdown('<main><table><caption>Options</caption><thead><tr><th>Tool</th><th>Needs</th></tr></thead><tbody><tr><th>ssh</th><td>an app</td></tr><tr><th>web</th><td>a <code>browser</code></td></tr></tbody></table><p>After</p></main>');
+  assert.match(md, /^Options\n\n\| Tool \| Needs \|\n\| --- \| --- \|\n\| ssh \| an app \|\n\| web \| a `browser` \|$/m);
+  assert.match(md, /^After$/m);
+});
+
 test('the Markdown twin keeps an image with an alt and drops a decorative one', () => {
   const md = toMarkdown('<main><figure><img src="/media/a.webp" alt="A real session"><img src="/icon.svg" alt=""><figcaption>Cap</figcaption></figure></main>');
   assert.match(md, /!\[A real session\]\(https:\/\/remotty\.tech\/media\/a\.webp\)/);

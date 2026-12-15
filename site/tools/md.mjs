@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const SKIP = new Set(['script', 'style', 'svg', 'button', 'nav', 'time']);
-const BLOCK = new Set(['p', 'div', 'picture', 'picture', 'section', 'article', 'figure', 'figcaption', 'footer', 'ul', 'ol', 'li', 'pre']);
+const BLOCK = new Set(['p', 'div', 'picture', 'section', 'article', 'aside', 'figure', 'figcaption', 'caption', 'footer', 'ul', 'ol', 'li', 'pre']);
 const VOID = new Set(['img', 'br', 'source', 'hr', 'wbr', 'meta', 'link']);
 const decode = (s) => s.replace(/&#8201;|&#8195;|&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -15,6 +15,8 @@ export function toMarkdown(html) {
   const open = []; // per open tag: true = skipped, with everything inside it
   const hrefs = [];
   const lists = []; // per open list: the last number given in an <ol>, or null in a <ul>
+  const rows = []; // per open table: rows written so far (the header separator goes after the first)
+  let cells = 0;
   let line = '';
   let pre = false;
   const skipping = () => open.includes(true);
@@ -35,6 +37,9 @@ export function toMarkdown(html) {
       else if (tag === 'code' && !pre) line += '`';
       else if (tag === 'strong') line += '**';
       else if (tag === 'pre') { line += '\n```'; flush(); pre = false; out.push(''); }
+      else if (tag === 'th' || tag === 'td') { line += ' |'; cells++; }
+      else if (tag === 'tr') { flush(); if (++rows[rows.length - 1] === 1) out.push(`|${' --- |'.repeat(cells)}`); }
+      else if (tag === 'table') { rows.pop(); out.push(''); }
       else if (/^h\d$/.test(tag) || BLOCK.has(tag)) { flush(); if (tag !== 'li') out.push(''); if (tag === 'ul' || tag === 'ol') lists.pop(); }
       continue;
     }
@@ -44,6 +49,9 @@ export function toMarkdown(html) {
     if (/^h\d$/.test(tag)) { flush(); line = `${'#'.repeat(Number(tag[1]))} `; }
     else if (tag === 'li') { flush(); line = lists.at(-1) == null ? '- ' : `${++lists[lists.length - 1]}. `; }
     else if (tag === 'pre') { flush(); pre = true; line = '```\n'; }
+    else if (tag === 'table') { flush(); rows.push(0); }
+    else if (tag === 'tr') { flush(); line = '|'; cells = 0; }
+    else if (tag === 'th' || tag === 'td') line += ' ';
     else if (tag === 'a') { hrefs.push(new URL(attrs.match(/href="([^"]*)"/)?.[1] ?? '', 'https://remotty.tech/').href); line += '['; }
     else if (tag === 'code' && !pre) line += '`';
     else if (tag === 'strong') line += '**';

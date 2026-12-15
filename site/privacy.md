@@ -8,7 +8,7 @@ url: https://remotty.tech/privacy
 
 ## This website
 
-remotty.tech is a set of static pages and one small function, `/api/stars`, which asks GitHub's public API for the repository's star count so the GitHub button can show it. Your browser only talks to remotty.tech. The site sets no cookies, runs no analytics or tracking script and loads nothing from another origin: no fonts, no CDN, no embeds. The hosting provider (Vercel) keeps standard request logs, as every web server does. Search engines report to the author which searches led to the site, in aggregate, through Google Search Console.
+remotty.tech is a set of static pages and two small functions. `/api/stars` asks GitHub's public API for the repository's star count so the GitHub button can show it. `/api/rate` keeps the 1 to 5 star ratings under blog posts: each vote is stored as the post's name and the number of stars, with nothing about who voted, and your browser remembers locally that you voted so it does not ask again. Your browser only talks to remotty.tech. The site sets no cookies, runs no analytics or tracking script and loads nothing from another origin: no fonts, no CDN, no embeds. The hosting provider (Vercel) keeps standard request logs, as every web server does. Search engines report to the author which searches led to the site, in aggregate, through Google Search Console.
 
 ## The program
 

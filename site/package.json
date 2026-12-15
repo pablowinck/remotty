@@ -1,7 +1,14 @@
 {
   "private": true,
-  "description": "remotty.tech: static pages, no build. The only code Vercel runs is middleware.js (Markdown for agents).",
+  "description": "remotty.tech: static pages, no build. Vercel runs middleware.js (Markdown for agents) and api/ (star count, post ratings).",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test tools/*.test.mjs" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tools/*.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
 }

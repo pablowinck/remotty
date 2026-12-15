@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://remotty.tech/media/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list with an amber and a green tab beside a terminal.">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/stacked.css" media="(prefers-reduced-motion: reduce)">
@@ -48,14 +48,14 @@
     <section class="hero snap" aria-labelledby="hero-title">
       <p class="mark"><img src="/icon.svg" width="28" height="28" alt=""> remotty</p>
       <h1 id="hero-title">Your agents,<br>on every screen.</h1>
-      <p class="lede">20–30 coding agents in tmux. One browser tab. Private on your tailnet.</p>
+      <p class="lede">Drive 20–30 coding agents in tmux from one browser tab. Self-hosted and private on your tailnet.</p>
       <div class="cmd" data-copy>
         <code>go install github.com/<wbr>pablowinck/<wbr>remotty/<wbr>cmd/<wbr>remotty@latest</code>
         <button type="button" aria-label="Copy the install command">Copy</button>
         <span class="sr" role="status"></span>
       </div>
-      <p class="hint">then <code>tailscale serve --bg 7681</code> and <code>remotty serve</code></p>
-      <a class="star" data-nomd href="https://github.com/pablowinck/remotty" aria-label="Star remotty on GitHub">
+      <p class="hint">then <code>tailscale serve --bg 7681</code> and <code>remotty serve</code><br>Linux, macOS or WSL2 · tmux 3.2+</p>
+      <a class="star" data-nomd href="https://github.com/pablowinck/remotty" aria-label="Star on GitHub: remotty">
         <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         <span>Star on GitHub</span>
         <span class="count" data-stars hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 01.67.42l1.88 3.81 4.2.61a.75.75 0 01.42 1.28l-3.04 2.96.72 4.19a.75.75 0 01-1.09.79L8 12.33l-3.76 1.98a.75.75 0 01-1.09-.79l.72-4.19L.83 6.37a.75.75 0 01.42-1.28l4.2-.61L7.33.67A.75.75 0 018 .25z"/></svg><b></b></span>
@@ -75,16 +75,16 @@
         </nav>
         <p class="sr" role="status" data-device-status></p>
         <figure class="device desktop is-on near" data-device="desktop">
-          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/desktop-crop.webp" width="840" height="525"><img src="/media/desktop.webp" width="1650" height="1032" loading="lazy" alt="remotty on a desktop browser: Claude Code agents in folders on the left, one amber because it asks something and one green because it finished, beside a Claude Code session that just fixed a failing Go test"></picture>
-          <figcaption><strong>Desktop.</strong> Every tmux window is a tab. Amber: an agent asks you something. Green: it finished.</figcaption>
+          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/desktop-crop.webp" width="930" height="474"><img src="/media/desktop.webp" width="1650" height="1032" loading="lazy" alt="remotty on a desktop browser: Claude Code agents in folders on the left, one amber because it asks something and one green because it finished, beside a Claude Code session that just fixed a failing Go test"></picture>
+          <figcaption><strong>Desktop.</strong> Every tmux window is a tab. Claude Code's hooks light it amber when it asks, green when it is done.</figcaption>
         </figure>
         <figure class="device tablet" data-device="tablet">
-          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/tablet-crop.webp" width="800" height="500"><img src="/media/tablet.webp" width="1280" height="800" alt="remotty on a tablet: a Codex session that added a route, beside the agent list, with a key bar under it: Esc, Tab, Ctrl and arrows" loading="lazy"></picture>
+          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/tablet-crop.webp" width="580" height="96"><img src="/media/tablet.webp" width="1280" height="800" alt="remotty on a tablet: a Codex session that added a route, beside the agent list, with a key bar under it: Esc, Tab, Ctrl and arrows" loading="lazy"></picture>
           <figcaption><strong>Tablet.</strong> Esc, Ctrl and arrows without a hardware keyboard.</figcaption>
         </figure>
         <figure class="device phone" data-device="phone">
           <div class="screen"><img src="/media/phone.webp" width="824" height="1678" alt="remotty on a phone: Claude Code asks whether to add a test, with its options and the key bar under it" loading="lazy"></div>
-          <figcaption><strong>Phone.</strong> The terminal full width, every agent one tap away. Pair by QR code, install it as an app.</figcaption>
+          <figcaption><strong>Phone.</strong> The terminal full width, the agent list one tap away. Pair by QR code, install it as an app.</figcaption>
         </figure>
         <figure class="device watch" data-device="watch">
           <div class="screen">
@@ -107,8 +107,10 @@
           <figcaption><strong>Watch.</strong> The last reply, yes or no, a voice note. Zepp OS today.</figcaption>
         </figure>
         <figure class="device mcp" data-device="mcp">
-          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/mcp-phone.webp"><img src="/media/mcp.webp" width="1314" height="1050" loading="lazy" alt="A lead Claude Code session driving the others through remotty mcp: it found the agent waiting on a question, answered it, waited for it to finish, and reported what each of the four agents shipped"></picture>
-          <figcaption><strong>Agents driving agents.</strong> One Claude lists the others, answers the one that asks, and reports back. <code>claude mcp add remotty -- remotty mcp</code></figcaption>
+          <picture class="screen"><source media="(max-width: 640px)" srcset="/media/mcp-phone.webp" width="796" height="1360"><img src="/media/mcp.webp" width="1314" height="1050" loading="lazy" alt="A lead Claude Code session driving the others through remotty mcp: it found the agent waiting on a question, answered it, waited for it to finish, and reported what each of the four agents shipped"></picture>
+          <figcaption><strong>Agents driving agents.</strong> One lead unblocks the other agents and reports what shipped.
+            <span class="cmd" data-copy><code>claude mcp add -s user remotty -- remotty mcp</code><button type="button" aria-label="Copy the MCP command">Copy</button><span class="sr" role="status"></span></span>
+          </figcaption>
         </figure>
       </div>
       <div class="steps" aria-hidden="true">
@@ -126,6 +128,7 @@
         <li>Listens on <code>127.0.0.1</code>. You publish it on your tailnet.</li>
         <li>One-time 50-bit pairing code, valid 5 minutes.</li>
         <li><code>remotty revoke</code> closes a lost device's terminals within a second.</li>
+        <li>An agent with <code>remotty mcp</code> can type into every other tab: give it only to agents you would trust with your keyboard.</li>
         <li>No analytics, no telemetry, no third-party request. A test fails if one appears.</li>
       </ul>
     </section>
@@ -148,7 +151,7 @@
         <button type="button" aria-label="Copy the install command">Copy</button>
         <span class="sr" role="status"></span>
       </div>
-      <p class="hint">then <code>tailscale serve --bg 7681</code>, <code>remotty serve</code>, and <code>remotty pair</code> for each phone or tablet.<br>Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. <a href="https://github.com/pablowinck/remotty#quick-start">Quick start</a></p>
+      <p class="hint">then <code>tailscale serve --bg 7681</code>, <code>remotty serve</code>, <code>remotty pair</code> for each phone or tablet, and <code>remotty hooks install</code> for the amber and green tabs.<br>Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. <a href="https://github.com/pablowinck/remotty#quick-start">Quick start</a></p>
       <footer>
         <a href="https://github.com/pablowinck/remotty">GitHub</a>
         <a href="/blog">Blog</a>

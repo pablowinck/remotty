@@ -2,6 +2,8 @@
 title: "How to run Claude Code from your phone"
 description: "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch."
 url: https://remotty.tech/blog/run-claude-code-from-phone
+datePublished: 2026-12-15
+dateModified: 2026-12-15
 ---
 
 # How to run Claude Code from your phone

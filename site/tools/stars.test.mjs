@@ -19,3 +19,9 @@ test('a GitHub error or a broken body gives no number, cached briefly', async ()
     assert.match(res.headers.get('cache-control'), /s-maxage=60\b/);
   }
 });
+
+test('the GitHub call carries a timeout, so a hang ends in the no-number answer', async () => {
+  let signal;
+  await starsResponse(async (_, init) => { signal = init.signal; return new Response('{}'); });
+  assert.ok(signal instanceof AbortSignal);
+});

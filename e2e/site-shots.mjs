@@ -155,11 +155,11 @@ try {
   }
   AGENTS.forEach((a, i) => assertWorked(host, ids[i], a.name));
   // Sizes match site/index.html's width/height: about the pixels the site draws them at, on a 2x screen.
-  // Crops: the agent list with its amber and green dots; on the tablet, the terminal and the key bar.
+  // Crops, cut on whole lines: the folders with their amber and green dots beside the fix; on the tablet, the key bar.
   await shoot(browser, host, 'desktop', { viewport: { width: 1100, height: 688 }, deviceScaleFactor: 1.5 }, 'cart-bug', 16,
-    { crop: { x: 0, y: 0, width: 560, height: 350 } });
+    { crop: { x: 0, y: 102, width: 620, height: 316 } });
   await shoot(browser, host, 'tablet', { ...devices['Galaxy Tab S9 landscape'], deviceScaleFactor: 1.25 }, 'version', 17,
-    { crop: { x: 240, y: 240, width: 640, height: 400 } });
+    { crop: { x: 240, y: 563, width: 464, height: 77 } });
   await shoot(browser, host, 'phone', { ...devices['Pixel 7'], deviceScaleFactor: 2 }, 'cart-tests', 14);
   // Then the lead answers that question through `remotty mcp`, and the site shows its screen.
   const lead = launch(dir, host, LEAD, false);

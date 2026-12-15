@@ -19,13 +19,15 @@ for (const box of document.querySelectorAll('[data-copy]')) {
 }
 
 // The star count comes through this site's own /api/stars (the page may not call GitHub itself). Without it the
-// button still links to GitHub, just without a number.
+// button still links to GitHub, just without a number. The count goes in the link's name too, after the visible words.
 const stars = document.querySelector('[data-stars]');
-if (stars) fetch('/api/stars').then((r) => (r.ok ? r.json() : null)).then((d) => {
-  if (!Number.isInteger(d?.stars)) return;
-  stars.querySelector('b').textContent = d.stars.toLocaleString('en');
+if (stars) fetch('/api/stars').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+  if (!Number.isInteger(d?.stars)) return stars.remove();
+  const n = d.stars.toLocaleString('en');
+  stars.querySelector('b').textContent = n;
+  stars.closest('a').setAttribute('aria-label', `Star on GitHub: remotty, ${n} ${d.stars === 1 ? 'star' : 'stars'}`);
   stars.hidden = false;
-}).catch(() => {});
+});
 
 function flash(button, status, label, message) {
   button.textContent = label;
@@ -41,11 +43,20 @@ let current = null; // the first step reached renders its neighbours: none of th
 
 // Whichever step crosses the middle of the viewport picks the device shown. The device before and after it are
 // rendered too (class near) so they fade in, and their lazy image loads only then. The one going out keeps
-// rendering (class leaving) until its fade ends, so a jump from the picker crossfades too.
+// rendering (class leaving) until its fade ends, so a jump from the picker crossfades too. A jump past the
+// neighbours first renders the target unseen and waits for its image, so the fade never shows an empty frame.
 function show(name) {
   if (name === current) return;
-  const was = figures.find((f) => f.classList.contains('is-on'));
   current = name;
+  const fig = figures.find((f) => f.dataset.device === name);
+  const img = fig.querySelector('img');
+  if (fig.classList.contains('near') || !img) return swap(name);
+  fig.classList.add('near');
+  img.decode().catch(() => {}).then(() => current === name && swap(name));
+}
+
+function swap(name) {
+  const was = figures.find((f) => f.classList.contains('is-on'));
   const at = figures.findIndex((f) => f.dataset.device === name);
   figures.forEach((f, i) => {
     f.classList.toggle('is-on', i === at);
@@ -54,7 +65,7 @@ function show(name) {
     f.inert = i !== at; // hidden from screen readers and Tab while faded out
   });
   links.forEach((a, i) => (i === at ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
-  status.textContent = figures[at].querySelector('figcaption').textContent;
+  status.textContent = links[at].textContent;
 }
 
 function stop(e) {

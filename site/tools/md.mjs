@@ -49,8 +49,10 @@ export function toMarkdown(html) {
 export function twin(html, url) {
   const pick = (re) => decode(html.match(re)?.[1] ?? '');
   const md = toMarkdown(html);
+  // A post's dates come from its JSON-LD (the <time> in the body is skipped), so agents reading the twin see them too.
+  const dates = ['datePublished', 'dateModified'].map((k) => [k, pick(new RegExp(`"${k}": "([\\d-]+)"`))]).filter(([, v]) => v);
   return `---\ntitle: "${pick(/<title>(.*?)<\/title>/)}"\ndescription: "${pick(/<meta name="description" content="([^"]*)"/)}"\n` +
-    `url: ${url}\n---\n\n${md.slice(md.search(/^# /m))}\n\n---\n\n` +
+    `url: ${url}\n${dates.map(([k, v]) => `${k}: ${v}\n`).join('')}---\n\n${md.slice(md.search(/^# /m))}\n\n---\n\n` +
     '[Home](https://remotty.tech/) · [GitHub](https://github.com/pablowinck/remotty) · [llms.txt](https://remotty.tech/llms.txt)\n';
 }
 

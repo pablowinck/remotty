@@ -63,9 +63,13 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 }
 .star:hover { color: var(--fg); border-color: var(--amber); background: #1d1a14; }
 .star:hover .count { color: var(--amber); }
+.star svg { color: var(--amber); }
 .star .count { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-left: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
-.star:not(:has(.count:not([hidden]))) { padding-right: 16px; }
-.nudge { margin: 10px 0 0; color: var(--muted); font-size: 0.8rem; }
+/* Hidden keeps its place while the number loads, so the pill does not grow; site.js removes it if none comes. */
+.star .count[hidden] { visibility: hidden; }
+.star .count b { min-width: 1ch; }
+.star:not(:has(.count)) { padding-right: 16px; }
+.nudge { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; }
 
 /* The device stage: sticky for the whole track, one snap step per device. The device sits in the middle of the
    space above a caption slot of fixed height, so the caption stays put while the devices swap. */
@@ -89,9 +93,10 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .device:not(.near, .leaving) { display: none; }
 .device.is-on { opacity: 1; transform: none; pointer-events: auto; }
 @starting-style { .device.is-on { opacity: 0; transform: scale(0.96); } } /* a jump past the next device fades in too */
-.device figcaption { align-self: start; padding-top: 18px; color: var(--muted); text-align: center; max-width: 40ch; font-size: 1rem; }
+.device figcaption { align-self: start; min-width: 0; padding-top: 18px; color: var(--muted); text-align: center; max-width: 40ch; font-size: 1rem; }
 .device figcaption strong { color: var(--fg); }
-.screen { display: block; border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+/* At the foot of its row, so the caption sits right under the device however short it is. */
+.screen { align-self: end; display: block; border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .screen img { display: block; width: 100%; height: auto; }
 /* The height left for the device above the caption slot. The device's own grid row knows it even when the picker
    wraps (89px tall at 320px wide); the fallback guesses a one-line picker. */
@@ -102,8 +107,17 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .phone .screen { width: min(76%, calc(var(--h) * 0.49)); border-radius: 38px; border-width: 10px; border-color: #1c1c1f; }
 .watch .screen { width: min(84%, var(--h), 420px); border-radius: 50%; border: 14px solid #1c1c1f; }
 .watch svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-.mcp .screen { width: min(100%, 880px, calc(var(--h) * 1.25)); border-radius: 12px; box-shadow: 0 0 0 1px #2a2416, 0 30px 90px rgba(255, 176, 32, 0.12); }
-.device figcaption code { color: var(--fg); font-size: 0.85em; white-space: nowrap; }
+/* The lead's run without Claude Code's header and empty prompt: cropped here, the capture stays as shot. */
+.mcp { grid-template-rows: minmax(0, 1fr) 9.5em; }
+.mcp .screen { width: min(100%, 880px, calc(var(--h) * 1.932)); aspect-ratio: 1314 / 680; border-radius: 12px; box-shadow: 0 0 0 1px #2a2416, 0 30px 90px rgba(255, 176, 32, 0.12); }
+.mcp .screen img { margin-top: -9.13%; }
+@supports (container-type: size) { .mcp { --h: calc(100cqh - 9.5em); } }
+.device figcaption .cmd { display: flex; flex-direction: row; margin: 10px auto 0; padding: 4px 4px 4px 12px; width: fit-content; }
+.device figcaption .cmd code { color: var(--fg); font-size: 0.8rem; white-space: normal; }
+@media (max-width: 640px) {
+  .mcp .screen { width: min(100%, calc(var(--h) * 0.842)); aspect-ratio: 796 / 945; }
+  .mcp .screen img { margin-top: -15.7%; }
+}
 
 .bits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 34rem; }
 .bits li { color: var(--muted); font-size: clamp(1rem, 2vw, 1.15rem); }

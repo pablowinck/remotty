@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://remotty.tech/media/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list with an amber and a green tab beside a terminal.">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -25,7 +25,7 @@
     <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
     <h1>Privacy</h1>
     <h2>This website</h2>
-    <p>remotty.tech is a set of static pages. It sets no cookies, runs no analytics or tracking script and loads nothing from another origin: no fonts, no CDN, no embeds. The hosting provider (Vercel) keeps standard request logs, as every web server does. Search engines report to the author which searches led to the site, in aggregate, through Google Search Console.</p>
+    <p>remotty.tech is a set of static pages and one small function, <code>/api/stars</code>, which asks GitHub's public API for the repository's star count so the GitHub button can show it. Your browser only talks to remotty.tech. The site sets no cookies, runs no analytics or tracking script and loads nothing from another origin: no fonts, no CDN, no embeds. The hosting provider (Vercel) keeps standard request logs, as every web server does. Search engines report to the author which searches led to the site, in aggregate, through Google Search Console.</p>
     <h2>The program</h2>
     <p>remotty runs on your own machine and talks to nobody but your own devices. It has no analytics, no telemetry, no crash reporting and no update check. Its browser tests fail if the page ever requests anything outside its own origin.</p>
     <p>What it stores stays on the host, in <code>~/.local/state/remotty</code>, with file mode 0600:</p>

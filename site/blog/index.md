@@ -2,6 +2,7 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
+datePublished: 2026-12-15
 ---
 
 # Blog

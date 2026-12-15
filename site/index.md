@@ -6,27 +6,28 @@ url: https://remotty.tech/
 
 # Your agents, on every screen.
 
-20–30 coding agents in tmux. One browser tab. Private on your tailnet.
+Drive 20–30 coding agents in tmux from one browser tab. Self-hosted and private on your tailnet.
 
 `go install github.com/pablowinck/remotty/cmd/remotty@latest`
 
-then `tailscale serve --bg 7681` and `remotty serve`
+then `tailscale serve --bg 7681` and `remotty serve` Linux, macOS or WSL2 · tmux 3.2+
 
-**Desktop.** Every tmux window is a tab. Amber: an agent asks you something. Green: it finished.
+**Desktop.** Every tmux window is a tab. Claude Code's hooks light it amber when it asks, green when it is done.
 
 **Tablet.** Esc, Ctrl and arrows without a hardware keyboard.
 
-**Phone.** The terminal full width, every agent one tap away. Pair by QR code, install it as an app.
+**Phone.** The terminal full width, the agent list one tap away. Pair by QR code, install it as an app.
 
 **Watch.** The last reply, yes or no, a voice note. Zepp OS today.
 
-**Agents driving agents.** One Claude lists the others, answers the one that asks, and reports back. `claude mcp add remotty -- remotty mcp`
+**Agents driving agents.** One lead unblocks the other agents and reports what shipped. `claude mcp add -s user remotty -- remotty mcp`
 
 ## Private by default.
 
 - Listens on `127.0.0.1`. You publish it on your tailnet.
 - One-time 50-bit pairing code, valid 5 minutes.
 - `remotty revoke` closes a lost device's terminals within a second.
+- An agent with `remotty mcp` can type into every other tab: give it only to agents you would trust with your keyboard.
 - No analytics, no telemetry, no third-party request. A test fails if one appears.
 
 ## Small on purpose.
@@ -41,7 +42,7 @@ then `tailscale serve --bg 7681` and `remotty serve`
 
 `go install github.com/pablowinck/remotty/cmd/remotty@latest`
 
-then `tailscale serve --bg 7681`, `remotty serve`, and `remotty pair` for each phone or tablet. Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. [Quick start](https://github.com/pablowinck/remotty#quick-start)
+then `tailscale serve --bg 7681`, `remotty serve`, `remotty pair` for each phone or tablet, and `remotty hooks install` for the amber and green tabs. Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. [Quick start](https://github.com/pablowinck/remotty#quick-start)
 
 [GitHub](https://github.com/pablowinck/remotty) [Blog](https://remotty.tech/blog) [About](https://remotty.tech/about) [Privacy](https://remotty.tech/privacy) [Contact](https://remotty.tech/contact) [llms.txt](https://remotty.tech/llms.txt)
 

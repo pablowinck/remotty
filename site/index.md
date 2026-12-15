@@ -10,11 +10,11 @@ tmux in a browser tab. One Go binary. Private on your tailnet.
 
 `go install github.com/pablowinck/remotty/cmd/remotty@latest`
 
-then `remotty serve` · Linux, macOS, WSL2 · [GitHub](https://github.com/pablowinck/remotty)
+then `tailscale serve --bg 7681` and `remotty serve` · [GitHub](https://github.com/pablowinck/remotty)
 
-**Desktop.** Every tmux window is a tab. Folders, search, Alt+1…9.
+**Desktop.** One tab per window of your tmux session. Amber: an agent asks you something. Green: it finished while you looked elsewhere.
 
-**Tablet.** Built for it. A key bar for Esc, Ctrl and arrows.
+**Tablet.** Esc, Ctrl and arrows without a hardware keyboard.
 
 **Phone.** Pair with a QR code. Install it as an app.
 
@@ -34,7 +34,7 @@ $ claude mcp add remotty -- remotty mcp
 › tools/call send_text { "id": "@3", "text": "yes" }
 ```
 
-**Another agent.** `remotty mcp` lets one agent open, read and prompt the others.
+**Agents driving agents.** `remotty mcp` lets one agent open, read and prompt the others.
 
 ## Private by default.
 
@@ -50,11 +50,11 @@ $ claude mcp add remotty -- remotty mcp
 - The same windows are one `tmux attach` away over ssh.
 - Three Go dependencies. MIT licensed.
 
-## Start in a minute.
+## Install, serve, pair.
 
 `go install github.com/pablowinck/remotty/cmd/remotty@latest`
 
-Needs tmux 3.2+ and Go 1.24+. [Quick start](https://github.com/pablowinck/remotty#quick-start)
+then `tailscale serve --bg 7681`, `remotty serve`, and `remotty pair` for each phone or tablet. Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. [Quick start](https://github.com/pablowinck/remotty#quick-start)
 
 [GitHub](https://github.com/pablowinck/remotty) [Blog](https://remotty.tech/blog) [About](https://remotty.tech/about) [Privacy](https://remotty.tech/privacy) [llms.txt](https://remotty.tech/llms.txt)
 

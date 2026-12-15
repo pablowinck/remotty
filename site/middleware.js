@@ -4,7 +4,7 @@
 export const config = { matcher: ['/((?!media/).*)'] };
 
 const PASS = 'x-remotty-md-pass'; // marks the subrequest so it does not loop
-const TWINS = { '/': '/index.md', '/index.html': '/index.md' };
+const TWINS = { '/': '/index.md', '/index.html': '/index.md', '/blog': '/blog/index.md', '/blog/index.html': '/blog/index.md' };
 const NOT_FOUND = `# Not found (404)
 
 This address does not exist on remotty.tech. remotty shows your tmux windows in a browser tab.

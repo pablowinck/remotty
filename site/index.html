@@ -16,8 +16,13 @@
   <meta property="og:description" content="Drive the coding agents on your machine from any screen. One Go binary, no telemetry.">
   <meta property="og:url" content="https://remotty.tech/">
   <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list with an amber and a green tab beside a terminal.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/stacked.css" media="(prefers-reduced-motion: reduce)">
+  <noscript><link rel="stylesheet" href="/stacked.css"></noscript>
   <script type="module" src="/site.js"></script>
   <script type="application/ld+json">
   {
@@ -41,28 +46,38 @@
 <body>
   <main>
     <section class="hero snap" aria-labelledby="hero-title">
+      <p class="mark"><img src="/icon.svg" width="28" height="28" alt=""> remotty</p>
       <h1 id="hero-title">Your agents,<br>on every screen.</h1>
       <p class="lede">tmux in a browser tab. One Go binary. Private on your tailnet.</p>
       <div class="cmd" data-copy>
         <code>go install github.com/pablowinck/remotty/cmd/remotty@latest</code>
         <button type="button" aria-label="Copy the install command">Copy</button>
+        <span class="sr" role="status"></span>
       </div>
-      <p class="hint">then <code>remotty serve</code> · Linux, macOS, WSL2 · <a href="https://github.com/pablowinck/remotty">GitHub</a></p>
+      <p class="hint">then <code>tailscale serve --bg 7681</code> and <code>remotty serve</code> · <a href="https://github.com/pablowinck/remotty">GitHub</a></p>
       <a class="down" data-nomd href="#devices" aria-label="See it on each device">↓</a>
     </section>
 
     <section id="devices" class="track" aria-label="The same agents on each device">
       <div class="stage">
-        <figure class="device desktop is-on" data-device="desktop">
-          <div class="screen"><img src="/media/desktop.png" width="1440" height="900" alt="remotty on a desktop browser: agents in folders on the left, a terminal running go test on the right"></div>
-          <figcaption><strong>Desktop.</strong> Every tmux window is a tab. Folders, search, Alt+1…9.</figcaption>
+        <nav class="picker" aria-label="Devices">
+          <a href="#step-desktop" aria-current="step">Desktop</a>
+          <a href="#step-tablet">Tablet</a>
+          <a href="#step-phone">Phone</a>
+          <a href="#step-watch">Watch</a>
+          <a href="#step-mcp">MCP</a>
+        </nav>
+        <p class="sr" role="status" data-device-status></p>
+        <figure class="device desktop is-on near" data-device="desktop">
+          <div class="screen"><img src="/media/desktop.webp" width="1650" height="1032" loading="lazy" alt="remotty on a desktop browser: agents in folders on the left, one amber because it asks something and one green because it finished, beside a terminal running go test"></div>
+          <figcaption><strong>Desktop.</strong> One tab per window of your tmux session. Amber: an agent asks you something. Green: it finished while you looked elsewhere.</figcaption>
         </figure>
         <figure class="device tablet" data-device="tablet">
-          <div class="screen"><img src="/media/tablet.png" width="2560" height="1600" alt="remotty on a tablet: the agent list beside the terminal and a key bar with Esc, Tab, Ctrl and arrows" loading="lazy"></div>
-          <figcaption><strong>Tablet.</strong> Built for it. A key bar for Esc, Ctrl and arrows.</figcaption>
+          <div class="screen"><img src="/media/tablet.webp" width="1280" height="800" alt="remotty on a tablet: the agent list beside the terminal and a key bar with Esc, Tab, Ctrl and arrows" loading="lazy"></div>
+          <figcaption><strong>Tablet.</strong> Esc, Ctrl and arrows without a hardware keyboard.</figcaption>
         </figure>
         <figure class="device phone" data-device="phone">
-          <div class="screen"><img src="/media/phone.png" width="1082" height="2202" alt="remotty on a phone: one agent full screen with the key bar under it" loading="lazy"></div>
+          <div class="screen"><img src="/media/phone.webp" width="824" height="1678" alt="remotty on a phone: one agent full screen with the key bar under it" loading="lazy"></div>
           <figcaption><strong>Phone.</strong> Pair with a QR code. Install it as an app.</figcaption>
         </figure>
         <figure class="device watch" data-device="watch">
@@ -99,15 +114,15 @@
   "folders": ["remotty", "infra"] }
 <span class="dim">› tools/call</span> send_text { "id": "@3", "text": "yes" }</pre>
           </div>
-          <figcaption><strong>Another agent.</strong> <code>remotty mcp</code> lets one agent open, read and prompt the others.</figcaption>
+          <figcaption><strong>Agents driving agents.</strong> <code>remotty mcp</code> lets one agent open, read and prompt the others.</figcaption>
         </figure>
       </div>
       <div class="steps" aria-hidden="true">
-        <div class="step snap" data-step="desktop"></div>
-        <div class="step snap" data-step="tablet"></div>
-        <div class="step snap" data-step="phone"></div>
-        <div class="step snap" data-step="watch"></div>
-        <div class="step snap" data-step="mcp"></div>
+        <div class="step snap" id="step-desktop" data-step="desktop"></div>
+        <div class="step snap" id="step-tablet" data-step="tablet"></div>
+        <div class="step snap" id="step-phone" data-step="phone"></div>
+        <div class="step snap" id="step-watch" data-step="watch"></div>
+        <div class="step snap" id="step-mcp" data-step="mcp"></div>
       </div>
     </section>
 
@@ -132,12 +147,13 @@
     </section>
 
     <section class="end snap" aria-labelledby="end-title">
-      <h2 id="end-title">Start in a minute.</h2>
+      <h2 id="end-title">Install, serve, pair.</h2>
       <div class="cmd" data-copy>
         <code>go install github.com/pablowinck/remotty/cmd/remotty@latest</code>
         <button type="button" aria-label="Copy the install command">Copy</button>
+        <span class="sr" role="status"></span>
       </div>
-      <p class="hint">Needs tmux 3.2+ and Go 1.24+. <a href="https://github.com/pablowinck/remotty#quick-start">Quick start</a></p>
+      <p class="hint">then <code>tailscale serve --bg 7681</code>, <code>remotty serve</code>, and <code>remotty pair</code> for each phone or tablet.<br>Linux, macOS or WSL2 with tmux 3.2+, Go 1.24+ and Tailscale. <a href="https://github.com/pablowinck/remotty#quick-start">Quick start</a></p>
       <footer>
         <a href="https://github.com/pablowinck/remotty">GitHub</a>
         <a href="/blog">Blog</a>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import middleware from '../middleware.js';
 
-const FILES = { '/index.md': '# home', '/about.md': '# about', '/llms.txt': '# remotty', '/privacy': '<!doctype html>' };
+const FILES = { '/index.md': '# home', '/about.md': '# about', '/blog/index.md': '# blog', '/llms.txt': '# remotty', '/privacy': '<!doctype html>' };
 globalThis.fetch = async (url, init) => {
   // Vercel answers 304/206 to a conditional or partial request, and `new Response(_, {status: 304})` throws.
   if (init.headers.get('if-none-match')) return new Response(null, { status: 304 });
@@ -29,6 +29,7 @@ test('an agent gets the Markdown twin, by Accept or by User-Agent', async () => 
   assert.equal(await r.text(), '# home');
   assert.equal(r.headers.get('x-robots-tag'), null);
   assert.equal(await (await call('/about', { 'user-agent': 'Mozilla/5.0 (compatible; ClaudeBot/1.0)' })).text(), '# about');
+  assert.equal(await (await call('/blog', MD)).text(), '# blog');
   r = await call('/', { ...MD, 'if-none-match': '"x"', range: 'bytes=0-2' });
   assert.equal(r.status, 200, 'a conditional revisit gets the twin, not a 500');
   assert.equal((await call('/', MD, 'remotty-site.vercel.app')).headers.get('x-robots-tag'), 'noindex, nofollow');

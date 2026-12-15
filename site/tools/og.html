@@ -2,16 +2,18 @@
 <meta charset="utf-8">
 <style>
   body { margin: 0; width: 1200px; height: 630px; background: #0b0b0c; color: #ededed; font-family: system-ui, sans-serif;
-    display: grid; grid-template-columns: 1fr 520px; align-items: center; overflow: hidden; }
-  .text { padding: 0 0 0 80px; }
-  h1 { font-size: 76px; line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 24px; }
+    display: grid; grid-template-columns: 1fr 470px; gap: 40px; align-items: center; overflow: hidden; }
+  .text { padding: 0 0 0 72px; }
+  h1 { font-size: 72px; line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 24px; }
   p { color: #9a9a9a; font-size: 28px; margin: 0 0 36px; }
   code { font: 20px ui-monospace, monospace; background: #151517; border: 1px solid #26262a; border-radius: 10px; padding: 12px 16px; display: inline-block; }
-  img { width: 700px; border-radius: 14px; border: 1px solid #26262a; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  /* The left of the desktop shot: the agent list with its amber and green tabs and the first test lines, legible at feed size. */
+  .shot { width: 430px; height: 470px; overflow: hidden; border-radius: 14px; border: 1px solid #26262a; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .shot img { width: 1100px; display: block; }
 </style>
 <div class="text">
   <h1>Your agents,<br>on every screen.</h1>
   <p>tmux in a browser tab · remotty.tech</p>
   <code>go install …/remotty@latest</code>
 </div>
-<div><img src="../media/desktop.png" alt=""></div>
+<div class="shot"><img src="../media/desktop.webp" alt=""></div>

@@ -16,9 +16,10 @@ const GOENV = `GOCACHE=${process.env.HOME}/.cache/go-build GOMODCACHE=${process.
 
 // Windows with real output: every line on screen comes from a command that ran.
 const WINDOWS = [
-  { name: 'api-tests', folder: 'remotty', cmd: `cd ${REPO} && env -u TMUX -u TMUX_PANE ${GOENV} ${GO} test -count=1 ./features/access/ ./features/uploads/ ./features/terminal/ ./internal/... 2>&1 | cut -c1-70` },
-  { name: 'history', folder: 'remotty', cmd: `cd ${REPO} && git log --oneline -12 | cut -c1-70` },
-  { name: 'watch-app', folder: 'remotty', cmd: `cd ${REPO}/watchers/zepp-os && ${process.execPath} --test 2>&1 | tail -8 | cut -c1-30` },
+// Enough lines to fill each screen (a mostly empty terminal reads as nothing at the site's sizes), cut to the width so no word wraps.
+  { name: 'api-tests', folder: 'remotty', cmd: `cd ${REPO} && env -u TMUX -u TMUX_PANE ${GOENV} ${GO} test -count=1 -v ./features/access/ ./features/uploads/ 2>&1 | grep -E '^(--- |ok)' | tail -26` },
+  { name: 'history', folder: 'remotty', cmd: `cd ${REPO} && git log --oneline -24 | cut -c1-64` },
+  { name: 'watch-app', folder: 'remotty', cmd: `cd ${REPO}/watchers/zepp-os && ${process.execPath} --test 2>&1 | grep '^✔' | tail -26 | cut -c1-32` },
   { name: 'disk', folder: 'infra', cmd: 'df -h / /tmp | cut -c1-70' },
   { name: 'uptime', folder: 'infra', cmd: 'uptime' },
 ];
@@ -50,14 +51,31 @@ function mcpListAgents(host) {
   return reply.result.content[0].text + '\n';
 }
 
-async function shoot(browser, host, name, device, window) {
+// The site shows WebP: a PNG screenshot re-encoded by the same Chromium, no image tool needed.
+async function toWebp(browser, png) {
+  const page = await browser.newPage();
+  const url = await page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c.toDataURL('image/webp', 0.86);
+  }, `data:image/png;base64,${png.toString('base64')}`);
+  await page.close();
+  return Buffer.from(url.split(',')[1], 'base64');
+}
+
+// fontSize goes in through Settings' own storage key (web/features/settings.js): text big enough to read on the site.
+async function shoot(browser, host, name, device, window, fontSize) {
   const ctx = await browser.newContext({ ...device, colorScheme: 'dark' });
+  await ctx.addInitScript((px) => localStorage.setItem('remotty.font-size', String(px)), fontSize);
   const page = await ctx.newPage();
   await pair(page, host, name);
   // Alt+N opens the Nth agent in the list as shown (web/features/sessions.js).
   await page.keyboard.press(`Alt+${WINDOWS.findIndex((w) => w.name === window) + 1}`);
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: join(OUT, `${name}.png`) });
+  writeFileSync(join(OUT, `${name}.webp`), await toWebp(browser, await page.screenshot()));
   await ctx.close();
 }
 
@@ -67,14 +85,15 @@ const browser = await chromium.launch();
 try {
   seed(host);
   execFileSync('sleep', ['25']); // go test and node --test need a moment to print
-  await shoot(browser, host, 'desktop', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'api-tests');
-  await shoot(browser, host, 'tablet', devices['Galaxy Tab S9 landscape'], 'history');
-  await shoot(browser, host, 'phone', devices['Pixel 7'], 'watch-app');
+  // Sizes match site/index.html's width/height: about the pixels the site draws them at, on a 2x screen.
+  await shoot(browser, host, 'desktop', { viewport: { width: 1100, height: 688 }, deviceScaleFactor: 1.5 }, 'api-tests', 18);
+  await shoot(browser, host, 'tablet', { ...devices['Galaxy Tab S9 landscape'], deviceScaleFactor: 1.25 }, 'history', 18);
+  await shoot(browser, host, 'phone', { ...devices['Pixel 7'], deviceScaleFactor: 2 }, 'watch-app', 17);
   writeFileSync(join(OUT, 'mcp.json'), mcpListAgents(host));
   console.log(`shots in ${OUT}`);
 } finally {
   await browser.close();
   host.proc.kill();
   try { host.tmux('kill-server'); } catch {}
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); // tmux may still be writing as it exits
 }

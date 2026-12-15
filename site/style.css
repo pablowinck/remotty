@@ -12,82 +12,92 @@
 }
 * { box-sizing: border-box; }
 html { scroll-snap-type: y mandatory; background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: 3px; }
 a:hover { color: var(--amber); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
 code, pre { font-family: var(--mono); }
 .snap { scroll-snap-align: start; scroll-snap-stop: always; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Every section is one screen with its content in the middle. */
 .hero, .bits, .end {
   min-height: 100vh; min-height: 100svh;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; padding: 48px 16px;
+  text-align: center;
+  padding: max(48px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
+.mark { display: flex; align-items: center; gap: 10px; margin: 0 0 28px; font: 700 1.3rem var(--sans); letter-spacing: -0.02em; }
 h1 { font-size: clamp(2.6rem, 8vw, 5.5rem); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 20px; font-weight: 700; }
 h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 28px; line-height: 1.1; }
 .lede { color: var(--muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); margin: 0 0 36px; max-width: 34ch; }
 .hint { color: var(--muted); font-size: 0.9rem; margin: 16px 0 0; }
 .hint code { color: var(--fg); }
+.hint a, footer a { padding: 12px 4px; } /* a 44px tall target without moving the line */
 
 .cmd {
   display: flex; align-items: center; gap: 12px; max-width: 100%;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 10px 18px;
 }
-.cmd code { font-size: 0.86rem; white-space: nowrap; overflow-x: auto; scrollbar-width: none; user-select: all; }
+.cmd code { font-size: 1rem; white-space: nowrap; overflow-x: auto; scrollbar-width: none; user-select: all; text-align: left; }
 .cmd code::before { content: "$ "; color: var(--muted); }
 .cmd button {
-  flex: none; font: 600 0.85rem var(--sans); color: var(--bg); background: var(--fg);
-  border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; min-width: 76px;
+  flex: none; font: 600 0.95rem var(--sans); color: var(--bg); background: var(--fg);
+  border: 0; border-radius: 8px; padding: 0 16px; cursor: pointer; min-width: 80px; min-height: 44px;
 }
 .cmd button:hover { background: var(--amber); }
-.down { position: absolute; bottom: 24px; color: var(--muted); text-decoration: none; font-size: 1.4rem; padding: 8px; }
+.down {
+  position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px;
+  display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: 1.4rem;
+}
+/* Narrow screens wrap the command instead of hiding most of it; what Copy copies is the same. */
+@media (max-width: 640px) {
+  .cmd code { white-space: normal; overflow-wrap: anywhere; }
+}
 .hero { position: relative; }
 
-/* The device stage: sticky for the whole track, one snap step per device. */
-.track { display: grid; }
+/* The device stage: sticky for the whole track, one snap step per device. The device sits in the middle of the
+   space above a caption slot of fixed height, so the caption stays put while the devices swap. */
+.track, .stage { display: grid; grid-template-columns: minmax(0, 1fr); }
 .stage, .steps { grid-area: 1 / 1; }
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100svh;
-  display: grid; place-items: center; padding: 24px 16px;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .step { height: 100vh; height: 100svh; }
+.picker { display: flex; justify-content: center; flex-wrap: wrap; font-size: 0.85rem; }
+.picker a { padding: 12px 8px; color: var(--muted); text-decoration: none; }
+.picker a[aria-current] { color: var(--fg); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; }
 .device {
-  grid-area: 1 / 1; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 22px;
+  grid-area: 2 / 1; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) 6.5em; justify-items: center; align-items: center;
   opacity: 0; transform: scale(0.96); transition: opacity 0.45s ease, transform 0.45s ease; pointer-events: none;
 }
+.device:not(.near) { display: none; } /* nor loaded: a lazy image waits until its device is next */
 .device.is-on { opacity: 1; transform: none; pointer-events: auto; }
-.device figcaption { color: var(--muted); text-align: center; max-width: 40ch; font-size: 1rem; }
+.device figcaption { align-self: start; padding-top: 18px; color: var(--muted); text-align: center; max-width: 40ch; font-size: 1rem; }
 .device figcaption strong { color: var(--fg); }
 .screen { border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .screen img { display: block; width: 100%; height: auto; }
-.desktop .screen { width: min(92vw, 1000px, calc((100svh - 190px) * 1.6)); border-radius: 12px; }
-.tablet .screen { width: min(88vw, 900px, calc((100svh - 190px) * 1.6)); border-radius: 26px; border-width: 14px; border-color: #1c1c1f; }
-.phone .screen { width: min(70vw, calc((100svh - 190px) * 0.49)); border-radius: 38px; border-width: 10px; border-color: #1c1c1f; }
-.watch .screen { width: min(78vw, calc(100svh - 220px), 420px); border-radius: 50%; border: 14px solid #1c1c1f; }
+/* 100svh minus the picker, the caption slot and the padding: the space left for the device. */
+.device { --h: calc(100svh - 44px - 6.5em - 40px); }
+.desktop .screen { width: min(100%, 1000px, calc(var(--h) * 1.6)); border-radius: 12px; }
+.tablet .screen { width: min(100%, 900px, calc(var(--h) * 1.6)); border-radius: 26px; border-width: 14px; border-color: #1c1c1f; }
+.phone .screen { width: min(76%, calc(var(--h) * 0.49)); border-radius: 38px; border-width: 10px; border-color: #1c1c1f; }
+.watch .screen { width: min(84%, var(--h), 420px); border-radius: 50%; border: 14px solid #1c1c1f; }
 .watch svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-.mcp .screen { width: min(92vw, 760px); border-radius: 12px; background: var(--panel); text-align: left; }
+.mcp .screen { width: min(100%, 760px); border-radius: 12px; background: var(--panel); text-align: left; }
 .mcp pre { margin: 0; padding: 22px; font-size: clamp(0.62rem, 1.6vw, 0.9rem); line-height: 1.6; overflow-x: auto; }
 .dim { color: var(--muted); }
 .amber { color: var(--amber); }
 .green { color: var(--green); }
 
-/* Without JS every device shows, one after another. */
-html:not(.js) .stage { position: static; height: auto; gap: 80px; padding: 80px 16px; }
-html:not(.js) .device { grid-area: auto; opacity: 1; transform: none; }
-html:not(.js) .steps { display: none; }
-
 .bits ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 34rem; }
 .bits li { color: var(--muted); font-size: clamp(1rem, 2vw, 1.15rem); }
 .bits li code { color: var(--fg); font-size: 0.92em; }
 
-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: 72px; font-size: 0.9rem; color: var(--muted); }
+footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin-top: 64px; font-size: 0.9rem; color: var(--muted); }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-snap-type: none; }
-  .device { transition: none; transform: none; }
-}
 
 /* Plain pages: about, privacy, blog. */
 .page { max-width: 42rem; margin: 0 auto; padding: 64px 16px 96px; }

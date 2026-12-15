@@ -23,9 +23,12 @@
       ]
     },
     {
+      "source": "/((?!media/).*)",
+      "headers": [{ "key": "Vary", "value": "Accept, User-Agent" }]
+    },
+    {
       "source": "/",
       "headers": [
-        { "key": "Vary", "value": "Accept, User-Agent" },
         { "key": "Link", "value": "</index.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\"; type=\"text/plain\", </sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\"" }
       ]
     },
@@ -38,7 +41,7 @@
     },
     {
       "source": "/media/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     }
   ]
 }

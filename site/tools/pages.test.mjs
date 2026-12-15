@@ -15,7 +15,7 @@ export function problems(dir = SITE) {
   const lastmod = (url) => sitemap.match(new RegExp(`<loc>${url}</loc><lastmod>([\\d-]+)</lastmod>`))?.[1];
   const slugs = posts((d) => readdirSync(join(dir, d)));
   const out = [];
-  const pages = [...PAGES(slugs), ['blog/index.html', null, 'https://remotty.tech/blog']];
+  const pages = PAGES(slugs);
   for (const [file, md, url] of pages) {
     const html = read(file), e = (m) => out.push(`${file}: ${m}`);
     const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
@@ -31,6 +31,7 @@ export function problems(dir = SITE) {
     for (const ld of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))
       try { JSON.parse(ld[1]); } catch { e('JSON-LD does not parse'); }
     if (md && read(md) !== twin(html, url)) e(`${md} is stale: run node tools/md.mjs`);
+    if (md && !html.includes(`<link rel="alternate" type="text/markdown" href="/${md}">`)) e('no Markdown alternate link in <head>');
   }
   for (const slug of slugs) {
     const url = `https://remotty.tech/blog/${slug}`, html = read(`blog/${slug}.html`), e = (m) => out.push(`blog/${slug}: ${m}`);
@@ -74,6 +75,7 @@ test('the check fails on each kind of broken page', () => {
     'post missing from llms.txt': edit('llms.txt', new RegExp(`\\(https://remotty\\.tech/blog/${slug}\\)`), '(x)'),
     'a script from a CDN': edit('index.html', /<script type="module" src="\/site\.js">/, '<script type="module" src="https://cdn.example.com/x.js">'),
     'a stale Markdown twin': edit('index.html', /<h2 id="security-title">[^<]*/, '<h2 id="security-title">Changed'),
+    'a page without its Markdown alternate': edit('privacy.html', /<link rel="alternate" type="text\/markdown"[^>]*>/, ''),
     'a CSS import': edit('style.css', /^/, '@import url("https://fonts.example.com/a.css");\n'),
   };
   for (const [name, sabotage] of Object.entries(cases)) {

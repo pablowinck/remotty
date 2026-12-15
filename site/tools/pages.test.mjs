@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PAGES, posts, twin } from './md.mjs';
+import { PAGES, posts, toMarkdown, twin } from './md.mjs';
 
 const SITE = join(import.meta.dirname, '..');
 
@@ -86,4 +86,11 @@ test('the check fails on each kind of broken page', () => {
     sabotage(dir);
     assert.notDeepEqual(problems(dir), [], `${name} passed the check`);
   }
+});
+
+test('the Markdown twin keeps an image with an alt and drops a decorative one', () => {
+  const md = toMarkdown('<main><figure><img src="/media/a.webp" alt="A real session"><img src="/icon.svg" alt=""><figcaption>Cap</figcaption></figure></main>');
+  assert.match(md, /!\[A real session\]\(https:\/\/remotty\.tech\/media\/a\.webp\)/);
+  assert.doesNotMatch(md, /icon\.svg/);
+  assert.match(md, /Cap/);
 });

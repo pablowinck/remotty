@@ -33,6 +33,9 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .lede { color: var(--muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); margin: 0 0 36px; max-width: 34ch; }
 .hint { color: var(--muted); font-size: 0.9rem; margin: 16px 0 0; }
 .hint code { color: var(--fg); }
+.end .hint { max-width: 62ch; margin-inline: auto; }
+.setup { list-style: none; margin: 20px auto 0; padding: 0; display: grid; gap: 6px; justify-items: center; color: var(--muted); font-size: 0.95rem; }
+.setup code { color: var(--fg); }
 .hint a, footer a { padding: 12px 4px; } /* a 44px tall target without moving the line */
 
 .cmd {
@@ -70,6 +73,18 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .star .count b { min-width: 1ch; }
 .star:not(:has(.count)) { padding-right: 16px; }
 .nudge { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; }
+/* Short phones (320×568, 360×640): tighter gaps so the star button shows without scrolling the hero. */
+@media (max-height: 700px) {
+  .hero { padding-block: max(16px, env(safe-area-inset-top)) max(56px, env(safe-area-inset-bottom)); }
+  .mark { margin-bottom: 12px; }
+  h1 { font-size: clamp(2rem, 8vw, 4rem); margin-bottom: 10px; }
+  .lede { margin-bottom: 16px; font-size: 0.95rem; line-height: 1.4; }
+  .hero .hint { font-size: 0.8rem; line-height: 1.4; }
+  .hero .cmd { padding: 8px 10px; gap: 6px; }
+  .hero .cmd code { font-size: 0.9rem; }
+  .hero .hint { margin-top: 10px; }
+  .star { margin-top: 14px; }
+}
 
 /* The device stage: sticky for the whole track, one snap step per device. The device sits in the middle of the
    space above a caption slot of fixed height, so the caption stays put while the devices swap. */
@@ -85,7 +100,7 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .picker a { padding: 12px 8px; color: var(--muted); text-decoration: none; }
 .picker a[aria-current] { color: var(--fg); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; }
 .device {
-  grid-area: 2 / 1; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) 6.5em; justify-items: center; align-items: center;
+  grid-area: 2 / 1; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) var(--cap); justify-items: center; align-items: center;
   opacity: 0; transform: scale(0.96); transition: opacity 0.45s ease, transform 0.45s ease; pointer-events: none;
 }
 /* Not rendered, so a lazy image waits until its device is next. .leaving keeps the one fading out (site.js); the
@@ -100,21 +115,23 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .screen img { display: block; width: 100%; height: auto; }
 /* The height left for the device above the caption slot. The device's own grid row knows it even when the picker
    wraps (89px tall at 320px wide); the fallback guesses a one-line picker. */
-.device { --h: calc(100svh - 44px - 6.5em - 40px); }
-@supports (container-type: size) { .device { container-type: size; --h: calc(100cqh - 6.5em); } }
+/* One caption slot for all five, sized for MCP's caption with its command, so no caption moves on a swap. */
+.device { --cap: 9.5em; --h: calc(100svh - 44px - var(--cap) - 40px); }
+@supports (container-type: size) { .device { container-type: size; --h: calc(100cqh - var(--cap)); } }
 .desktop .screen { width: min(100%, 1000px, calc(var(--h) * 1.6)); border-radius: 12px; }
 .tablet .screen { width: min(100%, 900px, calc(var(--h) * 1.6)); border-radius: 26px; border-width: 14px; border-color: #1c1c1f; }
 .phone .screen { width: min(76%, calc(var(--h) * 0.49)); border-radius: 38px; border-width: 10px; border-color: #1c1c1f; }
 .watch .screen { width: min(84%, var(--h), 420px); border-radius: 50%; border: 14px solid #1c1c1f; }
 .watch svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
 /* The lead's run without Claude Code's header and empty prompt: cropped here, the capture stays as shot. */
-.mcp { grid-template-rows: minmax(0, 1fr) 9.5em; }
 .mcp .screen { width: min(100%, 880px, calc(var(--h) * 1.932)); aspect-ratio: 1314 / 680; border-radius: 12px; box-shadow: 0 0 0 1px #2a2416, 0 30px 90px rgba(255, 176, 32, 0.12); }
 .mcp .screen img { margin-top: -9.13%; }
-@supports (container-type: size) { .mcp { --h: calc(100cqh - 9.5em); } }
 .device figcaption .cmd { display: flex; flex-direction: row; margin: 10px auto 0; padding: 4px 4px 4px 12px; width: fit-content; }
 .device figcaption .cmd code { color: var(--fg); font-size: 0.8rem; white-space: normal; }
-@media (max-width: 640px) {
+/* Phones and portrait tablets get the taller crops (index.html's <source media> says the same). */
+@media (max-width: 640px), (orientation: portrait) and (max-width: 1100px) {
+  .desktop .screen { width: min(100%, calc(var(--h) * 885 / 1032)); }
+  .tablet .screen { width: min(100%, 640px, calc(var(--h) * 780 / 800)); }
   .mcp .screen { width: min(100%, calc(var(--h) * 0.842)); aspect-ratio: 796 / 945; }
   .mcp .screen img { margin-top: -15.7%; }
 }

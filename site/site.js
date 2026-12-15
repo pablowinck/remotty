@@ -9,7 +9,7 @@ for (const box of document.querySelectorAll('[data-copy]')) {
   const code = box.querySelector('code');
   button.addEventListener('click', () => {
     navigator.clipboard.writeText(code.textContent).then(
-      () => flash(button, status, 'Copied', 'Install command copied.'),
+      () => flash(button, status, 'Copied', `${box.dataset.copy} copied.`),
       () => {
         getSelection().selectAllChildren(code);
         flash(button, status, 'Selected', 'Could not copy. The command is selected: copy it from the menu, or press Ctrl+C or ⌘C.');
@@ -72,7 +72,26 @@ function stop(e) {
   if (e.propertyName === 'opacity' && !e.target.classList.contains('is-on')) e.target.classList.remove('leaving');
 }
 
+// One wheel notch or short trackpad flick moves one section: mandatory snap alone sends anything under about
+// two thirds of a screen back where it started. Touch and keys keep the native snap. Inside a section taller
+// than the screen the wheel scrolls natively until its edge.
+let wheelUntil = 0;
+function onWheel(e) {
+  if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || e.deltaY === 0) return;
+  const now = performance.now();
+  if (now < wheelUntil) { e.preventDefault(); wheelUntil = now + 250; return; } // the rest of the same gesture
+  const tops = [...document.querySelectorAll('.snap')].map((el) => [el, el.getBoundingClientRect()]);
+  const here = tops.filter(([, r]) => r.top <= 2).pop();
+  if (e.deltaY > 0 ? here?.[1].bottom > innerHeight + 2 : here?.[1].top < -2) return;
+  const to = e.deltaY > 0 ? tops.find(([, r]) => r.top > 2) : tops.filter(([, r]) => r.top < -2).pop();
+  if (!to) return;
+  e.preventDefault();
+  wheelUntil = now + 700;
+  scrollBy({ top: to[1].top, behavior: 'smooth' });
+}
+
 function wireStage() {
+  addEventListener('wheel', onWheel, { passive: false });
   figures.forEach((f, i) => (f.inert = i !== figures.findIndex((g) => g.classList.contains('is-on'))));
   figures.forEach((f) => f.addEventListener('transitionend', stop));
   watcher = new IntersectionObserver(
@@ -84,6 +103,7 @@ function wireStage() {
 
 // The stacked list shows every device, so none may stay inert.
 function unwireStage() {
+  removeEventListener('wheel', onWheel);
   watcher?.disconnect();
   watcher = null;
   figures.forEach((f) => { f.inert = false; f.removeEventListener('transitionend', stop); f.classList.remove('leaving'); });

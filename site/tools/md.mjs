@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const SKIP = new Set(['script', 'style', 'svg', 'button', 'nav', 'time']);
-const BLOCK = new Set(['p', 'div', 'section', 'article', 'figure', 'figcaption', 'footer', 'ul', 'ol', 'li', 'pre']);
+const BLOCK = new Set(['p', 'div', 'picture', 'picture', 'section', 'article', 'figure', 'figcaption', 'footer', 'ul', 'ol', 'li', 'pre']);
 const VOID = new Set(['img', 'br', 'source', 'hr', 'wbr', 'meta', 'link']);
 const decode = (s) => s.replace(/&#8201;|&#8195;|&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -21,6 +21,12 @@ export function toMarkdown(html) {
   for (const [, close, tag, attrs, text] of main.matchAll(/<(\/?)([a-zA-Z0-9]+)([^>]*)>|([^<]+)/g)) {
     if (text !== undefined) { if (!skipping()) line += decode(text); continue; }
     if (tag === 'br' && !skipping()) { line += ' '; continue; }
+    // An image with words in its alt is evidence (a real session on a device), so the twin keeps it; alt="" is decoration.
+    if (tag === 'img' && !skipping()) {
+      const alt = decode(attrs.match(/alt="([^"]*)"/)?.[1] ?? ''), src = attrs.match(/src="([^"]*)"/)?.[1];
+      if (alt && src) line += `![${alt}](${new URL(src, 'https://remotty.tech/').href})`;
+      continue;
+    }
     if (VOID.has(tag) || attrs.endsWith('/')) continue;
     if (close) {
       if (open.pop() || skipping()) continue;

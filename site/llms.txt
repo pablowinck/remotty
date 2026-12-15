@@ -30,6 +30,17 @@ Install: `go install github.com/pablowinck/remotty/cmd/remotty@latest`, then `ta
 - [Contact](https://remotty.tech/contact): issues, pull requests and security reports, all on GitHub
 - [README and docs](https://github.com/pablowinck/remotty#readme): full usage, every shortcut, security model
 
+## Markdown
+
+Each page has a plain Markdown twin at the same path with `.md`:
+
+- [Home](https://remotty.tech/index.md)
+- [About](https://remotty.tech/about.md)
+- [Privacy](https://remotty.tech/privacy.md)
+- [Contact](https://remotty.tech/contact.md)
+- [Blog](https://remotty.tech/blog/index.md)
+- [How to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone.md)
+
 ## Blog
 
 - [How to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone): tmux, a private network and a touch-friendly client

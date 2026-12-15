@@ -14,6 +14,7 @@ export function toMarkdown(html) {
   const out = [];
   const open = []; // per open tag: true = skipped, with everything inside it
   const hrefs = [];
+  const lists = []; // per open list: the last number given in an <ol>, or null in a <ul>
   let line = '';
   let pre = false;
   const skipping = () => open.includes(true);
@@ -34,19 +35,19 @@ export function toMarkdown(html) {
       else if (tag === 'code' && !pre) line += '`';
       else if (tag === 'strong') line += '**';
       else if (tag === 'pre') { line += '\n```'; flush(); pre = false; out.push(''); }
-      else if (/^h\d$/.test(tag) || BLOCK.has(tag)) { flush(); if (tag !== 'li') out.push(''); }
+      else if (/^h\d$/.test(tag) || BLOCK.has(tag)) { flush(); if (tag !== 'li') out.push(''); if (tag === 'ul' || tag === 'ol') lists.pop(); }
       continue;
     }
     const skip = SKIP.has(tag) || /aria-hidden="true"|data-nomd/.test(attrs);
     open.push(skip);
     if (skip || skipping()) continue;
     if (/^h\d$/.test(tag)) { flush(); line = `${'#'.repeat(Number(tag[1]))} `; }
-    else if (tag === 'li') { flush(); line = '- '; }
+    else if (tag === 'li') { flush(); line = lists.at(-1) == null ? '- ' : `${++lists[lists.length - 1]}. `; }
     else if (tag === 'pre') { flush(); pre = true; line = '```\n'; }
     else if (tag === 'a') { hrefs.push(new URL(attrs.match(/href="([^"]*)"/)?.[1] ?? '', 'https://remotty.tech/').href); line += '['; }
     else if (tag === 'code' && !pre) line += '`';
     else if (tag === 'strong') line += '**';
-    else if (BLOCK.has(tag)) flush();
+    else if (BLOCK.has(tag)) { flush(); if (tag === 'ul' || tag === 'ol') lists.push(tag === 'ol' ? 0 : null); }
   }
   flush();
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();

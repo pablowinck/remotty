@@ -49,8 +49,10 @@ export function problems(dir = SITE) {
     const file = path === '' ? 'index.html' : `${path}.html`;
     if (!existsSync(join(dir, path === 'blog' ? 'blog/index.html' : file))) out.push(`sitemap.xml lists /${path}, which has no page`);
   }
-  for (const [, url] of llms.matchAll(/\]\((https:\/\/remotty\.tech\/[^)]*)\)/g))
-    if (!lastmod(url)) out.push(`llms.txt links ${url}, which is not in the sitemap`);
+  for (const [, url] of llms.matchAll(/\]\((https:\/\/remotty\.tech\/[^)]*)\)/g)) {
+    const md = url.match(/^https:\/\/remotty\.tech\/(.+\.md)$/)?.[1];
+    if (md ? !existsSync(join(dir, md)) : !lastmod(url)) out.push(`llms.txt links ${url}, which ${md ? 'has no file' : 'is not in the sitemap'}`);
+  }
   const css = read('style.css');
   if (/url\(\s*['"]?(https?:)?\/\//.test(css) || /@import/.test(css)) out.push('style.css loads something from another origin');
   return out;
@@ -78,6 +80,7 @@ test('the check fails on each kind of broken page', () => {
     'a script from a CDN': edit('index.html', /<script type="module" src="\/site\.js">/, '<script type="module" src="https://cdn.example.com/x.js">'),
     'a stale Markdown twin': edit('index.html', /<h2 id="security-title">[^<]*/, '<h2 id="security-title">Changed'),
     'a page without its Markdown alternate': edit('privacy.html', /<link rel="alternate" type="text\/markdown"[^>]*>/, ''),
+    'llms.txt links a missing Markdown twin': edit('llms.txt', /\(https:\/\/remotty\.tech\/about\.md\)/, '(https://remotty.tech/gone.md)'),
     'a CSS import': edit('style.css', /^/, '@import url("https://fonts.example.com/a.css");\n'),
   };
   for (const [name, sabotage] of Object.entries(cases)) {
@@ -86,6 +89,13 @@ test('the check fails on each kind of broken page', () => {
     sabotage(dir);
     assert.notDeepEqual(problems(dir), [], `${name} passed the check`);
   }
+});
+
+test('the Markdown twin numbers an ordered list and dashes the rest', () => {
+  const md = toMarkdown('<main><ol><li>Install</li><li>Serve</li></ol><ul><li>Note</li></ul><ol><li>Again</li></ol></main>');
+  assert.match(md, /^1\. Install\n2\. Serve$/m);
+  assert.match(md, /^- Note$/m);
+  assert.match(md, /^1\. Again$/m);
 });
 
 test('the Markdown twin keeps an image with an alt and drops a decorative one', () => {

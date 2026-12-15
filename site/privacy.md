@@ -21,7 +21,7 @@ What it stores stays on the host, in `~/.local/state/remotty`, with file mode 06
 - files and voice notes you attach, under `uploads/`, until you delete them;
 - snapshots of the tab layout (names, folders, directories) so you can restore it after a restart.
 
-The agents themselves, and whatever they send to their model providers, are outside remotty: it shows their terminals, it does not read or relay their traffic.
+The agents themselves, and whatever they send to their model providers, are outside remotty: it shows their terminals, it does not intercept their connections to model providers.
 
 ## Contact
 

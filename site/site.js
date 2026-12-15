@@ -1,6 +1,7 @@
-// With reduced motion the devices are a plain list (stacked.css) and nothing here watches the scroll; the setting
-// can change while the page is open, so the stage is wired and unwired as it does.
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+// With reduced motion or on a short screen (a phone on its side) the devices are a plain list (stacked.css, same query
+// in index.html) and nothing here watches the scroll; both can change while the page is open, so the stage is wired
+// and unwired as they do.
+const stacked = matchMedia('(prefers-reduced-motion: reduce), (max-height: 600px)');
 
 // Copy buttons: writeText runs inside the click, before any await, or Safari refuses it.
 for (const box of document.querySelectorAll('[data-copy]')) {
@@ -39,18 +40,18 @@ const figures = [...document.querySelectorAll('.device')];
 const links = [...document.querySelectorAll('.picker a')];
 const status = document.querySelector('[data-device-status]');
 let watcher = null;
-let current = null; // the first step reached renders its neighbours: none of their images load on the hero
+let current = null; // no device is on until the first step is reached and its image decoded
 
 // Whichever step crosses the middle of the viewport picks the device shown. The device before and after it are
 // rendered too (class near) so they fade in, and their lazy image loads only then. The one going out keeps
-// rendering (class leaving) until its fade ends, so a jump from the picker crossfades too. A jump past the
-// neighbours first renders the target unseen and waits for its image, so the fade never shows an empty frame.
+// rendering (class leaving) until its fade ends, so a jump from the picker crossfades too. A device whose image has
+// not arrived is rendered unseen first and shown once it decodes, so the fade never shows an empty frame.
 function show(name) {
   if (name === current) return;
   current = name;
   const fig = figures.find((f) => f.dataset.device === name);
   const img = fig.querySelector('img');
-  if (fig.classList.contains('near') || !img) return swap(name);
+  if (!img || img.complete) return swap(name);
   fig.classList.add('near');
   img.decode().catch(() => {}).then(() => current === name && swap(name));
 }
@@ -109,5 +110,5 @@ function unwireStage() {
   figures.forEach((f) => { f.inert = false; f.removeEventListener('transitionend', stop); f.classList.remove('leaving'); });
 }
 
-if (!reduce.matches) wireStage();
-reduce.addEventListener('change', () => (reduce.matches ? unwireStage() : wireStage()));
+if (!stacked.matches) wireStage();
+stacked.addEventListener('change', () => (stacked.matches ? unwireStage() : wireStage()));

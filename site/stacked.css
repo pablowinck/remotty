@@ -1,6 +1,6 @@
-/* Without JS or with reduced motion (index.html links it for both): every device shows, one after another, and
-   nothing swaps. Kept apart so the default is the stage, whose hidden devices do not load their images early. */
+/* Without JS, with reduced motion or on a short screen (index.html links it for all three): every device shows, one
+   after another, at a readable size, and nothing swaps. Kept apart so the default is the stage, whose hidden devices do not load their images early. */
 html { scroll-snap-type: none; }
 .stage { position: static; height: auto; gap: 80px; padding-block: 80px; }
-.stage .device { display: grid; grid-area: auto; grid-template-rows: auto auto; opacity: 1; transform: none; pointer-events: auto; transition: none; --h: 70svh; container-type: normal; }
+.stage .device { display: grid; grid-area: auto; grid-template-rows: auto auto; opacity: 1; transform: none; pointer-events: auto; transition: none; --h: max(70svh, 560px); container-type: normal; }
 .steps, .picker { display: none; }

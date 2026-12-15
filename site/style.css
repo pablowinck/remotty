@@ -61,16 +61,16 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 .hero { position: relative; }
 .star {
   display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; min-height: 44px; padding: 0 6px 0 16px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); text-decoration: none; font: 600 0.95rem var(--sans);
+  border: 1px solid #5a4416; border-radius: 999px; background: #17140e; text-decoration: none; font: 600 0.95rem var(--sans);
   transition: border-color 0.2s, background 0.2s;
 }
 .star:hover { color: var(--fg); border-color: var(--amber); background: #1d1a14; }
 .star:hover .count { color: var(--amber); }
 .star svg { color: var(--amber); }
-.star .count { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-left: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.star .count { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-left: 1px solid #5a4416; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* Hidden keeps its place while the number loads, so the pill does not grow; site.js removes it if none comes. */
 .star .count[hidden] { visibility: hidden; }
-.star .count b { min-width: 1ch; }
+.star .count b { min-width: 3ch; text-align: left; } /* up to 999 without the pill growing */
 .star:not(:has(.count)) { padding-right: 16px; }
 .nudge { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; }
 /* Short phones (320×568, 360×640): tighter gaps so the star button shows without scrolling the hero. */
@@ -85,6 +85,12 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
   .hero .hint { margin-top: 10px; }
   .star { margin-top: 14px; }
 }
+/* Landscape phones (844×390): a smaller title so the star shows in the first screen. */
+@media (max-height: 500px) {
+  .mark { display: none; }
+  h1 { font-size: clamp(1.8rem, 10vh, 2.6rem); }
+  .hero .hint { display: none; } /* the end section lists the same requirements */
+}
 
 /* The device stage: sticky for the whole track, one snap step per device. The device sits in the middle of the
    space above a caption slot of fixed height, so the caption stays put while the devices swap. */
@@ -96,8 +102,9 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
   padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .step { height: 100vh; height: 100svh; }
-.picker { display: flex; justify-content: center; flex-wrap: wrap; font-size: 0.85rem; }
-.picker a { padding: 12px 8px; color: var(--muted); text-decoration: none; }
+.picker { display: flex; justify-content: safe center; overflow-x: auto; scrollbar-width: none; font-size: 0.85rem; }
+.picker a { flex: none; padding: 12px 8px; color: var(--muted); text-decoration: none; }
+@media (max-width: 360px) { .picker a { padding-inline: 5px; } } /* the five on one row at 320px */
 .picker a[aria-current] { color: var(--fg); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; }
 .device {
   grid-area: 2 / 1; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) var(--cap); justify-items: center; align-items: center;
@@ -110,11 +117,11 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin: 0 0 2
 @starting-style { .device.is-on { opacity: 0; transform: scale(0.96); } } /* a jump past the next device fades in too */
 .device figcaption { align-self: start; min-width: 0; padding-top: 18px; color: var(--muted); text-align: center; max-width: 40ch; font-size: 1rem; }
 .device figcaption strong { color: var(--fg); }
-/* At the foot of its row, so the caption sits right under the device however short it is. */
-.screen { align-self: end; display: block; border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+/* In the middle of its row, so every device swaps around the same centre. */
+.screen { align-self: center; display: block; border: 1px solid var(--line); background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .screen img { display: block; width: 100%; height: auto; }
-/* The height left for the device above the caption slot. The device's own grid row knows it even when the picker
-   wraps (89px tall at 320px wide); the fallback guesses a one-line picker. */
+/* The height left for the device above the caption slot. The device's own grid row knows it; the fallback guesses
+   the one-line picker. */
 /* One caption slot for all five, sized for MCP's caption with its command, so no caption moves on a swap. */
 .device { --cap: 9.5em; --h: calc(100svh - 44px - var(--cap) - 40px); }
 @supports (container-type: size) { .device { container-type: size; --h: calc(100cqh - var(--cap)); } }

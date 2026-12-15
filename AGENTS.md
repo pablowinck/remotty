@@ -44,6 +44,7 @@ The code is organised by feature, the same three on each side:
 | attachments | `features/uploads/` | `web/features/uploads.js` | `e2e/uploads.spec.js` |
 | `remotty mcp` (agents driving agents) | `features/mcp/`, keys in `features/sessions/keys.go` | — | Go tests, plus one in `e2e/sessions.spec.js` |
 | watch apps (talk to a bridge, not to remotty) | — | `watchers/<platform>/` | `node --test` in each, run by `check.sh` |
+| the website remotty.tech (not in the binary) | — | `site/` | `site/tools/*.test.mjs`, run by `check.sh` |
 
 `cmd/remotty` only parses flags and wires features together. `e2e/resilience.spec.js`
 covers restarts and dropped connections; `e2e/fixtures.js` holds the helpers
@@ -54,6 +55,10 @@ covers restarts and dropped connections; `e2e/fixtures.js` holds the helpers
 - **A new feature**: add the same three places, plus a route in the feature's
   own Go package, registered from `cmd/remotty/serve.go`.
 - **User-visible behaviour**: update the "Using it" section of the README.
+- **The website** (`site/`) is static HTML, no build; Vercel deploys `main` when
+  `site/` changes. After editing a page run `node site/tools/md.mjs` (the Markdown
+  twins agents read); `e2e/site-shots.mjs` retakes the real UI screenshots. A site
+  change needs no tag: it is not in the binary.
 
 ## Rules
 

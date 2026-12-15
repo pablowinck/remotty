@@ -1,5 +1,7 @@
 # remotty
 
+**[remotty.tech](https://remotty.tech)**
+
 Your tmux windows in a browser tab. Built to run 20–30 coding agents on a home
 machine and drive them from a tablet while travelling.
 
@@ -319,6 +321,7 @@ web/                the UI (plain ES modules, embedded into the binary)
 web/features/       UI code for the same three features
 e2e/                browser tests
 watchers/           watch apps that reach remotty through a bridge
+site/               remotty.tech: static pages and blog, deployed by Vercel
 ```
 
 ## License

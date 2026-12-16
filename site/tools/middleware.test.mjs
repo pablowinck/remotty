@@ -42,3 +42,16 @@ test('a file without a twin passes through; a missing path is a Markdown 404', a
   assert.equal(r.status, 404);
   assert.match(await r.text(), /llms\.txt/);
 });
+
+test('a path starting with // stays on the site; it never names the host the middleware fetches', async () => {
+  const hosts = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (hosts.push(new URL(url).host), real(url, init));
+  try {
+    const r = await call('//elsewhere.example/x', MD);
+    assert.equal(r.status, 404, 'answered by the site, as any missing path');
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(hosts, ['remotty.tech', 'remotty.tech']);
+});

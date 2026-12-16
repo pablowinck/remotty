@@ -41,11 +41,11 @@ export default async function middleware(request) {
   sub.set('accept', 'text/markdown');
   const twin = twinOf(url.pathname);
   if (twin) {
-    const res = await fetch(new URL(twin, url), { headers: sub });
+    const res = await fetch(url.origin + twin, { headers: sub });
     if (res.ok) return markdown(await res.text(), 200, url.hostname);
   }
   // No twin: let the static file through if it exists (llms.txt, robots.txt), else a Markdown 404.
   sub.set('accept', '*/*');
-  const res = await fetch(new URL(url.pathname, url), { method: 'HEAD', headers: sub });
+  const res = await fetch(url.origin + url.pathname, { method: 'HEAD', headers: sub });
   if (res.status === 404) return markdown(NOT_FOUND, 404, url.hostname);
 }

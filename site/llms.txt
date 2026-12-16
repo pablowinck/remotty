@@ -39,8 +39,10 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [Claude Code Remote Control vs SSH vs a Web Terminal](https://remotty.tech/blog/claude-code-remote-control-vs-ssh.md)
 - [How to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone.md)
 
 ## Blog
 
+- [Claude Code Remote Control vs SSH vs a Web Terminal](https://remotty.tech/blog/claude-code-remote-control-vs-ssh): which route fits your agents, login and data
 - [How to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone): tmux, a private network and a touch-friendly client

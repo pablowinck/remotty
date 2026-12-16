@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code Remote Control vs SSH vs a Web Terminal</title>
+  <meta name="description" content="Claude Code Remote Control, SSH with tmux, or a web terminal: how each reaches the agent on your machine, what it needs, and which one fits your setup.">
+  <link rel="canonical" href="https://remotty.tech/blog/claude-code-remote-control-vs-ssh">
+  <link rel="alternate" type="text/markdown" href="/blog/claude-code-remote-control-vs-ssh.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code Remote Control vs SSH vs a Web Terminal">
+  <meta property="og:description" content="Claude Code Remote Control, SSH with tmux, or a web terminal: how each reaches the agent on your machine, what it needs, and which one fits your setup.">
+  <meta property="og:url" content="https://remotty.tech/blog/claude-code-remote-control-vs-ssh">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/claude-code-remote-control-vs-ssh#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/claude-code-remote-control-vs-ssh",
+    "headline": "Claude Code Remote Control vs SSH vs a Web Terminal",
+    "description": "Claude Code Remote Control, SSH with tmux, or a web terminal: how each reaches the agent on your machine, what it needs, and which one fits your setup.",
+    "datePublished": "2026-12-16",
+    "dateModified": "2026-12-16",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Does Claude Code Remote Control work with an API key?", "acceptedAnswer": { "@type": "Answer", "text": "No. Anthropic's docs say it needs a claude.ai sign-in on a Pro, Max, Ultra, Team or Enterprise plan, and API keys are not supported. It is also unavailable on Amazon Bedrock, Google Cloud's Agent Platform and Microsoft Foundry, or when ANTHROPIC_BASE_URL points at another host." } },
+      { "@type": "Question", "name": "Does Anthropic see my session when I use Remote Control?", "acceptedAnswer": { "@type": "Answer", "text": "Execution and file access stay on your machine. While Remote Control is connected, the transcript (messages, replies and tool activity) is also stored on Anthropic's servers to sync it across devices. Your prompts and Claude's replies go to your model provider either way, under its data usage policy; SSH or a web terminal adds no synced copy." } },
+      { "@type": "Question", "name": "When should I choose SSH and tmux over Remote Control?", "acceptedAnswer": { "@type": "Answer", "text": "When the agent is not Claude Code, when you use an API key or a gateway, when you need commands that only work in the terminal, or when you do not want a synced copy of the session on Anthropic's servers. Remote Control wins when you want a chat view and push notifications with almost no setup." } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Claude Code Remote Control vs SSH vs a Web Terminal</h1>
+      <p class="meta"><time datetime="2026-12-16">December 16, 2026</time></p>
+
+      <p>Claude Code Remote Control takes the least setup for steering a Claude Code session from your phone, if you have a claude.ai plan. SSH with tmux reaches any terminal program, with no relay in between. A web terminal puts that terminal in a browser tab. Pick by your agents, your login and where your data may go.</p>
+
+      <p>All three keep the agent on a computer you own. They differ in what travels to the phone and what you see there. For the full phone setup, see <a href="/blog/run-claude-code-from-phone">how to run Claude Code from your phone</a>.</p>
+
+      <h2>What Claude Code Remote Control does</h2>
+      <p><a href="https://code.claude.com/docs/en/remote-control">Remote Control</a> connects claude.ai/code or the Claude app on iOS and Android to a Claude Code session running on your machine. You start it with <code>claude remote-control</code>, or type <code>/remote-control</code> inside a session, then open the printed URL or scan its QR code.</p>
+<pre>claude remote-control     # server mode: waits for connections, prints a URL
+# or, inside a running session:
+/remote-control</pre>
+      <p>Your machine makes outbound HTTPS requests only and opens no inbound port. Messages go through the Anthropic API over TLS. While it is connected, the transcript is stored on Anthropic's servers, which is how it syncs across devices and reconnects after a network drop. Execution and file access stay local.</p>
+      <p>The limits, per the same docs:</p>
+      <ul>
+        <li>It needs a Pro, Max, Ultra, Team or Enterprise plan with a claude.ai login. API keys are not supported, nor Bedrock, Google Cloud's Agent Platform, Microsoft Foundry or a custom <code>ANTHROPIC_BASE_URL</code>.</li>
+        <li>It is a Claude Code feature. Codex, a shell or a test runner in another window are not part of it.</li>
+        <li>The phone shows the conversation, not the terminal. Some commands, such as <code>/plugin</code> or <code>/resume</code>, work only from the local CLI.</li>
+        <li>The <code>claude</code> process must keep running. On a remote machine, the docs say to start it inside tmux or screen.</li>
+      </ul>
+      <p>In return you get push notifications from the Claude app when a task finishes or needs a decision, and server mode can serve several sessions from one process.</p>
+
+      <h2>SSH with tmux</h2>
+      <p>The classic route: an SSH app on the phone, a private network such as <a href="https://tailscale.com/kb/1017/install">Tailscale</a> so no port faces the internet, and <a href="https://github.com/tmux/tmux/wiki">tmux</a> on the machine so agents survive the connection dropping. You see the real terminal, and it works for every program and every way of signing in to Claude Code.</p>
+      <p>The cost is the phone itself. tmux prefix keys on a touch keyboard are slow, nothing tells you by default which of ten windows is waiting for you, and mobile networks drop SSH often. <a href="https://mosh.org/">Mosh</a> helps with the last one: its site says it roams between connections and resumes when service comes back.</p>
+
+      <h2>A web terminal</h2>
+      <p>A small server on the machine shows a terminal in a web page, so the client is any browser. <a href="https://github.com/tsl0922/ttyd">ttyd</a> shares a terminal over the web and offers basic authentication and SSL. Put it behind a private network too: a terminal page is a shell with your credentials.</p>
+      <p><a href="/">remotty</a> is a web terminal built around tmux: each window of a tmux session becomes a tab, a key bar adds Esc, Tab, Ctrl and arrows, and Claude Code hooks turn a tab amber when the agent asks something. It listens on loopback; you publish it on your tailnet with <code>tailscale serve</code>.</p>
+
+      <figure>
+        <img src="/media/blog/claude-code-remote-control-vs-ssh-paths.webp" width="1200" height="600" alt="Diagram of three paths from a phone to an agent on your own machine. Remote Control: the Claude app talks to the Anthropic API, which relays to the claude process that connects out over HTTPS. SSH plus tmux: an SSH or mosh app reaches sshd over a private network, which attaches to tmux. Web terminal: a browser tab reaches a small web server over a private network with HTTPS, which attaches to tmux." loading="lazy">
+        <figcaption>Remote Control relays through Anthropic; SSH and a web terminal go straight to your machine over a private network.</figcaption>
+      </figure>
+
+      <h2>Side by side</h2>
+      <table>
+        <caption>Three ways to drive an agent on your own machine from a phone</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Remote Control</th><th scope="col">SSH + tmux</th><th scope="col">Web terminal</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Works with</th><td>Claude Code only</td><td>Any terminal program</td><td>Any terminal program</td></tr>
+          <tr><th scope="row">Login</th><td>claude.ai plan; no API key</td><td>Anything Claude Code supports</td><td>Anything Claude Code supports</td></tr>
+          <tr><th scope="row">On the phone</th><td>Claude app or browser</td><td>An SSH app</td><td>A browser</td></tr>
+          <tr><th scope="row">You see</th><td>The conversation</td><td>The terminal</td><td>The terminal</td></tr>
+          <tr><th scope="row">Network path</th><td>Outbound HTTPS to Anthropic</td><td>Your private network</td><td>Your private network</td></tr>
+          <tr><th scope="row">Synced session copy</th><td>On Anthropic's servers while connected</td><td>None</td><td>None</td></tr>
+          <tr><th scope="row">"Needs you" alert</th><td>Push from the Claude app</td><td>Whatever you wire to hooks</td><td>Depends on the tool</td></tr>
+          <tr><th scope="row">Setup</th><td>One command</td><td>SSH server, app, tmux, private network</td><td>Server, tmux, private network</td></tr>
+        </tbody>
+      </table>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Want the terminal route in a browser tab, with a list that shows which agent waits? remotty does that for tmux on Linux, macOS or WSL2.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Which one to pick</h2>
+      <ul>
+        <li><strong>One Claude Code session, a claude.ai plan, little setup:</strong> Remote Control. Start it inside tmux so it outlives the terminal.</li>
+        <li><strong>Other agents, an API key or a gateway:</strong> SSH or a web terminal, since Remote Control does not cover them.</li>
+        <li><strong>No synced copy of the session on someone else's servers:</strong> SSH or a self-hosted web terminal over a private network. Claude Code still sends prompts and replies to its model provider, as it does at your desk.</li>
+        <li><strong>Many agents at once on a phone:</strong> tmux either way, plus Claude Code <a href="https://code.claude.com/docs/en/hooks">hooks</a> so you learn which one is waiting instead of checking each.</li>
+      </ul>
+      <p>They also combine. Run Claude Code with Remote Control inside tmux: quick replies from the Claude app, and the whole terminal one <code>tmux attach</code> away.</p>
+
+      <h2>FAQ</h2>
+      <h3>Does Claude Code Remote Control work with an API key?</h3>
+      <p>No. Anthropic's docs say it needs a claude.ai sign-in on a Pro, Max, Ultra, Team or Enterprise plan, and API keys are not supported. It is also unavailable on Amazon Bedrock, Google Cloud's Agent Platform and Microsoft Foundry, or when ANTHROPIC_BASE_URL points at another host.</p>
+      <h3>Does Anthropic see my session when I use Remote Control?</h3>
+      <p>Execution and file access stay on your machine. While Remote Control is connected, the transcript (messages, replies and tool activity) is also stored on Anthropic's servers to sync it across devices. Your prompts and Claude's replies go to your model provider either way, under its <a href="https://code.claude.com/docs/en/data-usage">data usage policy</a>; SSH or a web terminal adds no synced copy.</p>
+      <h3>When should I choose SSH and tmux over Remote Control?</h3>
+      <p>When the agent is not Claude Code, when you use an API key or a gateway, when you need commands that only work in the terminal, or when you do not want a synced copy of the session on Anthropic's servers. Remote Control wins when you want a chat view and push notifications with almost no setup.</p>
+    </article>
+    <section class="rate" data-rate="claude-code-remote-control-vs-ssh" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

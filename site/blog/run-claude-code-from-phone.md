@@ -3,7 +3,7 @@ title: "How to run Claude Code from your phone"
 description: "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch."
 url: https://remotty.tech/blog/run-claude-code-from-phone
 datePublished: 2026-12-15
-dateModified: 2026-12-15
+dateModified: 2026-12-16
 ---
 
 # How to run Claude Code from your phone
@@ -30,7 +30,7 @@ The simplest way is a private mesh network such as [Tailscale](https://tailscale
 
 ## 3. Pick the screen
 
-With the session alive and the machine reachable, you need a client on the phone. There are two families.
+With the session alive and the machine reachable, you need a client on the phone. There are two families. (Claude Code's own Remote Control is a third route for Claude Code alone; see [Remote Control vs SSH vs a web terminal](https://remotty.tech/blog/claude-code-remote-control-vs-ssh).)
 
 ### An ssh app
 

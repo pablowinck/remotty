@@ -28,7 +28,7 @@
     "headline": "How to run Claude Code from your phone",
     "description": "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch.",
     "datePublished": "2026-12-15",
-    "dateModified": "2026-12-15",
+    "dateModified": "2026-12-16",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -57,7 +57,7 @@ claude                    # start Claude Code in its first window
       <p>The simplest way is a private mesh network such as <a href="https://tailscale.com/kb/1017/install">Tailscale</a>: install it on the computer and on the phone, sign in to the same account, and the two can reach each other by name, encrypted, from anywhere, with no port open to the internet. What you publish only on the tailnet, as remotty is, stays out of reach of everyone else; other services on the machine keep whatever exposure they already had. A VPN you already run works too; the point is that only your devices get in.</p>
 
       <h2>3. Pick the screen</h2>
-      <p>With the session alive and the machine reachable, you need a client on the phone. There are two families.</p>
+      <p>With the session alive and the machine reachable, you need a client on the phone. There are two families. (Claude Code's own Remote Control is a third route for Claude Code alone; see <a href="/blog/claude-code-remote-control-vs-ssh">Remote Control vs SSH vs a web terminal</a>.)</p>
       <h3>An ssh app</h3>
       <p>Termius, Blink Shell (iOS) or Termux (Android) connect over ssh, and you run <code>tmux attach</code>. It works, and it is the most universal answer: any server, any program. What gets in the way on a phone is tmux itself. Switching between ten windows means prefix keys on a touch keyboard, there is no list of which agent is waiting for you, and scrolling back through a long answer needs tmux's copy mode (or <code>set -g mouse on</code>). Mobile networks also drop ssh connections often; <a href="https://mosh.org/">mosh</a> helps with that.</p>
       <h3>A browser tab</h3>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tmux Web Access: Use tmux in the Browser on Any Device</title>
+  <meta name="description" content="tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private.">
+  <link rel="canonical" href="https://remotty.tech/blog/tmux-web-browser">
+  <link rel="alternate" type="text/markdown" href="/blog/tmux-web-browser.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="tmux Web Access: Use tmux in the Browser on Any Device">
+  <meta property="og:description" content="tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private.">
+  <meta property="og:url" content="https://remotty.tech/blog/tmux-web-browser">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/tmux-web-browser#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/tmux-web-browser",
+    "headline": "tmux Web Access: Use tmux in the Browser on Any Device",
+    "description": "tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private.",
+    "datePublished": "2026-12-17",
+    "dateModified": "2026-12-17",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Can I open a tmux session in a browser without installing anything?", "acceptedAnswer": { "@type": "Answer", "text": "Not on the machine side. tmux has no web server of its own, so something has to turn its terminal into a web page: ttyd, wetty, a tmux-aware client, or a web SSH client. The device you browse from needs nothing but a browser." } },
+      { "@type": "Question", "name": "Is it safe to expose ttyd to the internet?", "acceptedAnswer": { "@type": "Answer", "text": "ttyd offers basic authentication and SSL, but the page is a shell running as you, with your keys and tokens. Bind it to loopback and reach it over a private network such as a tailnet or a VPN instead of opening a port to the internet." } },
+      { "@type": "Question", "name": "Why does my tmux window change size when I open it on my phone?", "acceptedAnswer": { "@type": "Answer", "text": "Every viewer is a tmux client, and tmux picks one size per window. With window-size set to latest, the default in current tmux, the client that was used last sets the size, so the laptop redraws at phone width until you type there again." } },
+      { "@type": "Question", "name": "How do I scroll back in tmux from a browser?", "acceptedAnswer": { "@type": "Answer", "text": "The browser only sees the visible screen; the history lives in tmux. Turn on set -g mouse on in ~/.tmux.conf so the mouse wheel enters copy mode and scrolls when the program in the pane is not using the mouse, then press q to leave it." } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>tmux Web Access: Use tmux in the Browser on Any Device</h1>
+      <p class="meta"><time datetime="2026-12-17">December 17, 2026</time></p>
+
+      <p>tmux web access needs a small server on the machine, because tmux has no web mode. Tools such as ttyd or wetty serve a terminal page; you run tmux inside it, publish it only on a private network, and attach from any browser. The session lives in tmux, so closing the tab never stops what runs.</p>
+
+      <p>This post covers how the pieces fit, four ways to set it up, and the tmux settings that bite once a phone and a laptop share one session. For the agent side of the same setup, see <a href="/blog/run-claude-code-from-phone">how to run Claude Code from your phone</a>.</p>
+
+      <h2>How tmux in a browser works</h2>
+      <p><a href="https://github.com/tmux/tmux/wiki/Getting-Started">tmux</a> runs a server that owns your windows. Anything that attaches is a client: a terminal on the desk, an SSH session, or a web page. A browser version adds two parts on the machine:</p>
+      <ul>
+        <li>a web server that starts a pseudo-terminal (PTY) running <code>tmux attach</code> for each viewer;</li>
+        <li>a WebSocket that carries keystrokes in and screen updates out, drawn in the page by a terminal emulator such as xterm.js.</li>
+      </ul>
+      <p>Because tmux keeps the session, a dropped connection only closes one client. The programs inside keep running, and the next client sees the same screen.</p>
+
+      <figure>
+        <img src="/media/blog/tmux-web-browser-flow.webp" width="1200" height="600" alt="Diagram: a phone browser and a laptop browser reach a web server on the host over a private HTTPS network. The web server, bound to loopback, connects to a tmux server holding three windows named claude, codex and tests. An SSH client attaches to the same tmux server directly. Each viewer is just another tmux client." loading="lazy">
+        <figcaption>Every browser tab is one more tmux client; the tmux server keeps the windows when all of them leave.</figcaption>
+      </figure>
+
+      <h2>Option 1: ttyd running tmux</h2>
+      <p><a href="https://github.com/tsl0922/ttyd">ttyd</a> shares one command over the web. Make that command tmux, so every visit lands in the same session instead of a fresh shell:</p>
+<pre>ttyd -W -i lo tmux new -A -s main   # lo0 on macOS</pre>
+      <p><code>new -A</code> attaches to <code>main</code> if it exists and creates it otherwise. Per ttyd's README, the page is read-only unless you pass <code>-W</code>, <code>-i</code> binds it to one interface, and <code>-c user:password</code> adds basic authentication. You get one session per URL and tmux's own keys for everything else.</p>
+
+      <h2>Option 2: wetty over SSH</h2>
+      <p><a href="https://github.com/butlerx/wetty">wetty</a> is a terminal over HTTP that opens an SSH login, to localhost by default, so you log in as you would over SSH and then run <code>tmux attach</code>. Its docs recommend a reverse proxy for HTTPS and an <code>--allowed-origin</code> set to the public address behind it.</p>
+
+      <h2>Option 3: tmate, now self-hosted only</h2>
+      <p>Many guides still suggest <a href="https://github.com/tmate-io/tmate">tmate</a>, a tmux fork for instant terminal sharing. Its README now says the public tmate servers were shut down in July 2025, so it no longer works out of the box; you have to run your own tmate-ssh-server.</p>
+
+      <h2>Option 4: a tmux-aware web client</h2>
+      <p>The tools above show one terminal. A tmux-aware client reads the session itself and gives each window its own control.</p>
+      <p><a href="/">remotty</a>, for example, lists the windows of one tmux session as tabs, adds a key bar with Esc, Tab, Ctrl and arrows for touch screens, and pairs each device with a QR code or a one-time code. It runs on Linux, macOS or WSL2 with tmux 3.2 or newer.</p>
+
+      <table>
+        <caption>Ways to put a tmux session in a browser</caption>
+        <thead><tr><th scope="col">Option</th><th scope="col">What the page shows</th><th scope="col">Access control</th><th scope="col">Keep in mind</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ttyd</th><td>One command, here tmux</td><td>Basic auth, SSL</td><td>Read-only unless started with <code>-W</code></td></tr>
+          <tr><th scope="row">wetty</th><td>An SSH or login shell</td><td>Your SSH login</td><td>Reverse proxy for HTTPS</td></tr>
+          <tr><th scope="row">tmate</th><td>A shared tmux fork session</td><td>Your own server</td><td>Public servers shut down in July 2025</td></tr>
+          <tr><th scope="row">tmux-aware client</th><td>Each window as a tab</td><td>Varies by tool</td><td>Tied to tmux on that machine</td></tr>
+        </tbody>
+      </table>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Running several agents in tmux and want them as tabs on a phone or tablet? remotty does that on your own machine, with no hosted part.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Keep tmux web access private</h2>
+      <p>A terminal page is a shell running as you, next to your SSH keys and API tokens. Whatever tool you pick, bind it to loopback and publish it only to your own devices. With Tailscale, <a href="https://tailscale.com/kb/1312/serve">Tailscale Serve</a> routes traffic from devices on your tailnet to a local port and can provision TLS certificates for the machine's tailnet name:</p>
+<pre>tailscale serve --bg 7681   # the port your web terminal listens on</pre>
+      <p>Its sibling, Funnel, opens a service to the public internet; a terminal should not be on it.</p>
+
+      <h2>tmux settings for several clients</h2>
+      <p>Once a laptop and a phone attach to one session, three tmux defaults matter. All are in the <a href="https://man.openbsd.org/tmux.1">tmux manual</a>.</p>
+      <ul>
+        <li><strong>Size:</strong> a window has one size. With <code>window-size latest</code>, the default in current tmux, the client used last sets it, so the desk view shrinks while you type on the phone.</li>
+        <li><strong>Scrolling:</strong> the page holds only the visible screen. Add <code>set -g mouse on</code> to <code>~/.tmux.conf</code> so the mouse wheel enters copy mode when the program in the pane is not using the mouse; <code>q</code> leaves it.</li>
+        <li><strong>Watching only:</strong> <code>tmux attach -r</code> is read-only and ignores its size, and <code>attach -d</code> detaches every other client.</li>
+      </ul>
+
+      <h2>FAQ</h2>
+      <h3>Can I open a tmux session in a browser without installing anything?</h3>
+      <p>Not on the machine side. tmux has no web server of its own, so something has to turn its terminal into a web page: ttyd, wetty, a tmux-aware client, or a web SSH client. The device you browse from needs nothing but a browser.</p>
+      <h3>Is it safe to expose ttyd to the internet?</h3>
+      <p>ttyd offers basic authentication and SSL, but the page is a shell running as you, with your keys and tokens. Bind it to loopback and reach it over a private network such as a tailnet or a VPN instead of opening a port to the internet.</p>
+      <h3>Why does my tmux window change size when I open it on my phone?</h3>
+      <p>Every viewer is a tmux client, and tmux picks one size per window. With window-size set to latest, the default in current tmux, the client that was used last sets the size, so the laptop redraws at phone width until you type there again.</p>
+      <h3>How do I scroll back in tmux from a browser?</h3>
+      <p>The browser only sees the visible screen; the history lives in tmux. Turn on set -g mouse on in ~/.tmux.conf so the mouse wheel enters copy mode and scrolls when the program in the pane is not using the mouse, then press q to leave it.</p>
+    </article>
+    <section class="rate" data-rate="tmux-web-browser" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

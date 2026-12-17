@@ -3,7 +3,7 @@ title: "How to run Claude Code from your phone"
 description: "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch."
 url: https://remotty.tech/blog/run-claude-code-from-phone
 datePublished: 2026-12-15
-dateModified: 2026-12-16
+dateModified: 2026-12-17
 ---
 
 # How to run Claude Code from your phone
@@ -38,7 +38,7 @@ Termius, Blink Shell (iOS) or Termux (Android) connect over ssh, and you run `tm
 
 ### A browser tab
 
-The other option is a small server on the machine that shows the tmux windows in a web page. That is what [remotty](https://remotty.tech/) does: each tmux window becomes a tab in a list, one tap opens it, and a key bar adds the keys a phone keyboard lacks (Esc, Tab, Ctrl, arrows). It listens on localhost only and you publish it on your tailnet with `tailscale serve`, so the page is reachable only from your own devices.
+The other option is a small server on the machine that shows the tmux windows in a web page (see [tmux web access compared](https://remotty.tech/blog/tmux-web-browser) for the general tools). That is what [remotty](https://remotty.tech/) does: each tmux window becomes a tab in a list, one tap opens it, and a key bar adds the keys a phone keyboard lacks (Esc, Tab, Ctrl, arrows). It listens on localhost only and you publish it on your tailnet with `tailscale serve`, so the page is reachable only from your own devices.
 
 ```
 go install github.com/pablowinck/remotty/cmd/remotty@latest

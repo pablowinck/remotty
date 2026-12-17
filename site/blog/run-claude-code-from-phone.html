@@ -28,7 +28,7 @@
     "headline": "How to run Claude Code from your phone",
     "description": "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch.",
     "datePublished": "2026-12-15",
-    "dateModified": "2026-12-16",
+    "dateModified": "2026-12-17",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -61,7 +61,7 @@ claude                    # start Claude Code in its first window
       <h3>An ssh app</h3>
       <p>Termius, Blink Shell (iOS) or Termux (Android) connect over ssh, and you run <code>tmux attach</code>. It works, and it is the most universal answer: any server, any program. What gets in the way on a phone is tmux itself. Switching between ten windows means prefix keys on a touch keyboard, there is no list of which agent is waiting for you, and scrolling back through a long answer needs tmux's copy mode (or <code>set -g mouse on</code>). Mobile networks also drop ssh connections often; <a href="https://mosh.org/">mosh</a> helps with that.</p>
       <h3>A browser tab</h3>
-      <p>The other option is a small server on the machine that shows the tmux windows in a web page. That is what <a href="/">remotty</a> does: each tmux window becomes a tab in a list, one tap opens it, and a key bar adds the keys a phone keyboard lacks (Esc, Tab, Ctrl, arrows). It listens on localhost only and you publish it on your tailnet with <code>tailscale serve</code>, so the page is reachable only from your own devices.</p>
+      <p>The other option is a small server on the machine that shows the tmux windows in a web page (see <a href="/blog/tmux-web-browser">tmux web access compared</a> for the general tools). That is what <a href="/">remotty</a> does: each tmux window becomes a tab in a list, one tap opens it, and a key bar adds the keys a phone keyboard lacks (Esc, Tab, Ctrl, arrows). It listens on localhost only and you publish it on your tailnet with <code>tailscale serve</code>, so the page is reachable only from your own devices.</p>
 <pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
 tailscale serve --bg 7681
 remotty serve

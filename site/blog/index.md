@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-16
+datePublished: 2026-12-17
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [tmux Web Access: Use tmux in the Browser on Any Device](https://remotty.tech/blog/tmux-web-browser)
+
+Four ways to put a tmux session in a browser tab, how to keep it private, and the tmux settings that matter once a phone joins.
 
 ## [Claude Code Remote Control vs SSH vs a Web Terminal](https://remotty.tech/blog/claude-code-remote-control-vs-ssh)
 

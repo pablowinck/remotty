@@ -147,7 +147,8 @@ remotty revoke ID   # unpair; its open terminals close within a second
   `[Image #1]`. Up to 50 MB; nothing leaves the host. A bigger file is not
   copied: the host finds it in your home folder by name and size and pastes its
   own path (so this works for files dropped on the host itself). Pick
-  several at once, or drop files from the desktop anywhere on the page.
+  several at once, drop files from the desktop anywhere on the page, or paste a
+  copied file with Ctrl+V (a WhatsApp voice note copies as a file).
 - 🎤 records a voice note: tap to start (the button pulses), tap again to stop.
   It is uploaded like an attachment and its path is typed at the prompt; what
   reads the audio is up to whatever runs in the terminal.

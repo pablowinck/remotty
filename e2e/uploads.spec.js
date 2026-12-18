@@ -104,6 +104,33 @@ test('dropping files on the page attaches them', async ({ page, host }) => {
   expect(readFileSync(path, 'utf8')).toBe('conteudo-solto');
 });
 
+// Ctrl+V of a copied file (WhatsApp hands a voice note over as a file, not text).
+const pasteInTerminal = (page, build) => page.evaluate((src) => {
+  const dt = new DataTransfer();
+  new Function('dt', src)(dt);
+  document.querySelector('#terminal textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+}, build);
+
+test('pasting a copied file attaches it', async ({ page, host }) => {
+  await pair(page, host);
+  await pasteInTerminal(page, "dt.items.add(new File(['ogg-colado'], 'WhatsApp Ptt.ogg', { type: 'audio/ogg' }))");
+  const window = host.windows()[0].id;
+  await expect.poll(() => host.capture(window)).toMatch(/\/uploads\/\S+WhatsApp_Ptt\.ogg/);
+  const path = host.capture(window).match(/(\S+\/uploads\/\S+WhatsApp_Ptt\.ogg)/)[1];
+  expect(readFileSync(path, 'utf8')).toBe('ogg-colado');
+});
+
+// Copying from a document brings an image along with the text: that is a text paste.
+test('pasting text that carries a file pastes the text and uploads nothing', async ({ page, host }) => {
+  await pair(page, host);
+  await pasteInTerminal(page, "dt.setData('text/plain', 'echo $((6*7))'); dt.items.add(new File(['x'], 'junto.png', { type: 'image/png' }))");
+  const window = host.windows()[0].id;
+  await expect.poll(() => host.capture(window)).toContain('echo $((6*7))');
+  let files = [];
+  try { files = readdirSync(join(host.dir, 'state', 'uploads')); } catch {}
+  expect(files).toEqual([]);
+});
+
 // Dragging text (not files) inside the page is not an upload.
 test('dropping plain text does not upload anything', async ({ page, host }) => {
   await pair(page, host);

@@ -9,6 +9,7 @@ export function wireUploads(deps) {
     await attachAll(files, deps);
   });
   wireDrop(deps);
+  wirePasteFiles(deps);
   wireRecorder(document.querySelector('[data-action="record"]'), deps);
 }
 
@@ -46,6 +47,20 @@ function wireDrop(deps) {
     showing(false);
     attachAll([...e.dataTransfer.files], deps);
   });
+}
+
+// Ctrl+V of a copied file (a WhatsApp voice note, a file from Explorer, a
+// screenshot) attaches it like a drop. The terminal only takes text, so without
+// this the paste did nothing. A paste that carries text stays a text paste:
+// copying from Word or a web page brings an image along with the text.
+// Capture phase: xterm stops the paste event on its textarea, so it never bubbles here.
+function wirePasteFiles(deps) {
+  document.addEventListener('paste', (e) => {
+    const data = e.clipboardData;
+    if (!data?.files.length || data.types.includes('text/plain')) return;
+    e.preventDefault();
+    attachAll([...data.files], deps);
+  }, true);
 }
 
 // uploads.MaxBytes on the host.

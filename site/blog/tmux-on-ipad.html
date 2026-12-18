@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes</title>
+  <meta name="description" content="tmux on iPad works best with tmux on your computer and the iPad as a client. Fix the missing Escape and Ctrl keys, scrolling, copy and paste, and sleep.">
+  <link rel="canonical" href="https://remotty.tech/blog/tmux-on-ipad">
+  <link rel="alternate" type="text/markdown" href="/blog/tmux-on-ipad.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes">
+  <meta property="og:description" content="tmux on iPad works best with tmux on your computer and the iPad as a client. Fix the missing Escape and Ctrl keys, scrolling, copy and paste, and sleep.">
+  <meta property="og:url" content="https://remotty.tech/blog/tmux-on-ipad">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/tmux-on-ipad#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/tmux-on-ipad",
+    "headline": "tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes",
+    "description": "tmux on iPad works best with tmux on your computer and the iPad as a client. Fix the missing Escape and Ctrl keys, scrolling, copy and paste, and sleep.",
+    "datePublished": "2026-12-18",
+    "dateModified": "2026-12-18",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Can tmux run natively on an iPad?", "acceptedAnswer": { "@type": "Answer", "text": "Not as a normal app. iSH runs a Linux shell on the iPad through an x86 emulator, and tmux can run inside it, but most people run tmux on a computer and use the iPad as a client over SSH, mosh or a web terminal." } },
+      { "@type": "Question", "name": "How do I press Escape in tmux on an iPad keyboard?", "acceptedAnswer": { "@type": "Answer", "text": "Remap a modifier key in Settings > General > Keyboard > Hardware Keyboard > Modifier Keys, or use the Escape key on your terminal app's key bar. If Escape feels slow in vim inside tmux, check that escape-time is 10 milliseconds, the default since tmux 3.5." } },
+      { "@type": "Question", "name": "How do I scroll up in tmux on an iPad?", "acceptedAnswer": { "@type": "Answer", "text": "Press the prefix, then [ to enter copy mode, then Page Up, or Ctrl+u in vi mode; q leaves. With set -g mouse on, a swipe or trackpad scroll may enter copy mode too, if your app sends it to tmux as mouse wheel input." } },
+      { "@type": "Question", "name": "Does tmux keep running when the iPad goes to sleep?", "acceptedAnswer": { "@type": "Answer", "text": "If tmux runs on your computer, yes: only the connection from the iPad drops, and you attach again with tmux attach. If tmux runs inside iSH on the iPad, it lives only as long as iSH does." } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes</h1>
+      <p class="meta"><time datetime="2026-12-18">December 18, 2026</time></p>
+
+      <p>tmux on iPad works best when tmux runs on your computer and the iPad is only a client, over SSH, mosh or a browser tab. Then five things need fixing: the missing Escape key, the Ctrl+b prefix on a touch keyboard, scrolling back, copying text out and sleep. A few lines of <code>~/.tmux.conf</code> solve most of it.</p>
+
+      <h2>Where tmux runs: on the iPad or on your computer</h2>
+      <p>There are three common routes, and they differ mostly in where the tmux server lives:</p>
+      <ul>
+        <li><strong>On the iPad:</strong> <a href="https://ish.app/">iSH</a> runs a Linux shell locally through an x86 emulator, and you can install tmux inside it. It works offline, but the session lives inside that one app.</li>
+        <li><strong>An SSH or mosh app:</strong> a terminal app such as <a href="https://docs.blink.sh/">Blink Shell</a> connects to your computer and you run <code>tmux attach</code> there. Some apps, such as <a href="https://muxly.sh/">Muxly</a>, speak tmux control mode and show panes natively.</li>
+        <li><strong>A browser tab:</strong> a web terminal on your computer serves the session to Safari over a private network. The setup is in <a href="/blog/tmux-web-browser">tmux web access compared</a>.</li>
+      </ul>
+
+      <figure>
+        <img src="/media/blog/tmux-on-ipad-paths.webp" width="1200" height="600" alt="Diagram titled Three ways to reach tmux from an iPad. On the iPad, the iSH app leads to tmux on the iPad, inside the emulator. An SSH or mosh app goes straight to the tmux server on your computer. A Safari tab goes over private HTTPS to a web terminal server bound to loopback, which connects to the same tmux server. The tmux server holds windows named claude, codex and tests and keeps running when the iPad sleeps." loading="lazy">
+        <figcaption>With the last two routes, the iPad is just another tmux client and your windows stay on the computer.</figcaption>
+      </figure>
+
+      <table>
+        <caption>Three ways to use tmux from an iPad</caption>
+        <thead><tr><th scope="col">Route</th><th scope="col">Where tmux runs</th><th scope="col">When the iPad sleeps</th><th scope="col">Keys you lack</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">iSH</th><td>On the iPad, emulated</td><td>Lives only as long as the iSH app</td><td>Depends on the app's key bar</td></tr>
+          <tr><th scope="row">SSH or mosh app</th><td>Your computer</td><td>SSH drops; mosh resumes; tmux keeps running</td><td>Apps such as Blink add Esc and Ctrl</td></tr>
+          <tr><th scope="row">Browser tab</th><td>Your computer</td><td>Reload the tab; tmux keeps running</td><td>Depends on the web terminal</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Fix 1: the Escape key</h2>
+      <p>Many iPad keyboards have no Escape key, and vim, Claude Code and tmux's copy mode all use it. Apple lets you change what Caps Lock and the other modifier keys do: <a href="https://support.apple.com/guide/ipad/use-shortcuts-ipaddf61a0c2/ipados">Settings &gt; General &gt; Keyboard &gt; Hardware Keyboard &gt; Modifier Keys</a>, then pick a key and its action.</p>
+      <p>If Escape works but feels slow in vim, tmux is waiting to see whether it starts a longer key sequence. <a href="https://github.com/tmux/tmux/blob/master/CHANGES">Since tmux 3.5</a> that wait, <code>escape-time</code>, defaults to 10 milliseconds; on an older tmux, set it yourself.</p>
+
+      <h2>Fix 2: a prefix you can type</h2>
+      <p>The on-screen keyboard has no Ctrl, so the default prefix Ctrl+b is hard to reach. Add a second prefix on a key the touch keyboard has, such as the backtick:</p>
+<pre>set -g prefix2 `
+bind ` send-prefix -2    # press ` twice to type a real backtick</pre>
+      <p>Ctrl+b keeps working from a hardware keyboard.</p>
+
+      <h2>Fix 3: scrolling back</h2>
+      <p>The history lives in tmux, not in the iPad app, so you scroll it with copy mode. From the keyboard: prefix, then <code>[</code>, then Page Up, or Ctrl+u in vi mode. <code>q</code> leaves.</p>
+      <p>For touch and trackpad, add <code>set -g mouse on</code>. tmux then turns mouse wheel input into copy mode, unless the program in the pane uses the mouse or, since 3.6, runs full screen. Whether a finger swipe arrives as wheel input depends on the app; if it does nothing, the keyboard route still works.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Want the browser route with the keys an iPad lacks? remotty puts your tmux windows in a Safari tab, adds an Esc, Tab, sticky Ctrl and arrow bar, and runs on your own computer.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Fix 4: copy and paste</h2>
+      <p>Pasting is the easy half: ⌘V in the terminal app, or <code>prefix ]</code> for tmux's own buffer. Copying out of tmux is harder, because the text sits on another machine. tmux can send a copy to your device with the <a href="https://invisible-island.net/xterm/ctlseqs/ctlseqs.html">OSC 52</a> escape sequence:</p>
+<pre>set -g set-clipboard on</pre>
+      <p>The default, <code>external</code>, already sends tmux's own copies; <code>on</code> also lets programs such as vim set the clipboard (see the <a href="https://man.openbsd.org/tmux.1">tmux manual</a>). It only reaches the iPad if your terminal app accepts OSC 52, so check its documentation. In <a href="/">remotty</a>, holding a finger on the terminal opens the screen as plain text for the iPad's own selection.</p>
+
+      <h2>Fix 5: when the iPad sleeps</h2>
+      <p>A plain SSH connection can drop when the iPad locks or you switch apps, but tmux on your computer keeps running, so <code>tmux attach</code> brings you back. <a href="https://mosh.org/">mosh</a> goes further: it roams between networks and resumes when the connection returns. It only syncs the visible screen, so keep tmux for the history.</p>
+
+      <h2>FAQ</h2>
+      <h3>Can tmux run natively on an iPad?</h3>
+      <p>Not as a normal app. iSH runs a Linux shell on the iPad through an x86 emulator, and tmux can run inside it, but most people run tmux on a computer and use the iPad as a client over SSH, mosh or a web terminal.</p>
+      <h3>How do I press Escape in tmux on an iPad keyboard?</h3>
+      <p>Remap a modifier key in Settings &gt; General &gt; Keyboard &gt; Hardware Keyboard &gt; Modifier Keys, or use the Escape key on your terminal app's key bar. If Escape feels slow in vim inside tmux, check that escape-time is 10 milliseconds, the default since tmux 3.5.</p>
+      <h3>How do I scroll up in tmux on an iPad?</h3>
+      <p>Press the prefix, then [ to enter copy mode, then Page Up, or Ctrl+u in vi mode; q leaves. With set -g mouse on, a swipe or trackpad scroll may enter copy mode too, if your app sends it to tmux as mouse wheel input.</p>
+      <h3>Does tmux keep running when the iPad goes to sleep?</h3>
+      <p>If tmux runs on your computer, yes: only the connection from the iPad drops, and you attach again with tmux attach. If tmux runs inside iSH on the iPad, it lives only as long as iSH does.</p>
+    </article>
+    <section class="rate" data-rate="tmux-on-ipad" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

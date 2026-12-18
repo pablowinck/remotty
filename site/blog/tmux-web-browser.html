@@ -28,7 +28,7 @@
     "headline": "tmux Web Access: Use tmux in the Browser on Any Device",
     "description": "tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private.",
     "datePublished": "2026-12-17",
-    "dateModified": "2026-12-17",
+    "dateModified": "2026-12-18",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -113,7 +113,7 @@
       <p>Once a laptop and a phone attach to one session, three tmux defaults matter. All are in the <a href="https://man.openbsd.org/tmux.1">tmux manual</a>.</p>
       <ul>
         <li><strong>Size:</strong> a window has one size. With <code>window-size latest</code>, the default in current tmux, the client used last sets it, so the desk view shrinks while you type on the phone.</li>
-        <li><strong>Scrolling:</strong> the page holds only the visible screen. Add <code>set -g mouse on</code> to <code>~/.tmux.conf</code> so the mouse wheel enters copy mode when the program in the pane is not using the mouse; <code>q</code> leaves it.</li>
+        <li><strong>Scrolling:</strong> the page holds only the visible screen. Add <code>set -g mouse on</code> to <code>~/.tmux.conf</code> so the mouse wheel enters copy mode when the program in the pane is not using the mouse; <code>q</code> leaves it. On an iPad, see <a href="/blog/tmux-on-ipad">tmux on iPad</a> for the keys.</li>
         <li><strong>Watching only:</strong> <code>tmux attach -r</code> is read-only and ignores its size, and <code>attach -d</code> detaches every other client.</li>
       </ul>
 

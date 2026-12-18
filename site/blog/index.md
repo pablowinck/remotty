@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-17
+datePublished: 2026-12-18
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes](https://remotty.tech/blog/tmux-on-ipad)
+
+Where tmux should run when you work from an iPad, and the fixes for Escape, the prefix, scrolling, copy and sleep.
 
 ## [tmux Web Access: Use tmux in the Browser on Any Device](https://remotty.tech/blog/tmux-web-browser)
 

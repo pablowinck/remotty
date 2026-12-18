@@ -39,12 +39,14 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes](https://remotty.tech/blog/tmux-on-ipad.md)
 - [tmux Web Access: Use tmux in the Browser on Any Device](https://remotty.tech/blog/tmux-web-browser.md)
 - [Claude Code Remote Control vs SSH vs a Web Terminal](https://remotty.tech/blog/claude-code-remote-control-vs-ssh.md)
 - [How to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone.md)
 
 ## Blog
 
+- [tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes](https://remotty.tech/blog/tmux-on-ipad): iSH, SSH or a browser tab, and the tmux.conf lines for keys, scrolling and copy
 - [tmux Web Access: Use tmux in the Browser on Any Device](https://remotty.tech/blog/tmux-web-browser): ttyd, wetty, tmate and tmux-aware clients, kept on a private network
 - [Claude Code Remote Control vs SSH vs a Web Terminal](https://remotty.tech/blog/claude-code-remote-control-vs-ssh): which route fits your agents, login and data
 - [How to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone): tmux, a private network and a touch-friendly client

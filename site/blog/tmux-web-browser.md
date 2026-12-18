@@ -3,7 +3,7 @@ title: "tmux Web Access: Use tmux in the Browser on Any Device"
 description: "tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private."
 url: https://remotty.tech/blog/tmux-web-browser
 datePublished: 2026-12-17
-dateModified: 2026-12-17
+dateModified: 2026-12-18
 ---
 
 # tmux Web Access: Use tmux in the Browser on Any Device
@@ -80,7 +80,7 @@ Its sibling, Funnel, opens a service to the public internet; a terminal should n
 Once a laptop and a phone attach to one session, three tmux defaults matter. All are in the [tmux manual](https://man.openbsd.org/tmux.1).
 
 - **Size:** a window has one size. With `window-size latest`, the default in current tmux, the client used last sets it, so the desk view shrinks while you type on the phone.
-- **Scrolling:** the page holds only the visible screen. Add `set -g mouse on` to `~/.tmux.conf` so the mouse wheel enters copy mode when the program in the pane is not using the mouse; `q` leaves it.
+- **Scrolling:** the page holds only the visible screen. Add `set -g mouse on` to `~/.tmux.conf` so the mouse wheel enters copy mode when the program in the pane is not using the mouse; `q` leaves it. On an iPad, see [tmux on iPad](https://remotty.tech/blog/tmux-on-ipad) for the keys.
 - **Watching only:** `tmux attach -r` is read-only and ignores its size, and `attach -d` detaches every other client.
 
 ## FAQ

@@ -3,7 +3,7 @@ title: "tmux Web Access: Use tmux in the Browser on Any Device"
 description: "tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private."
 url: https://remotty.tech/blog/tmux-web-browser
 datePublished: 2026-12-17
-dateModified: 2026-12-18
+dateModified: 2026-12-19
 ---
 
 # tmux Web Access: Use tmux in the Browser on Any Device
@@ -73,7 +73,7 @@ A terminal page is a shell running as you, next to your SSH keys and API tokens.
 tailscale serve --bg 7681   # the port your web terminal listens on
 ```
 
-Its sibling, Funnel, opens a service to the public internet; a terminal should not be on it.
+Its sibling, Funnel, opens a service to the public internet; a terminal should not be on it. The differences are in [Tailscale Serve vs Funnel](https://remotty.tech/blog/tailscale-serve-vs-funnel).
 
 ## tmux settings for several clients
 

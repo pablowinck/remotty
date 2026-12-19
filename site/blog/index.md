@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-18
+datePublished: 2026-12-19
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Tailscale Serve vs Funnel: Private or Public Web Access](https://remotty.tech/blog/tailscale-serve-vs-funnel)
+
+Who can open the URL with each one, the commands, Funnel's ports and limits, and which one a web terminal should use.
 
 ## [tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes](https://remotty.tech/blog/tmux-on-ipad)
 

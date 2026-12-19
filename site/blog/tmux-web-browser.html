@@ -28,7 +28,7 @@
     "headline": "tmux Web Access: Use tmux in the Browser on Any Device",
     "description": "tmux web access needs a small server, since tmux has no web mode. Compare ttyd, wetty, tmate and tmux-aware clients, and keep the terminal page private.",
     "datePublished": "2026-12-17",
-    "dateModified": "2026-12-18",
+    "dateModified": "2026-12-19",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -107,7 +107,7 @@
       <h2>Keep tmux web access private</h2>
       <p>A terminal page is a shell running as you, next to your SSH keys and API tokens. Whatever tool you pick, bind it to loopback and publish it only to your own devices. With Tailscale, <a href="https://tailscale.com/kb/1312/serve">Tailscale Serve</a> routes traffic from devices on your tailnet to a local port and can provision TLS certificates for the machine's tailnet name:</p>
 <pre>tailscale serve --bg 7681   # the port your web terminal listens on</pre>
-      <p>Its sibling, Funnel, opens a service to the public internet; a terminal should not be on it.</p>
+      <p>Its sibling, Funnel, opens a service to the public internet; a terminal should not be on it. The differences are in <a href="/blog/tailscale-serve-vs-funnel">Tailscale Serve vs Funnel</a>.</p>
 
       <h2>tmux settings for several clients</h2>
       <p>Once a laptop and a phone attach to one session, three tmux defaults matter. All are in the <a href="https://man.openbsd.org/tmux.1">tmux manual</a>.</p>

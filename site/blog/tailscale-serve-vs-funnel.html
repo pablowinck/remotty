@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tailscale Serve vs Funnel: Private or Public Web Access</title>
+  <meta name="description" content="Tailscale Serve shares a local port only with your tailnet; Funnel opens it to the whole internet. Commands, ports, limits and which one a web terminal needs.">
+  <link rel="canonical" href="https://remotty.tech/blog/tailscale-serve-vs-funnel">
+  <link rel="alternate" type="text/markdown" href="/blog/tailscale-serve-vs-funnel.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Tailscale Serve vs Funnel: Private or Public Web Access">
+  <meta property="og:description" content="Tailscale Serve shares a local port only with your tailnet; Funnel opens it to the whole internet. Commands, ports, limits and which one a web terminal needs.">
+  <meta property="og:url" content="https://remotty.tech/blog/tailscale-serve-vs-funnel">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/tailscale-serve-vs-funnel#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/tailscale-serve-vs-funnel",
+    "headline": "Tailscale Serve vs Funnel: Private or Public Web Access",
+    "description": "Tailscale Serve shares a local port only with your tailnet; Funnel opens it to the whole internet. Commands, ports, limits and which one a web terminal needs.",
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "What is the difference between tailscale serve and tailscale funnel?", "acceptedAnswer": { "@type": "Answer", "text": "Serve shares a local service with devices on your tailnet, under your access rules. Funnel shares it with the public internet: anyone with the URL can open it, even without Tailscale." } },
+      { "@type": "Question", "name": "Which ports can Tailscale Funnel use?", "acceptedAnswer": { "@type": "Answer", "text": "Funnel listens only on 443, 8443 and 10000. The local service behind it can use any port, so a server on 7681 can still be published on 443." } },
+      { "@type": "Question", "name": "Can Tailscale Funnel use a custom domain?", "acceptedAnswer": { "@type": "Answer", "text": "No. Tailscale's docs say Funnel can only use DNS names in your tailnet's domain, the machine's ts.net name." } },
+      { "@type": "Question", "name": "Does tailscale serve survive a reboot?", "acceptedAnswer": { "@type": "Answer", "text": "With --bg, yes. Tailscale's docs say Serve then runs in the background until you turn it off and resumes after a reboot or a tailscale down and up. Without --bg, it runs in the foreground and has to be started again by hand after a reboot." } },
+      { "@type": "Question", "name": "Is it safe to leave a funnel running?", "acceptedAnswer": { "@type": "Answer", "text": "Only for a service built to face the internet, with its own login. Funnel adds no login of its own and sends no identity headers, so check tailscale funnel status now and then and turn off what you no longer need." } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Tailscale Serve vs Funnel: Private or Public Web Access</h1>
+      <p class="meta"><time datetime="2026-12-19">December 19, 2026</time></p>
+
+      <p>Tailscale Serve vs Funnel comes down to who can open the URL. Serve shares a local port only with devices on your tailnet. Funnel shares it with the whole internet, including people who don't use Tailscale. Both give you HTTPS on the machine's <code>ts.net</code> name, but only Serve keeps strangers out.</p>
+
+      <h2>What tailscale serve does</h2>
+      <p><a href="https://tailscale.com/docs/features/tailscale-serve">Tailscale Serve</a> routes traffic from other devices on your tailnet to a service on this machine. Your access control rules apply to it like to any other service. Tailscale provisions a TLS certificate for the machine's tailnet name, so the phone gets real HTTPS while the service itself keeps speaking plain HTTP on localhost.</p>
+<pre>tailscale serve --bg 3000      # https://machine.tailnet.ts.net -> 127.0.0.1:3000
+tailscale serve status         # what is shared right now
+tailscale serve --bg 3000 off  # "off" at the end undoes the command</pre>
+      <p>Serve needs HTTPS certificates enabled for the tailnet. If they are off, the first <code>tailscale serve</code> opens a consent page that turns them on. With <code>--bg</code>, the <a href="https://tailscale.com/docs/reference/tailscale-cli/serve">CLI reference</a> says it keeps running until you disable it and resumes after a reboot.</p>
+      <p>Serve also tells the service who is asking. It adds <code>Tailscale-User-Login</code>, <code>Tailscale-User-Name</code> and <code>Tailscale-User-Profile-Pic</code> headers, and strips any copies a client tried to send. The headers are not set for traffic from tagged devices.</p>
+
+      <h2>What tailscale funnel does</h2>
+      <p><a href="https://tailscale.com/docs/features/tailscale-funnel">Tailscale Funnel</a> routes traffic from the broader internet to the same kind of local service. Anyone with the URL can reach it. The feature is still in beta and has firmer requirements:</p>
+      <ul>
+        <li>Tailscale v1.38.3 or later, MagicDNS and HTTPS certificates enabled.</li>
+        <li>A <code>funnel</code> node attribute in the tailnet policy file. Approving the prompt on the first <code>tailscale funnel</code> adds one that lets members of the tailnet use Funnel.</li>
+        <li>Public ports 443, 8443 or 10000 only. The local port behind it can be anything.</li>
+        <li>Only DNS names in your tailnet's domain, so no custom domain.</li>
+        <li>Bandwidth limits you cannot configure.</li>
+      </ul>
+<pre>tailscale funnel --bg 3000     # public on https://machine.tailnet.ts.net
+tailscale funnel status
+tailscale funnel reset         # clear the whole Funnel config</pre>
+      <p>These commands are in the <a href="https://tailscale.com/docs/reference/tailscale-cli/funnel">funnel CLI reference</a>. Funnel relay servers do not decrypt the traffic; TLS ends on your machine. But Funnel traffic carries no identity headers, and the docs describe it as open "for anyone to access", with no login of its own. Whatever the service shows, it shows to everyone.</p>
+
+      <h2>Tailscale Serve vs Funnel side by side</h2>
+      <table>
+        <caption>Tailscale Serve and Funnel compared, from Tailscale's docs</caption>
+        <thead><tr><th scope="col">Question</th><th scope="col">Serve</th><th scope="col">Funnel</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Who can open it</th><td>Devices on your tailnet, under your access rules</td><td>Anyone on the internet</td></tr>
+          <tr><th scope="row">Visitor needs Tailscale</th><td>Yes</td><td>No</td></tr>
+          <tr><th scope="row">Identity headers</th><td>Yes, for users</td><td>No</td></tr>
+          <tr><th scope="row">Public ports</th><td>Not public</td><td>443, 8443, 10000</td></tr>
+          <tr><th scope="row">Extra setup</th><td>HTTPS certificates on</td><td>HTTPS, MagicDNS, <code>funnel</code> node attribute</td></tr>
+          <tr><th scope="row">Good for</th><td>Admin panels, dashboards, terminals, dev servers</td><td>Webhooks, demos, sites meant to be public</td></tr>
+        </tbody>
+      </table>
+
+      <h2>One port, one answer</h2>
+      <p>The <a href="https://tailscale.com/docs/features/tailscale-serve">Serve docs</a> say a port cannot be used for Serve and Funnel at the same time. The most recent command decides: if <code>serve</code> configured the port last, it is completely private; if <code>funnel</code> did, it is completely public. Running <code>tailscale funnel</code> on a port you had served makes it public, so read both <code>status</code> commands before you leave.</p>
+      <p>"Private to the tailnet" means everyone you added to it. A new tailnet's <a href="https://tailscale.com/docs/features/access-control/acls">default policy</a> lets every device reach every other. If other people share yours, replace that allow-all rule with <a href="https://tailscale.com/docs/features/access-control/grants">grants</a> that name who may reach this machine; grants are deny-by-default, so an allow-all rule left beside them still lets everyone in.</p>
+
+      <figure>
+        <img src="/media/blog/tailscale-serve-vs-funnel-paths.webp" width="1200" height="600" alt="Diagram in two columns. tailscale serve: your own devices on the tailnet reach a service on 127.0.0.1 port 7681 over HTTPS, with identity headers, and strangers have no route. tailscale funnel: any browser on the internet reaches the same service through a relay on port 443, 8443 or 10000, and the app's own login is the only door." loading="lazy">
+        <figcaption>Same service, same <code>ts.net</code> name: Serve keeps it inside your tailnet, Funnel puts it on the internet.</figcaption>
+      </figure>
+
+      <h2>Which one for a web terminal</h2>
+      <p>Use Serve. A terminal page is a shell running as you, next to your SSH keys and API tokens. On Funnel, its own login would be the only thing between that shell and the internet.</p>
+      <p><a href="https://github.com/tsl0922/ttyd">ttyd</a>, for example, offers HTTP basic auth (<code>-c user:password</code>) and is read-only unless you pass <code>-W</code>. That is fine on a private network and thin on a public one.</p>
+      <p>The safe setup is the same for any tool: bind the terminal to <code>127.0.0.1</code>, publish it with <code>tailscale serve</code>, and add a login or device check inside the app, because everyone on the tailnet can reach a served port. The options, from ttyd to tmux-aware clients, are in <a href="/blog/tmux-web-browser">tmux web access compared</a>.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Want tmux windows on your phone on that setup? remotty listens on loopback only, is published with <code>tailscale serve</code>, and lets in only devices you pair with a one-time code.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+tailscale serve --bg 7681
+remotty serve</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>When Funnel is the right call</h2>
+      <p>Funnel fits when the visitor cannot join your tailnet: a webhook from GitHub or a payment provider, a demo for a client, a small site you mean to publish. Keep it to a service that is built for public traffic, give it its own authentication, and expect the fixed bandwidth limits.</p>
+      <p>For something you want to share with one or two people, inviting them to the tailnet and using Serve keeps the door closed to everyone else.</p>
+
+      <h2>FAQ</h2>
+      <h3>What is the difference between tailscale serve and tailscale funnel?</h3>
+      <p>Serve shares a local service with devices on your tailnet, under your access rules. Funnel shares it with the public internet: anyone with the URL can open it, even without Tailscale.</p>
+      <h3>Which ports can Tailscale Funnel use?</h3>
+      <p>Funnel listens only on 443, 8443 and 10000. The local service behind it can use any port, so a server on 7681 can still be published on 443.</p>
+      <h3>Can Tailscale Funnel use a custom domain?</h3>
+      <p>No. Tailscale's docs say Funnel can only use DNS names in your tailnet's domain, the machine's ts.net name.</p>
+      <h3>Does tailscale serve survive a reboot?</h3>
+      <p>With --bg, yes. Tailscale's docs say Serve then runs in the background until you turn it off and resumes after a reboot or a tailscale down and up. Without --bg, it runs in the foreground and has to be started again by hand after a reboot.</p>
+      <h3>Is it safe to leave a funnel running?</h3>
+      <p>Only for a service built to face the internet, with its own login. Funnel adds no login of its own and sends no identity headers, so check tailscale funnel status now and then and turn off what you no longer need.</p>
+    </article>
+    <section class="rate" data-rate="tailscale-serve-vs-funnel" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

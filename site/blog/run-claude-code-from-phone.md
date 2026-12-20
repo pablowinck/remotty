@@ -3,7 +3,7 @@ title: "How to run Claude Code from your phone"
 description: "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch."
 url: https://remotty.tech/blog/run-claude-code-from-phone
 datePublished: 2026-12-15
-dateModified: 2026-12-17
+dateModified: 2026-12-20
 ---
 
 # How to run Claude Code from your phone
@@ -63,7 +63,7 @@ Claude Code reads an image when its file path appears in the prompt. From a phon
 
 ## A setup that holds up
 
-- Agents run in tmux on a machine that stays on (on WSL2, keep the distro alive; on a laptop, stop it from sleeping).
+- Agents run in tmux on a machine that stays on (on WSL2, keep the distro alive; on a laptop, stop it from sleeping), each in its own git worktree (see [running multiple Claude Code agents](https://remotty.tech/blog/multiple-claude-code-agents)).
 - The machine is reachable only over a private network, never a forwarded port.
 - Hooks tell you which agent is waiting, so you do not poll thirty windows.
 - The same session is still one `tmux attach` away from a laptop when you get back.

@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-19
+datePublished: 2026-12-20
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Run Multiple Claude Code Agents With tmux and Worktrees](https://remotty.tech/blog/multiple-claude-code-agents)
+
+One git worktree and one tmux window per agent, the built-in alternatives, alerts when one waits, and what worktrees still share.
 
 ## [Tailscale Serve vs Funnel: Private or Public Web Access](https://remotty.tech/blog/tailscale-serve-vs-funnel)
 

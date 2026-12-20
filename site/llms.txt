@@ -39,6 +39,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [Run Multiple Claude Code Agents With tmux and Worktrees](https://remotty.tech/blog/multiple-claude-code-agents.md)
 - [Tailscale Serve vs Funnel: Private or Public Web Access](https://remotty.tech/blog/tailscale-serve-vs-funnel.md)
 - [tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes](https://remotty.tech/blog/tmux-on-ipad.md)
 - [tmux Web Access: Use tmux in the Browser on Any Device](https://remotty.tech/blog/tmux-web-browser.md)
@@ -47,6 +48,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 
 ## Blog
 
+- [Run Multiple Claude Code Agents With tmux and Worktrees](https://remotty.tech/blog/multiple-claude-code-agents): one worktree and one tmux window per agent, alerts, shared ports and cleanup
 - [Tailscale Serve vs Funnel: Private or Public Web Access](https://remotty.tech/blog/tailscale-serve-vs-funnel): who can open the URL, ports, limits, and why a terminal stays on Serve
 - [tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes](https://remotty.tech/blog/tmux-on-ipad): iSH, SSH or a browser tab, and the tmux.conf lines for keys, scrolling and copy
 - [tmux Web Access: Use tmux in the Browser on Any Device](https://remotty.tech/blog/tmux-web-browser): ttyd, wetty, tmate and tmux-aware clients, kept on a private network

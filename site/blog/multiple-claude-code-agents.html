@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run Multiple Claude Code Agents With tmux and Worktrees</title>
+  <meta name="description" content="Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup.">
+  <link rel="canonical" href="https://remotty.tech/blog/multiple-claude-code-agents">
+  <link rel="alternate" type="text/markdown" href="/blog/multiple-claude-code-agents.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Run Multiple Claude Code Agents With tmux and Worktrees">
+  <meta property="og:description" content="Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup.">
+  <meta property="og:url" content="https://remotty.tech/blog/multiple-claude-code-agents">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/multiple-claude-code-agents#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/multiple-claude-code-agents",
+    "headline": "Run Multiple Claude Code Agents With tmux and Worktrees",
+    "description": "Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup.",
+    "datePublished": "2026-12-20",
+    "dateModified": "2026-12-20",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "What does claude --worktree do?", "acceptedAnswer": { "@type": "Answer", "text": "It creates a git worktree under .claude/worktrees/ in a folder with the name you pass, on a new branch named worktree- plus that name, and starts Claude Code inside it. By default the branch starts from the remote's default branch, not from your current HEAD; the worktree.baseRef setting changes that." } },
+      { "@type": "Question", "name": "Do I need tmux to run multiple Claude Code agents?", "acceptedAnswer": { "@type": "Answer", "text": "No. Separate terminal tabs work, and Claude Code's agent view runs background sessions without any terminal open. tmux helps when you want every agent in one place that survives a closed terminal or a dropped SSH connection." } },
+      { "@type": "Question", "name": "Why is my .env file missing in a new worktree?", "acceptedAnswer": { "@type": "Answer", "text": "A worktree is a fresh checkout and gitignored files are not in it. Copy them by hand, or list them in a .worktreeinclude file so worktrees that Claude Code creates get a copy." } },
+      { "@type": "Question", "name": "Can two worktrees use the same branch?", "acceptedAnswer": { "@type": "Answer", "text": "No, by default git worktree add refuses a branch that another worktree has checked out. Give every agent its own branch and merge them afterwards." } },
+      { "@type": "Question", "name": "How do I know which agent is waiting for me?", "acceptedAnswer": { "@type": "Answer", "text": "Use a Claude Code Notification hook. The permission_prompt and idle_prompt matchers fire when an agent asks for permission or has been idle about 60 seconds after answering, and the hook can run any command that reaches you." } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Run Multiple Claude Code Agents With tmux and Worktrees</h1>
+      <p class="meta"><time datetime="2026-12-20">December 20, 2026</time></p>
+
+      <p>To run multiple Claude Code agents at once, give each one its own git worktree and its own tmux window. The worktree is a separate checkout on its own branch, so agents don't edit each other's files; tmux keeps every session running after you close the terminal and lets you hop between them.</p>
+
+      <h2>Why each agent needs its own worktree</h2>
+      <p>Two agents in one folder share one working tree: one rewrites a file the other is reading, a test run picks up a half-done change, and a commit sweeps in work that was not ready.</p>
+      <p>A <a href="https://git-scm.com/docs/git-worktree">git worktree</a> fixes that. The docs say a linked worktree shares everything with the repository except per-worktree files such as <code>HEAD</code> and the index. Each agent gets its own files and branch, while history, remotes and every branch stay in one <code>.git</code>.</p>
+
+      <h2>Step 1: create one worktree per task</h2>
+      <p>By hand, from the main checkout, one branch per task:</p>
+<pre>cd ~/code/app
+git worktree add ../app-auth -b auth
+git worktree add ../app-billing -b billing</pre>
+      <p>Or let Claude Code do it. <code>claude --worktree auth</code> (short: <code>-w</code>) creates <code>.claude/worktrees/auth/</code> on a new branch, <code>worktree-auth</code>, and starts the session there. The <a href="https://code.claude.com/docs/en/worktrees">worktrees guide</a> lists the details that bite:</p>
+      <ul>
+        <li>The branch starts from the remote's default branch, not your current <code>HEAD</code>. Set <code>worktree.baseRef</code> to <code>"head"</code> to carry unpushed work.</li>
+        <li>Run <code>claude</code> once in the repo first and accept the trust prompt, or <code>--worktree</code> exits with an error.</li>
+        <li>Gitignored files such as <code>.env</code> are not there. List them in a <code>.worktreeinclude</code> file to have them copied.</li>
+        <li>Add <code>.claude/worktrees/</code> to <code>.gitignore</code>.</li>
+      </ul>
+
+      <h2>Step 2: one tmux window per agent</h2>
+      <p>A tmux session holds the agents; each window runs one Claude Code in one worktree. In the <a href="https://man.openbsd.org/tmux">tmux manual</a>, <code>-c</code> sets the window's directory and <code>-n</code> its name:</p>
+<pre>tmux new-session -d -s agents -n auth -c ~/code/app-auth claude
+tmux new-window -t agents: -n billing -c ~/code/app-billing claude
+tmux attach -t agents</pre>
+      <p>Switch with the prefix and the window number, detach with prefix <code>d</code>, and come back later with <code>tmux attach</code>, from the same machine or over SSH. A window whose command is <code>claude</code> closes when Claude exits; omit it to get a shell.</p>
+      <p>Claude Code can also do both steps: the <a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a> says <code>claude -w auth --tmux</code> creates a tmux session for the worktree, using iTerm2's native panes when available, and <code>--tmux=classic</code> forces plain tmux.</p>
+
+      <figure>
+        <img src="/media/blog/multiple-claude-code-agents-layout.webp" width="1200" height="470" alt="Diagram. A repository at ~/code/app with one shared .git feeds three worktrees, app-auth, app-billing and app-docs, each on its own branch. Each worktree has its own tmux window running claude, which edits only that folder. One agent is asking a question, one is working, one has finished. A note at the bottom says ports, databases, Docker projects and the token budget are still shared." loading="lazy">
+        <figcaption>Files and branches are isolated per agent; ports, databases and usage are not.</figcaption>
+      </figure>
+
+      <h2>Other ways to run multiple Claude Code agents</h2>
+      <p>Worktrees plus tmux is the plain-tools route. Claude Code's <a href="https://code.claude.com/docs/en/agents">guide to running agents in parallel</a> describes built-in options too:</p>
+      <table>
+        <caption>Ways to run several Claude Code agents</caption>
+        <thead><tr><th scope="col">Approach</th><th scope="col">File isolation</th><th scope="col">Where you watch them</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">git worktree + tmux</th><td>One worktree per agent</td><td>tmux windows, any terminal or SSH</td></tr>
+          <tr><th scope="row"><code>claude -w name --tmux</code></td><td>Worktree Claude Code creates (no edit enforcement)</td><td>A tmux session or iTerm2 panes</td></tr>
+          <tr><th scope="row">Agent view (<code>claude --bg</code>, <code>claude agents</code>)</th><td>Each session moves into its own worktree before editing</td><td>One screen; research preview</td></tr>
+          <tr><th scope="row">Subagents</th><td>Optional: <code>isolation: worktree</code></td><td>Inside one session</td></tr>
+          <tr><th scope="row">Agent teams</th><td>None: split the files between teammates</td><td>A lead session; experimental, off by default</td></tr>
+        </tbody>
+      </table>
+      <p><a href="https://code.claude.com/docs/en/agent-view">Agent view</a> sessions run with no terminal open, but on your machine: a shutdown or restart stops them. The tmux route works the same for Codex, a shell or any other program.</p>
+
+      <h2>Know which agent needs you</h2>
+      <p>With five agents, the hard part is noticing one is waiting. Claude Code <a href="https://code.claude.com/docs/en/hooks-guide">hooks</a> can run a command for a <code>Notification</code> event. The <code>permission_prompt</code> matcher fires when a permission prompt has waited about six seconds; <code>idle_prompt</code> fires when Claude finished answering about 60 seconds ago and you have not typed since.</p>
+      <p>Point the hook at a desktop notification, a push service or a chat message.</p>
+      <p>Inside tmux, a terminal bell flags its window with <code>!</code> in the status line (see the <a href="https://man.openbsd.org/tmux">manual</a>) when <code>monitor-bell</code> is on, the default. <a href="/">remotty</a> builds on the hook approach: every window of one tmux session becomes a tab in a browser, amber when an agent asks something and green when it finished while you looked elsewhere.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Want those tmux windows as tabs on a laptop, tablet or phone? remotty serves one tmux session (<code>-session</code> picks which) to devices you pair, over your tailnet. It isolates nothing: the worktrees do that.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+remotty hooks install   # amber and green from Claude Code's own hooks</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>What worktrees do not isolate</h2>
+      <ul>
+        <li><strong>Ports.</strong> Two dev servers on port 3000 still collide. Give each worktree its own port.</li>
+        <li><strong>Databases.</strong> Agents running migrations against one local database step on each other. Use a database per branch or a throwaway one per test run.</li>
+        <li><strong>Docker Compose.</strong> The <a href="https://docs.docker.com/compose/how-tos/project-name/">project name</a> comes from the directory name unless the file sets a top-level <code>name:</code>. With a fixed name, every worktree shares one project, so <code>up</code> in one recreates the other's containers; pass <code>-p</code> with a unique name.</li>
+        <li><strong>Usage.</strong> <a href="https://code.claude.com/docs/en/agents">Claude Code's docs</a> say running several sessions or subagents at once multiplies token usage.</li>
+      </ul>
+
+      <h2>Merge and clean up</h2>
+      <p>Review each branch like a colleague's pull request, merge it from the main checkout, then remove the worktree:</p>
+<pre>git merge auth
+git worktree remove ../app-auth
+git branch -d auth</pre>
+      <p><code>git worktree remove</code> refuses a worktree with uncommitted or untracked files unless you pass <code>--force</code>, which protects work an agent forgot to commit. After deleting a folder by hand, run <code>git worktree prune</code>.</p>
+      <p>Sessions started with <code>claude --worktree</code> ask on exit whether to keep a worktree that has changes. A clean one is removed with its branch, unless you gave the session a name (<code>/rename</code>); then it asks first.</p>
+      <p>To check on them from a phone, see <a href="/blog/run-claude-code-from-phone">how to run Claude Code from your phone</a>.</p>
+
+      <h2>FAQ</h2>
+      <h3>What does claude --worktree do?</h3>
+      <p>It creates a git worktree under .claude/worktrees/ in a folder with the name you pass, on a new branch named worktree- plus that name, and starts Claude Code inside it. By default the branch starts from the remote's default branch, not from your current HEAD; the worktree.baseRef setting changes that.</p>
+      <h3>Do I need tmux to run multiple Claude Code agents?</h3>
+      <p>No. Separate terminal tabs work, and Claude Code's agent view runs background sessions without any terminal open. tmux helps when you want every agent in one place that survives a closed terminal or a dropped SSH connection.</p>
+      <h3>Why is my .env file missing in a new worktree?</h3>
+      <p>A worktree is a fresh checkout and gitignored files are not in it. Copy them by hand, or list them in a .worktreeinclude file so worktrees that Claude Code creates get a copy.</p>
+      <h3>Can two worktrees use the same branch?</h3>
+      <p>No, by default git worktree add refuses a branch that another worktree has checked out. Give every agent its own branch and merge them afterwards.</p>
+      <h3>How do I know which agent is waiting for me?</h3>
+      <p>Use a Claude Code Notification hook. The permission_prompt and idle_prompt matchers fire when an agent asks for permission or has been idle about 60 seconds after answering, and the hook can run any command that reaches you.</p>
+    </article>
+    <section class="rate" data-rate="multiple-claude-code-agents" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

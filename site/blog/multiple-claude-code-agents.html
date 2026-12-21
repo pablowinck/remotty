@@ -28,7 +28,7 @@
     "headline": "Run Multiple Claude Code Agents With tmux and Worktrees",
     "description": "Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup.",
     "datePublished": "2026-12-20",
-    "dateModified": "2026-12-20",
+    "dateModified": "2026-12-21",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -105,7 +105,7 @@ tmux attach -t agents</pre>
 
       <h2>Know which agent needs you</h2>
       <p>With five agents, the hard part is noticing one is waiting. Claude Code <a href="https://code.claude.com/docs/en/hooks-guide">hooks</a> can run a command for a <code>Notification</code> event. The <code>permission_prompt</code> matcher fires when a permission prompt has waited about six seconds; <code>idle_prompt</code> fires when Claude finished answering about 60 seconds ago and you have not typed since.</p>
-      <p>Point the hook at a desktop notification, a push service or a chat message.</p>
+      <p>Point the hook at a desktop notification, a push service or a chat message. A full setup, with Codex and tmux signals and a triage routine, is in <a href="/blog/manage-multiple-ai-coding-agents">how to manage multiple AI coding agents</a>.</p>
       <p>Inside tmux, a terminal bell flags its window with <code>!</code> in the status line (see the <a href="https://man.openbsd.org/tmux">manual</a>) when <code>monitor-bell</code> is on, the default. <a href="/">remotty</a> builds on the hook approach: every window of one tmux session becomes a tab in a browser, amber when an agent asks something and green when it finished while you looked elsewhere.</p>
 
       <aside class="cta" aria-label="Try remotty">

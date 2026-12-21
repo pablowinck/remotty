@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Manage Multiple AI Coding Agents at Once</title>
+  <meta name="description" content="Manage multiple AI coding agents without babysitting: one task per named window, signals from Claude Code, Codex and tmux, one triage pass and a review cap.">
+  <link rel="canonical" href="https://remotty.tech/blog/manage-multiple-ai-coding-agents">
+  <link rel="alternate" type="text/markdown" href="/blog/manage-multiple-ai-coding-agents.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to Manage Multiple AI Coding Agents at Once">
+  <meta property="og:description" content="Manage multiple AI coding agents without babysitting: one task per named window, signals from Claude Code, Codex and tmux, one triage pass and a review cap.">
+  <meta property="og:url" content="https://remotty.tech/blog/manage-multiple-ai-coding-agents">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/manage-multiple-ai-coding-agents#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/manage-multiple-ai-coding-agents",
+    "headline": "How to Manage Multiple AI Coding Agents at Once",
+    "description": "Manage multiple AI coding agents without babysitting: one task per named window, signals from Claude Code, Codex and tmux, one triage pass and a review cap.",
+    "datePublished": "2026-12-21",
+    "dateModified": "2026-12-21",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "How many AI coding agents can one person manage?", "acceptedAnswer": { "@type": "Answer", "text": "There is no fixed number. Starting agents costs seconds; reviewing what they produce costs your attention. The practical limit is how many finished branches you can check and merge, so cap the review queue and start new agents only when it drains." } },
+      { "@type": "Question", "name": "How do I know when an AI coding agent needs my input?", "acceptedAnswer": { "@type": "Answer", "text": "Let the agent tell you. Claude Code runs a Notification hook when a permission prompt has waited about six seconds and a Stop hook when it finishes responding. Codex CLI can run a notify program on agent-turn-complete. Any program in tmux can ring a bell, which marks its window with an exclamation mark." } },
+      { "@type": "Question", "name": "Do multiple coding agents need separate git worktrees?", "acceptedAnswer": { "@type": "Answer", "text": "If they work in the same repository, yes. Two agents in one folder edit the same files and pick up each other's half-done changes. A git worktree gives each agent its own checkout and branch while sharing one history." } },
+      { "@type": "Question", "name": "Can one AI agent manage the other agents?", "acceptedAnswer": { "@type": "Answer", "text": "Partly. Claude Code's agent teams have a lead session that assigns tasks to teammates, but the feature is experimental and off by default, and teammates do not get separate worktrees. Subagents run inside one session and report back to it. Either way you still review the result." } }
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>How to Manage Multiple AI Coding Agents at Once</h1>
+      <p class="meta"><time datetime="2026-12-21">December 21, 2026</time></p>
+
+      <p>To manage multiple AI coding agents, stop watching them and let them call you. Give each agent one task, one branch and one named window, have every agent signal when it needs input or finishes, and cap how much finished work waits for review. Starting agents is easy; your review time is the limit.</p>
+
+      <h2>Why it is hard to manage multiple AI coding agents</h2>
+      <p>With two agents you can glance at both. Past five or six, a loop of checking each terminal eats the time the agents saved: most of the time they are busy and there is nothing to do. And when one has waited ten minutes for a yes, you were looking at another.</p>
+      <p>The fix is to make the work visible without visiting it: names that say what each agent does, signals for the two moments that need you, and a queue for what is done.</p>
+
+      <h2>One task, one branch, one named window</h2>
+      <p>Give each agent a single task with a short name, and use that name for the branch, the <a href="https://git-scm.com/docs/git-worktree">git worktree</a> folder and the window. When <code>fix-login</code> calls, you know what it is about before you open it.</p>
+<pre>cd ~/code/app
+git worktree add ../fix-login -b fix-login
+tmux new-window -t main: -n fix-login -c ~/code/fix-login claude</pre>
+      <p>That opens a window in a running <a href="https://man.openbsd.org/tmux">tmux session</a> named <code>main</code> (start one with <code>tmux new -s main</code>).</p>
+      <p>The <a href="https://man.openbsd.org/tmux">tmux manual</a> says a name given at creation turns off automatic renaming for that window, so the name stays. In Claude Code, <code>claude -n fix-login</code> also names the session, shown in <code>/resume</code> and the terminal title (see the <a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a>). The worktree setup itself is in <a href="/blog/multiple-claude-code-agents">how to run multiple Claude Code agents with tmux and worktrees</a>.</p>
+      <p>Write down, in the prompt, the check that proves the task is done: the test command, the page that must load. An agent that knows how it will be judged stops at the right place, and you know what to rerun.</p>
+
+      <h2>Let each agent signal you</h2>
+      <p>Two moments need you: an agent is blocked on a question or a permission prompt, or it finished. <a href="https://code.claude.com/docs/en/hooks">Claude Code</a> and <a href="https://learn.chatgpt.com/docs/config-file/config-advanced">Codex CLI</a> can announce both, and <a href="https://man.openbsd.org/tmux">tmux</a> can flag any other program.</p>
+      <table>
+        <caption>Signals each tool gives when an agent needs you or is done</caption>
+        <thead><tr><th scope="col">Tool</th><th scope="col">Needs you</th><th scope="col">Finished</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://code.claude.com/docs/en/hooks">Claude Code</a></th><td><code>Notification</code> hook, <code>permission_prompt</code> after about six seconds</td><td><code>Stop</code> hook</td></tr>
+          <tr><th scope="row"><a href="https://code.claude.com/docs/en/agent-view">Claude Code agent view</a></th><td>Sessions that need you listed at the top</td><td>Grouped by state on one screen</td></tr>
+          <tr><th scope="row"><a href="https://learn.chatgpt.com/docs/config-file/config-advanced">Codex CLI</a></th><td><code>tui.notifications</code> with <code>approval-requested</code></td><td><code>notify</code> program on <code>agent-turn-complete</code></td></tr>
+          <tr><th scope="row"><a href="https://man.openbsd.org/tmux">Any program in tmux</a></th><td>A bell marks the window <code>!</code> (<code>monitor-bell</code> on)</td><td><code>monitor-silence</code> marks a quiet window <code>~</code></td></tr>
+        </tbody>
+      </table>
+      <p>For Claude Code, the <a href="https://code.claude.com/docs/en/hooks">hooks reference</a> says <code>Stop</code> runs when the main agent has finished responding, and that a command hook gets the event as JSON on stdin, including <code>cwd</code>. With one worktree per task, the folder name is the task name. A small script in <code>~/.claude/notify.sh</code> (needs <code>jq</code>; <code>chmod +x</code> it):</p>
+<pre>#!/bin/sh
+in=$(cat)
+dir=$(printf '%s' "$in" | jq -r .cwd)
+msg=$(printf '%s' "$in" | jq -r '.message // "finished"')
+notify-send "$(basename "$dir")" "$msg"</pre>
+      <p>Then add the hooks to <code>~/.claude/settings.json</code>:</p>
+<pre>{
+  "hooks": {
+    "Notification": [{ "matcher": "permission_prompt",
+      "hooks": [{ "type": "command", "command": "~/.claude/notify.sh" }] }],
+    "Stop": [{
+      "hooks": [{ "type": "command", "command": "~/.claude/notify.sh" }] }]
+  }
+}</pre>
+      <p><code>notify-send</code> is the Linux command from Claude Code's <a href="https://code.claude.com/docs/en/hooks-guide">hooks guide</a>, which also has the macOS and Windows lines; it needs a desktop session, so swap in a push service to reach your phone. The <a href="https://code.claude.com/docs/en/hooks#notification"><code>idle_prompt</code></a> matcher adds a reminder when an agent has sat idle about 60 seconds after answering.</p>
+      <p>For Codex CLI, the <a href="https://learn.chatgpt.com/docs/config-file/config-advanced">advanced configuration page</a> shows <code>notify = ["python3", "/path/to/notify.py"]</code> in <code>config.toml</code>; the program receives one JSON argument, and today the only event is <code>agent-turn-complete</code>.</p>
+      <p>For anything else in tmux, the <a href="https://man.openbsd.org/tmux">manual</a>'s <code>monitor-silence</code> option does it: <code>tmux set -wg monitor-silence 30</code> flags a window that printed nothing for 30 seconds, and the status line shows the flags.</p>
+
+      <figure>
+        <img src="/media/blog/manage-multiple-ai-coding-agents-signals.webp" width="1200" height="600" alt="Diagram. On the left, three sources of signals: Claude Code's Notification hook for a permission prompt or idle agent and its Stop hook for a finished one; Codex CLI's notify program on agent-turn-complete; and any program in a tmux window, marked with an exclamation mark after a bell or a tilde after a quiet interval. Arrows lead to three lanes on the right: Needs you, in amber, answered first; Finished, in green, which goes to a review queue where you run the tests, merge or close; and Working, with no signal and no visit. A dashed note says that when the review queue is at its cap, stop starting agents until it drains." loading="lazy">
+        <figcaption>Look only where a signal is: blocked agents first, finished ones into review.</figcaption>
+      </figure>
+
+      <h2>Triage in one pass</h2>
+      <p>When you sit down, go through what signalled, in order: blocked agents first, because they cost time while they wait, then finished ones. From a shell, two tmux commands show the state without switching windows:</p>
+<pre>tmux list-windows -t main -F '#W #F'
+tmux capture-pane -p -t main:fix-login | grep -v '^$' | tail -5</pre>
+      <p>Per the <a href="https://man.openbsd.org/tmux">tmux manual</a>, the first prints each window with its flags (<code>!</code> rang, <code>~</code> went quiet, <code>*</code> current); the second prints what one window shows. Inside tmux, <code>prefix w</code> picks a window from a list (same <a href="https://man.openbsd.org/tmux">manual</a>). With Claude Code alone, <a href="https://code.claude.com/docs/en/agent-view">agent view</a> (<code>claude agents</code>) puts every background session on one screen.</p>
+      <p><a href="/">remotty</a> does this triage in a browser: every window of one tmux session is a tab, amber when an agent asks something and green when it finished while you were on another tab, and <code>Alt+1</code> to <code>Alt+9</code> jump between them.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Agents in tmux? remotty shows the session <code>main</code> as tabs on any device you pair over your tailnet, lit by Claude Code's own hooks once installed; sessions started before that stay unlit. It does not review or merge anything for you.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+remotty hooks install
+tailscale serve --bg 7681
+remotty serve
+remotty pair   # in another shell; scan the QR code</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Cap the review queue, not the agents</h2>
+      <p>Each finished agent hands you a branch to check. If they finish faster than you review, the queue grows and the branches drift from <code>main</code>. Rules that keep it moving:</p>
+      <ul>
+        <li><strong>A cap on finished, unreviewed work.</strong> At the cap, start nothing new; review or close.</li>
+        <li><strong>Rerun the check yourself.</strong> An agent's "all tests pass" is a claim. Run the command from the prompt before you merge.</li>
+        <li><strong>Close fast.</strong> A branch that went the wrong way is cheaper to drop and restart with a better prompt than to repair.</li>
+        <li><strong>Watch the spend.</strong> Claude Code's <a href="https://code.claude.com/docs/en/agents">guide to parallel agents</a> says running several sessions at once multiplies token usage.</li>
+      </ul>
+
+      <h2>FAQ</h2>
+      <h3>How many AI coding agents can one person manage?</h3>
+      <p>There is no fixed number. Starting agents costs seconds; reviewing what they produce costs your attention. The practical limit is how many finished branches you can check and merge, so cap the review queue and start new agents only when it drains.</p>
+      <h3>How do I know when an AI coding agent needs my input?</h3>
+      <p>Let the agent tell you. Claude Code runs a <a href="https://code.claude.com/docs/en/hooks">Notification hook</a> when a permission prompt has waited about six seconds and a Stop hook when it finishes responding. Codex CLI can run a <a href="https://learn.chatgpt.com/docs/config-file/config-advanced">notify program</a> on agent-turn-complete. Any program in tmux can <a href="https://man.openbsd.org/tmux">ring a bell</a>, which marks its window with an exclamation mark.</p>
+      <h3>Do multiple coding agents need separate git worktrees?</h3>
+      <p>If they work in the same repository, yes. Two agents in one folder edit the same files and pick up each other's half-done changes. A <a href="https://git-scm.com/docs/git-worktree">git worktree</a> gives each agent its own checkout and branch while sharing one history.</p>
+      <h3>Can one AI agent manage the other agents?</h3>
+      <p>Partly. Claude Code's <a href="https://code.claude.com/docs/en/agents">agent teams</a> have a lead session that assigns tasks to teammates, but the feature is experimental and off by default, and teammates do not get separate worktrees. <a href="https://code.claude.com/docs/en/agents">Subagents</a> run inside one session and report back to it. Either way you still review the result.</p>
+    </article>
+    <section class="rate" data-rate="manage-multiple-ai-coding-agents" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

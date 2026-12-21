@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-20
+datePublished: 2026-12-21
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [How to Manage Multiple AI Coding Agents at Once](https://remotty.tech/blog/manage-multiple-ai-coding-agents)
+
+Named windows per task, the signals Claude Code, Codex and tmux give, one triage pass and a cap on unreviewed work.
 
 ## [Run Multiple Claude Code Agents With tmux and Worktrees](https://remotty.tech/blog/multiple-claude-code-agents)
 

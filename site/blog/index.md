@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-21
+datePublished: 2026-12-22
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [tmux Panes vs Windows: Which to Use for Coding Agents](https://remotty.tech/blog/tmux-panes-vs-windows)
+
+Why a grid of agents hides alerts and wraps diffs, when a split is the right call, and how to turn a pane into a window.
 
 ## [How to Manage Multiple AI Coding Agents at Once](https://remotty.tech/blog/manage-multiple-ai-coding-agents)
 

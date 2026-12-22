@@ -3,7 +3,7 @@ title: "Run Multiple Claude Code Agents With tmux and Worktrees"
 description: "Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup."
 url: https://remotty.tech/blog/multiple-claude-code-agents
 datePublished: 2026-12-20
-dateModified: 2026-12-21
+dateModified: 2026-12-22
 ---
 
 # Run Multiple Claude Code Agents With tmux and Worktrees
@@ -43,7 +43,7 @@ tmux new-window -t agents: -n billing -c ~/code/app-billing claude
 tmux attach -t agents
 ```
 
-Switch with the prefix and the window number, detach with prefix `d`, and come back later with `tmux attach`, from the same machine or over SSH. A window whose command is `claude` closes when Claude exits; omit it to get a shell.
+Switch with the prefix and the window number, detach with prefix `d`, and come back later with `tmux attach`, from the same machine or over SSH. A window whose command is `claude` closes when Claude exits; omit it to get a shell. Why a window and not a split: [tmux panes vs windows](https://remotty.tech/blog/tmux-panes-vs-windows).
 
 Claude Code can also do both steps: the [CLI reference](https://code.claude.com/docs/en/cli-reference) says `claude -w auth --tmux` creates a tmux session for the worktree, using iTerm2's native panes when available, and `--tmux=classic` forces plain tmux.
 

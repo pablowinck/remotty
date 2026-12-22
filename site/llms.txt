@@ -39,6 +39,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [tmux Panes vs Windows: Which to Use for Coding Agents](https://remotty.tech/blog/tmux-panes-vs-windows.md)
 - [How to Manage Multiple AI Coding Agents at Once](https://remotty.tech/blog/manage-multiple-ai-coding-agents.md)
 - [Run Multiple Claude Code Agents With tmux and Worktrees](https://remotty.tech/blog/multiple-claude-code-agents.md)
 - [Tailscale Serve vs Funnel: Private or Public Web Access](https://remotty.tech/blog/tailscale-serve-vs-funnel.md)
@@ -49,6 +50,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 
 ## Blog
 
+- [tmux Panes vs Windows: Which to Use for Coding Agents](https://remotty.tech/blog/tmux-panes-vs-windows): one window per agent, a pane for its shell, and break-pane to convert a grid
 - [How to Manage Multiple AI Coding Agents at Once](https://remotty.tech/blog/manage-multiple-ai-coding-agents): named windows, signals from Claude Code, Codex and tmux, triage and a review cap
 - [Run Multiple Claude Code Agents With tmux and Worktrees](https://remotty.tech/blog/multiple-claude-code-agents): one worktree and one tmux window per agent, alerts, shared ports and cleanup
 - [Tailscale Serve vs Funnel: Private or Public Web Access](https://remotty.tech/blog/tailscale-serve-vs-funnel): who can open the URL, ports, limits, and why a terminal stays on Serve

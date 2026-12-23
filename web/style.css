@@ -110,6 +110,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); out
 #tabs-foot .row-button { color: var(--muted); width: auto; flex: 1; font-size: .9rem; }
 #tabs-foot .row-button:hover { color: var(--text); }
 
+/* Selecting several agents: this bar takes the place of Restore and Settings. */
+#select-bar { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: .3rem; border-top: 1px solid var(--line); padding: .4rem .3rem 0; margin-top: .2rem; }
+#select-bar button { min-height: 2.5rem; padding: .3rem; }
+#select-bar button:disabled { opacity: .5; }
+#select-bar [value="done"] { justify-self: end; padding-inline: .8rem; background: none; font-weight: 600; }
+#select-bar .danger { color: var(--bell); }
+#select-count { padding-left: .3rem; color: var(--muted); font-size: .9rem; }
+
 /* Wider than the 1px line it sits on, so it is easy to grab. */
 #tabs-resize { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; z-index: 1; cursor: col-resize; touch-action: none; }
 #tabs-resize:hover, #tabs-resize:focus-visible { background: linear-gradient(var(--muted), var(--muted)) center / 2px 100% no-repeat; outline: none; }
@@ -212,6 +220,8 @@ kbd {
 #tab-list li:not(:hover):not([aria-current="true"]) .hotkey { opacity: .6; }
 #tab-list li.highlighted { outline: 2px solid var(--focus); outline-offset: -2px; }
 #tab-list li.dragging { opacity: .45; }
+#tab-list li.selected { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+#tab-list input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
 #tab-list li { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #tab-list li.drop-before { box-shadow: inset 0 2px var(--focus); }
 #tab-list li.drop-after { box-shadow: inset 0 -2px var(--focus); }
@@ -286,8 +296,8 @@ kbd {
     border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 30px 80px #0009, 0 0 0 .5px #ffffff14 inset;
     opacity: 0; scale: .98; pointer-events: none; transition: opacity .12s ease-out, scale .12s ease-out;
   }
-  /* Its ⋯ menu takes the focus, and would inherit pointer-events: none. */
-  body.sidebar-closed #tabs:is(:focus-within, :has(#tab-menu:popover-open)) { opacity: 1; scale: 1; pointer-events: auto; }
+  /* Its ⋯ menu takes the focus, and would inherit pointer-events: none. Selecting, clicks land on rows, which take none. */
+  body.sidebar-closed #tabs:is(:focus-within, :has(#tab-menu:popover-open), :has(#select-bar:not([hidden]))) { opacity: 1; scale: 1; pointer-events: auto; }
   body.sidebar-closed :is(#tabs-head, #tabs-foot, #tabs-resize, #find-key) { display: none; }
   body.sidebar-closed #find-box { padding-bottom: .45rem; margin-bottom: .15rem; border-bottom: 1px solid var(--line); }
   body.sidebar-closed #find { font-size: 1.3rem; padding: .55rem .7rem .55rem 2.6rem; background-color: transparent; background-size: 1.2rem; background-position: .75rem 50%; border: 0; }
@@ -332,13 +342,7 @@ kbd {
   #find, .card input, .xterm .xterm-helper-textarea { font-size: 16px; }
 }
 
-/* The phone's tab menu, opened by holding a tab (it has no ×). */
-#hold-menu { width: min(18rem, calc(100% - 2rem)); padding: .9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); }
-#hold-menu::backdrop { background: rgb(0 0 0 / .5); }
-#hold-menu .hold-menu-name { margin: 0 0 .7rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#hold-menu button { display: block; width: 100%; min-height: 2.75rem; margin-top: .4rem; }
-#hold-menu .danger { color: var(--bell); }
-#undo-close { position: fixed; left: 50%; bottom: 3.4rem; transform: translateX(-50%); z-index: 5; /* above the phone drawer (4), where the hold closed it */ min-height: 2.5rem; padding: .4rem 1.1rem; background: var(--text); color: var(--bg); font-weight: 600; }
+#undo-close { position: fixed; left: 50%; bottom: 3.4rem; transform: translateX(-50%); z-index: 5; /* above the phone drawer (4), where the agents were closed */ min-height: 2.5rem; padding: .4rem 1.1rem; background: var(--text); color: var(--bg); font-weight: 600; }
 
 /* The copy sheet, opened by holding the terminal. Flex only when open:
    on the dialog itself it would beat the browser's display: none. */

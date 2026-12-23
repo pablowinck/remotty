@@ -39,7 +39,7 @@ The code is organised by feature, the same three on each side:
 | feature | Go (server) | UI | browser tests |
 |---|---|---|---|
 | pairing, cookies, security guard | `features/access/` | `web/features/access.js` | `e2e/access.spec.js` |
-| tmux windows (tabs) | `features/sessions/` | `web/features/sessions.js` | `e2e/sessions.spec.js` |
+| tmux windows (tabs) | `features/sessions/` | `web/features/sessions.js`, picking several in `selection.js` | `e2e/sessions.spec.js`, `selection.spec.js` |
 | the terminal itself | `features/terminal/` | `web/features/terminal.js` | `e2e/terminal.spec.js` |
 | attachments | `features/uploads/` | `web/features/uploads.js` | `e2e/uploads.spec.js` |
 | `remotty mcp` (agents driving agents) | `features/mcp/`, keys in `features/sessions/keys.go` | — | Go tests, plus one in `e2e/sessions.spec.js` |

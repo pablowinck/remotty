@@ -102,42 +102,47 @@ test.describe('on a phone', () => {
     }
   };
 
-  // Phone tabs have no ×. Held still and let go, a tab opens a menu to
-  // close it; Undo in the status line brings the same agent back.
-  test('holding a tab still opens its menu; Close hides it and Undo brings it back', async ({ page, host }) => {
+  // As on iOS: hold one to start selecting, tap to add others, act on them all.
+  test('holding a tab selects it, taps add others, Close closes them and Undo brings them back', async ({ page, host }) => {
     setup(host);
     await pair(page, host);
     await page.getByRole('button', { name: 'Agents' }).tap();
     await expect(page.locator('#tabs')).toBeInViewport({ ratio: 1 });
-    const dois = host.windows().find((w) => w.name === 'dois').id;
+    const before = host.windows();
     const b = await row(page, 'dois').boundingBox();
     const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 
+    // The holding finger's own click can come late (a busy phone): it must not unpick.
+    await page.evaluate(() => document.addEventListener('pointerup', () => setTimeout(() => {
+      document.querySelector('#tab-list li.selected').click();
+      window.lateClick = true;
+    }, 100), { once: true }));
     await touch(page, [['touchStart', at, 500], ['touchEnd', null]]);
-    const menu = page.locator('#hold-menu');
-    await expect(menu).toBeVisible();
-    await expect(menu.locator('.hold-menu-name')).toHaveText('dois');
-    await page.getByRole('button', { name: 'Cancel' }).tap();
-    await expect(menu).toBeHidden();
-    expect(names(host)).toEqual(['um', 'dois', 'tres']); // anchor: Cancel closes nothing
+    await page.waitForFunction(() => window.lateClick);
+    await expect(page.locator('#select-count')).toHaveText('1 selected');
+    await expect(row(page, 'dois').getByRole('checkbox')).toBeChecked();
+    await page.waitForTimeout(450); // past the guard against the holding finger's own click
+    await row(page, 'tres').tap();
+    await expect(page.locator('#select-count')).toHaveText('2 selected');
+    await expect(page.locator('#tabs')).toBeInViewport({ ratio: 1 }); // the tap picked it, it did not open it
+    expect(names(host)).toEqual(['um', 'dois', 'tres']); // anchor: nothing closed yet
 
-    await touch(page, [['touchStart', at, 500], ['touchEnd', null]]);
     await page.getByRole('button', { name: 'Close', exact: true }).tap();
-    await expect.poll(() => names(host)).toEqual(['um', 'tres']);
-    await expect(row(page, 'dois')).toHaveCount(0);
+    await expect.poll(() => names(host)).toEqual(['um']);
+    await expect(page.locator('#select-bar')).toBeHidden();
 
     await page.getByRole('button', { name: 'Undo' }).tap();
-    await expect.poll(() => host.windows().map((w) => w.id)).toContain(dois); // the same window, still running
+    await expect.poll(() => host.windows()).toEqual(before); // the same windows, still running, in order
   });
 
-  test('a quick tap on a tab opens it, without the menu', async ({ page, host }) => {
+  test('a quick tap on a tab opens it, without selecting', async ({ page, host }) => {
     setup(host);
     await pair(page, host);
     await page.getByRole('button', { name: 'Agents' }).tap();
     await expect(page.locator('#tabs')).toBeInViewport({ ratio: 1 });
     await row(page, 'tres').tap();
     await expect(page.locator('#tab-list li[aria-current="true"] .name')).toHaveText('tres');
-    await expect(page.locator('#hold-menu')).toBeHidden();
+    await expect(page.locator('#select-bar')).toBeHidden();
   });
 
   test('in the drawer, holding a tab, then sliding it, reorders; a plain swipe does not', async ({ page, host }) => {

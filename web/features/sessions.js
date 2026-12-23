@@ -5,6 +5,7 @@
 // from the keyboard:
 //   Ctrl+Shift+K, type, Enter  -> open the highlighted agent, or create one
 import { api } from './api.js';
+import { createSelection } from './selection.js';
 import { comboAt, comboLabel } from './shortcuts.js';
 
 const POLL_MS = 2000;
@@ -110,6 +111,8 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     }
     if (unreachable) onReachable();
     unreachable = false;
+    selection.keep(windows.map((w) => w.id));
+    if (drag) return; // a redraw would take the row from under the pointer: the next poll does it
     render();
     // The open window was closed elsewhere (ssh, an agent exiting): follow tmux
     // to a window that still exists instead of retrying a dead one forever.
@@ -346,8 +349,6 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     li.classList.toggle('in-folder', indent);
     li.style.setProperty('--depth', indent ? depthOf(folderOf(w)) : 0);
     li.setAttribute('aria-current', String(w.id === current));
-    li.title = 'Double-click to rename';
-
     const index = document.createElement('span');
     index.className = 'index';
     index.textContent = w.index;
@@ -357,6 +358,8 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     name.className = 'name';
     name.textContent = w.name; // textContent: window names are set by programs inside the terminal
     li.dataset.index = w.index;
+    if (selection.on()) return selectable(li, w, dot, name);
+    li.title = 'Double-click to rename';
     const hotkey = document.createElement('kbd');
     hotkey.className = 'hotkey';
     const key = hotkeyOrder().indexOf(w) + 1;
@@ -378,37 +381,61 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     return li;
   }
 
+  // While selecting, a tap anywhere on the row ticks it instead of opening it.
+  function selectable(li, w, dot, name) {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.setAttribute('aria-label', `Select ${w.name}`);
+    const show = () => {
+      box.checked = selection.has(w.id);
+      li.classList.toggle('selected', box.checked);
+    };
+    li.append(box, dot, name);
+    li.addEventListener('click', () => {
+      if (dragged) return;
+      selection.toggle(w.id);
+      show();
+    });
+    show();
+    return li;
+  }
+
   // Drag to reorder. Pointer events cover mouse and finger alike. A mouse drag
   // starts after a few pixels of travel, so a click still opens. A finger has to
   // hold still first (HOLD_MS): otherwise every swipe that scrolls the tab strip
   // or the list would drag a tab. The order lives in tmux (window indexes), so a
   // drop moves the window on the host and every client sees the new order.
+  // An agent held still and let go, by finger or mouse, starts a selection.
   let drag = null;
   let dragged = false;
   const DRAG_PX = 8;
   const HOLD_MS = 350;
+  const MOUSE_HOLD_MS = 500; // a slow click still opens
 
   list.addEventListener('pointerdown', (e) => {
     const li = e.target.closest('li[data-id], li.folder');
-    if (!li || e.button !== 0 || e.target.closest('.more') || query() || recentFirst()) return; // recent first: the order is automatic
-    drag = { li, x: e.clientX, y: e.clientY, on: false, moved: false, pointerId: e.pointerId, pointerType: e.pointerType };
+    if (!li || e.button !== 0 || e.target.closest('.more') || selection.on()) return;
+    const fixed = Boolean(query()) || recentFirst(); // filtered, or an automatic order: hold selects, nothing drags
+    drag = { li, x: e.clientX, y: e.clientY, on: false, moved: false, fixed, pointerId: e.pointerId };
     dragged = false;
-    if (e.pointerType === 'touch') drag.hold = setTimeout(() => startDrag(), HOLD_MS);
+    const touch = e.pointerType === 'touch';
+    if (touch || li.dataset.id) drag.hold = setTimeout(startDrag, touch ? HOLD_MS : MOUSE_HOLD_MS);
   });
   list.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const travel = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
     if (!drag.on) {
-      if (e.pointerType === 'touch') {
+      if (e.pointerType === 'touch' || drag.fixed) {
         if (travel > DRAG_PX) cancelDrag(); // moved before the hold: it is a scroll
         return;
       }
       if (travel < DRAG_PX) return;
+      clearTimeout(drag.hold);
       startDrag();
     }
     if (travel >= DRAG_PX) drag.moved = true;
     e.preventDefault();
-    markDrop(e);
+    if (!drag.fixed) markDrop(e);
   });
   // While a finger drag is on, the browser must not scroll the list instead.
   list.addEventListener('touchmove', (e) => drag?.on && e.preventDefault(), { passive: false });
@@ -426,8 +453,9 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     drag = null;
   }
 
-  list.addEventListener('pointerup', finishDrag);
-  list.addEventListener('pointercancel', () => finishDrag(null));
+  // On the document: a button let go just outside the list ends the press too.
+  document.addEventListener('pointerup', finishDrag);
+  document.addEventListener('pointercancel', () => finishDrag(null));
   list.addEventListener('dragstart', (e) => e.preventDefault()); // no native ghost image
 
   // The row under the pointer, and whether the drop lands after its middle.
@@ -455,56 +483,50 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     const d = drag;
     cancelDrag();
     if (!d?.on) return;
-    const spot = e && dropSpot(e, d.li);
+    const spot = e && !d.fixed && dropSpot(e, d.li);
     d.li.classList.remove('dragging');
     timer = setInterval(refresh, POLL_MS);
-    // Held still and let go on a phone = the tab's menu, not a drop.
-    if (d.pointerType === 'touch' && !d.moved && d.li.dataset.id) {
-      render();
-      showHoldMenu(d.li.dataset.id);
-    } else if (spot) await drop(d.li, spot);
+    // Held still and let go = pick it, and then others by tapping.
+    if (!d.moved && d.li.dataset.id) selection.start(d.li.dataset.id);
+    else if (spot) await drop(d.li, spot);
     else render();
     setTimeout(() => (dragged = false)); // after the click this pointerup produces
   }
 
-  // The phone has no × on its tabs. A hold opens this menu instead.
-  const holdMenu = document.getElementById('hold-menu');
-  function showHoldMenu(id) {
-    const w = windows.find((x) => x.id === id);
-    if (!w) return;
-    holdMenu.dataset.id = id;
-    holdMenu.querySelector('.hold-menu-name').textContent = w.name; // set by programs: text only
-    holdMenu.showModal();
-    holdMenu.openedAt = performance.now();
-  }
-  holdMenu.addEventListener('click', async (e) => {
-    const action = e.target.closest('button')?.value;
-    // The click of the very finger that opened the menu lands on its backdrop.
-    if (e.target === holdMenu && performance.now() - holdMenu.openedAt < 400) return;
-    if (e.target === holdMenu || action === 'cancel') return holdMenu.close(); // tap outside the card
-    if (action !== 'close') return;
-    holdMenu.close();
-    await closeUndoable(holdMenu.dataset.id);
+  const selection = createSelection({
+    onChange: () => render(),
+    onDone: focusTerminal, // the bar goes away with the focus on it
+    onMove: (ids, anchor) => {
+      if (!folders.length) return onStatus('No folder yet: type a name in the finder to create one');
+      menu.showPopover();
+      showFolders(windows.filter((w) => ids.includes(w.id)), anchor);
+    },
+    onClose: (ids) => {
+      selection.end();
+      focusTerminal();
+      return closeUndoable(ids);
+    },
   });
 
   // A phone has no ⌘Z: the status line carries an Undo button for a few seconds.
   const undo = document.getElementById('undo-close');
   let undoTimer = 0;
-  function offerUndo() {
-    onStatus('Closed.');
+  let undoCount = 1;
+  function offerUndo(n) {
+    undoCount = n;
+    onStatus(n > 1 ? `Closed ${n} agents.` : 'Closed.');
     undo.hidden = false;
     clearTimeout(undoTimer);
     undoTimer = setTimeout(() => (undo.hidden = true), 8000);
   }
   undo.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the soft keyboard as it was
-  undo.addEventListener('click', () => {
-    undo.hidden = true;
-    reopenLast();
-  });
+  undo.addEventListener('click', () => reopenLast(undoCount));
 
-  async function reopenLast() {
+  async function reopenLast(n = 1) {
+    undo.hidden = true; // its count is about to be wrong
     try {
-      const { id } = await api('POST', '/api/windows/reopen');
+      let id;
+      for (let i = 0; i < n; i++) ({ id } = await api('POST', '/api/windows/reopen'));
       onStatus('');
       await refresh();
       open(id);
@@ -513,21 +535,28 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     }
   }
 
-  // Hide the window for a while (⌘Z brings it back) and move to its neighbour.
-  async function closeUndoable(id) {
-    const at = windows.findIndex((w) => w.id === id);
-    if (at < 0) return;
-    const next = windows[at + 1] || windows[at - 1];
+  // Hide the windows for a while (⌘Z brings back the last one, Undo all of them).
+  // The open one gives way to its neighbour first, so nothing shows a closed window.
+  async function closeUndoable(ids) {
+    const stays = (w) => !ids.includes(w.id);
+    const at = windows.findIndex((w) => w.id === current);
+    const next = windows.slice(at).find(stays) || windows.slice(0, Math.max(at, 0)).findLast(stays);
+    if (ids.includes(current) && next) select(next.id);
+    let closed = 0;
+    let failure = null;
     try {
-      await api('POST', `/api/windows/${encodeURIComponent(id)}/close`);
+      // Last to first: reopening goes the other way and keeps their order.
+      for (const w of windows.filter((x) => !stays(x)).reverse()) {
+        await api('POST', `/api/windows/${encodeURIComponent(w.id)}/close`);
+        closed++;
+      }
     } catch (e) {
-      return onError(e);
+      failure = e;
     }
-    offerUndo();
+    if (closed) offerUndo(closed);
+    if (failure) onError(failure); // last, or "Closed" would cover it
     await refresh();
-    if (id === current) open(next ? next.id : null);
   }
-
 
   // Dropped next to a window, the dragged one also joins that window's folder,
   // so dragging beside a loose tab is how a window leaves its folder. Beside a
@@ -563,20 +592,19 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   // The ⋯ menu of one agent. A popover, so a tap outside or Esc closes it; it is
   // placed from the button's rect because the poll may redraw the button away.
   function showMenu(w, anchor) {
-    const moveTo = menuItem('Move to…', () => showFolders(w, anchor), true);
+    const moveTo = menuItem('Move to…', () => showFolders([w], anchor), true);
     moveTo.disabled = !folders.length; // nowhere to move to yet
     const pin = menuItem(w.pinned ? 'Unpin' : 'Pin', () => setPinned(w.id, !w.pinned));
-    menu.replaceChildren(menuItem('Rename', () => rename(w)), menuItem('Duplicate', () => duplicate(w.id)), pin, moveTo, menuItem('Close', () => remove(w)));
+    menu.replaceChildren(menuItem('Rename', () => rename(w)), menuItem('Duplicate', () => duplicate(w.id)), pin, menuItem('Select', () => selection.start(w.id)), moveTo, menuItem('Close', () => remove(w)));
     menu.showPopover();
     placeMenu(anchor);
     menu.querySelector('button:not(:disabled)').focus();
   }
 
-  function showFolders(w, anchor) {
-    const here = folderOf(w);
-    const targets = folders.filter((f) => f !== here).map((f) => menuItem(pathLabel(f), () => moveToFolder(w, f)));
-    if (here) targets.push(menuItem('No folder', () => moveToFolder(w, '')));
-    menu.replaceChildren(...targets);
+  // Every place but the one they are all in already.
+  function showFolders(agents, anchor) {
+    const elsewhere = (f) => agents.some((w) => folderOf(w) !== f);
+    menu.replaceChildren(...[...folders, ''].filter(elsewhere).map((f) => menuItem(f ? pathLabel(f) : 'No folder', () => moveToFolder(agents, f))));
     placeMenu(anchor);
     menu.querySelector('button').focus();
   }
@@ -600,8 +628,10 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     menu.style.top = `${anchor.bottom + m.height > innerHeight ? Math.max(4, anchor.top - m.height) : anchor.bottom}px`;
   }
 
-  async function moveToFolder(w, folder) {
-    await setFolder(w.id, folder);
+  async function moveToFolder(agents, folder) {
+    selection.end();
+    focusTerminal();
+    for (const w of agents) await setFolder(w.id, folder);
     refresh();
   }
 
@@ -624,6 +654,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
 
   // open: leave the list and hand the keyboard to that agent's terminal.
   function open(id) {
+    selection.end();
     find.value = '';
     highlighted = 0;
     select(id);
@@ -699,8 +730,9 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   find.addEventListener('keydown', onFindKey);
   // A tap on a result would first blur the finder, which redraws the list
   // before the click lands. Keeping focus on pointerdown lets the tap through.
+  // A ticked box must not take it either: leaving it would raise a phone's keyboard.
   list.addEventListener('pointerdown', (e) => {
-    if (document.activeElement === find) e.preventDefault();
+    if (document.activeElement === find || selection.on()) e.preventDefault();
   });
   find.addEventListener('blur', () => setTimeout(() => {
     if (document.activeElement !== find) stopNaming(); // clicked away: back to finding
@@ -819,7 +851,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
       render();
     },
     // ⌘W: close the open agent, undoably (⌘Z), and move to its neighbour.
-    closeCurrent: () => current && closeUndoable(current),
+    closeCurrent: () => current && closeUndoable([current]),
     // ⌘E: the ⋯ menu's Duplicate, for the open agent.
     duplicateCurrent: () => current && duplicate(current),
     reopenLast,

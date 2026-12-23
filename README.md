@@ -203,8 +203,10 @@ remotty revoke ID   # unpair; its open terminals close within a second
   links Claude Code prints. With the page open on the host itself, the host opens
   it in its default browser (`open` on macOS, `xdg-open` on Linux); anywhere else,
   or if the host cannot, it opens in this browser.
-- On a phone, hold a tab still to close it; `Undo` in the status line brings
-  the same agent back, still running, for 5 minutes.
+- Hold an agent still and let go (finger or mouse, or `⋯` › `Select`) to select it, then tap
+  others: `Move to…` puts them all in a folder, `Close` closes them all, `Done` or Esc
+  leaves. It works on a filtered list too. `Undo` in the status line brings back
+  everything just closed, still running; closed agents are kept for 5 minutes.
 - On a phone, or a tablet held upright, the terminal takes the whole width and the
   page fits the screen exactly. The top bar names the open agent, with its dot;
   tap it for the agent list, the same as on a desktop, as a drawer: search,

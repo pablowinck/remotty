@@ -49,6 +49,12 @@
         <button id="restore" type="button" class="row-button icon-restore" aria-label="Restore" title="Reopen Claude Code conversations that stopped">Restore</button>
         <button id="open-settings" type="button" class="row-button icon-settings">Settings</button>
       </div>
+      <div id="select-bar" role="toolbar" aria-label="Selected agents" hidden>
+        <span id="select-count" role="status"></span>
+        <button type="button" value="done">Done</button>
+        <button type="button" value="move">Move to…</button>
+        <button type="button" value="close" class="danger">Close</button>
+      </div>
       <div id="tabs-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="tabs"
            aria-label="Resize the agent list" title="Drag to resize, double-click to fit the names"></div>
     </nav>
@@ -151,11 +157,6 @@
       <p id="settings-live" class="visually-hidden" aria-live="polite"></p>
     </dialog>
     <button id="undo-close" type="button" hidden>Undo</button>
-    <dialog id="hold-menu" aria-label="Agent">
-      <p class="hold-menu-name"></p>
-      <button type="button" value="close" class="danger">Close</button>
-      <button type="button" value="cancel" autofocus>Cancel</button>
-    </dialog>
     <dialog id="copy-sheet" aria-label="Copy text">
       <div class="copy-actions">
         <p class="copy-hint">Hold the text to select it</p>

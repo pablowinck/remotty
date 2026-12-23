@@ -28,7 +28,7 @@
     "headline": "Run Multiple Claude Code Agents With tmux and Worktrees",
     "description": "Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup.",
     "datePublished": "2026-12-20",
-    "dateModified": "2026-12-22",
+    "dateModified": "2026-12-23",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -101,7 +101,7 @@ tmux attach -t agents</pre>
           <tr><th scope="row">Agent teams</th><td>None: split the files between teammates</td><td>A lead session; experimental, off by default</td></tr>
         </tbody>
       </table>
-      <p><a href="https://code.claude.com/docs/en/agent-view">Agent view</a> sessions run with no terminal open, but on your machine: a shutdown or restart stops them. The tmux route works the same for Codex, a shell or any other program.</p>
+      <p><a href="https://code.claude.com/docs/en/agent-view">Agent view</a> sessions run with no terminal open, but on your machine: a shutdown or restart stops them. The tmux route works the same for Codex, a shell or any other program. If you want a tool to manage the worktrees and windows for you, see <a href="/blog/claude-squad-alternatives">Claude Squad and its alternatives</a>.</p>
 
       <h2>Know which agent needs you</h2>
       <p>With five agents, the hard part is noticing one is waiting. Claude Code <a href="https://code.claude.com/docs/en/hooks-guide">hooks</a> can run a command for a <code>Notification</code> event. The <code>permission_prompt</code> matcher fires when a permission prompt has waited about six seconds; <code>idle_prompt</code> fires when Claude finished answering about 60 seconds ago and you have not typed since.</p>

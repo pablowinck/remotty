@@ -3,7 +3,7 @@ title: "Run Multiple Claude Code Agents With tmux and Worktrees"
 description: "Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup."
 url: https://remotty.tech/blog/multiple-claude-code-agents
 datePublished: 2026-12-20
-dateModified: 2026-12-22
+dateModified: 2026-12-23
 ---
 
 # Run Multiple Claude Code Agents With tmux and Worktrees
@@ -64,7 +64,7 @@ Ways to run several Claude Code agents
 | Subagents | Optional: `isolation: worktree` | Inside one session |
 | Agent teams | None: split the files between teammates | A lead session; experimental, off by default |
 
-[Agent view](https://code.claude.com/docs/en/agent-view) sessions run with no terminal open, but on your machine: a shutdown or restart stops them. The tmux route works the same for Codex, a shell or any other program.
+[Agent view](https://code.claude.com/docs/en/agent-view) sessions run with no terminal open, but on your machine: a shutdown or restart stops them. The tmux route works the same for Codex, a shell or any other program. If you want a tool to manage the worktrees and windows for you, see [Claude Squad and its alternatives](https://remotty.tech/blog/claude-squad-alternatives).
 
 ## Know which agent needs you
 

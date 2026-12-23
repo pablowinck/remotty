@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-22
+datePublished: 2026-12-23
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Claude Squad Alternatives: 5 Terminal Tools Compared](https://remotty.tech/blog/claude-squad-alternatives)
+
+Agent Deck, workmux, dmux, CCManager and Claude Code itself: what each leaves in tmux and git, and how to switch without losing a branch.
 
 ## [tmux Panes vs Windows: Which to Use for Coding Agents](https://remotty.tech/blog/tmux-panes-vs-windows)
 

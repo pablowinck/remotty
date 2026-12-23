@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Squad Alternatives: 5 Terminal Tools Compared</title>
+  <meta name="description" content="Claude Squad alternatives for the terminal: Agent Deck, workmux, dmux, CCManager and Claude Code itself. What each leaves in tmux and git, and how to switch.">
+  <link rel="canonical" href="https://remotty.tech/blog/claude-squad-alternatives">
+  <link rel="alternate" type="text/markdown" href="/blog/claude-squad-alternatives.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Squad Alternatives: 5 Terminal Tools Compared">
+  <meta property="og:description" content="Claude Squad alternatives for the terminal: Agent Deck, workmux, dmux, CCManager and Claude Code itself. What each leaves in tmux and git, and how to switch.">
+  <meta property="og:url" content="https://remotty.tech/blog/claude-squad-alternatives">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/claude-squad-alternatives#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/claude-squad-alternatives",
+    "headline": "Claude Squad Alternatives: 5 Terminal Tools Compared",
+    "description": "Claude Squad alternatives for the terminal: Agent Deck, workmux, dmux, CCManager and Claude Code itself. What each leaves in tmux and git, and how to switch.",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Is Claude Squad still maintained?", "acceptedAnswer": {"@type": "Answer", "text": "Slowly. As of December 23, 2026, the latest release is 1.0.20, from August 20, and the last commit on main is from November 13."}},
+      {"@type": "Question", "name": "Does Claude Squad work on Windows?", "acceptedAnswer": {"@type": "Answer", "text": "Not natively, according to an open issue: the app opens, but creating a session fails. It needs tmux, so run it inside WSL. Agent Deck also asks for WSL."}},
+      {"@type": "Question", "name": "Are these tools free?", "acceptedAnswer": {"@type": "Answer", "text": "The five third-party tools are free and open source; Claude Code is not open source. Claude Squad uses the AGPL-3.0; Agent Deck, workmux, dmux and CCManager use the MIT license. You still pay for the agents they run."}},
+      {"@type": "Question", "name": "Can I use them with Codex or Gemini?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The READMEs of Claude Squad, Agent Deck, workmux, dmux and CCManager all list Codex and Gemini CLI. Claude Code's built-in options run Claude sessions only."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Claude Squad Alternatives: 5 Terminal Tools Compared</h1>
+      <p class="meta"><time datetime="2026-12-23">December 23, 2026</time></p>
+
+      <p>The closest Claude Squad alternatives in the terminal are Agent Deck, which has a similar session list, and workmux, which uses plain tmux windows. dmux puts every agent in one split window, CCManager needs no tmux, and Claude Code has worktrees and a session list built in. Choose by where you want your agents to live.</p>
+
+      <h2>Why people look past Claude Squad</h2>
+      <p><a href="https://github.com/smtg-ai/claude-squad">Claude Squad</a> is a terminal app that gives each agent a tmux session and a git worktree, with a preview and a diff tab. Three gaps to know about:</p>
+      <ul>
+        <li><strong>Worktree setup.</strong> New worktrees lack <code>.env</code> and dependencies. A setup hook is still an <a href="https://github.com/smtg-ai/claude-squad/issues/260">open request</a>.</li>
+        <li><strong>Status.</strong> A session is <a href="https://github.com/smtg-ai/claude-squad/blob/v1.0.20/session/instance.go">running, ready, loading or paused</a>. None of them means "asking you a question".</li>
+        <li><strong>Windows.</strong> An <a href="https://github.com/smtg-ai/claude-squad/issues/275">open issue</a> reports that the native build (1.0.17) fails on every new session.</li>
+      </ul>
+
+      <h2>Claude Squad alternatives compared</h2>
+      <p>We ran each third-party tool in a clean Linux container on December 23, 2026, with a small script standing in for the agent, and looked at what it left in tmux and git. The Claude Code row comes from its <a href="https://code.claude.com/docs/en/worktrees">worktrees</a>, <a href="https://code.claude.com/docs/en/agent-view">agent view</a> and <a href="https://code.claude.com/docs/en/cli-reference">CLI</a> docs.</p>
+      <table>
+        <caption>Where each tool puts your agents</caption>
+        <thead><tr><th scope="col">Tool (version)</th><th scope="col">In tmux</th><th scope="col">Worktree per agent</th><th scope="col">Terminal closed</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Claude Squad 1.0.20</th><td>One session per agent</td><td>Always, in <code>~/.claude-squad</code></td><td>Agents keep running</td></tr>
+          <tr><th scope="row">Agent Deck 1.16.46</th><td>One session per agent</td><td>With <code>--worktree</code></td><td>Agents keep running</td></tr>
+          <tr><th scope="row">workmux 0.1.290</th><td>One window per agent, in your session</td><td>Always, next to the repo</td><td>Agents keep running</td></tr>
+          <tr><th scope="row">dmux 5.11.1</th><td>One pane per agent, in one window</td><td>Always, in <code>.dmux/</code> in the repo</td><td>Agents keep running</td></tr>
+          <tr><th scope="row">CCManager 4.4.11</th><td>Nothing</td><td>You pick or create one</td><td>Agents stop</td></tr>
+          <tr><th scope="row">Claude Code</th><td>Nothing; <code>--worktree --tmux</code> makes a session (or iTerm2 panes)</td><td>With <code>--worktree</code>; <code>--bg</code> sessions get one before editing</td><td><code>--bg</code> sessions keep running</td></tr>
+        </tbody>
+      </table>
+
+      <figure>
+        <img src="/media/blog/claude-squad-alternatives-tmux.webp" width="1200" height="600" alt="Diagram of two agents, fix-login and docs, in four layouts. Claude Squad and Agent Deck: two separate tmux sessions. workmux: two windows, wm-fix-login and wm-docs, inside the session main. dmux: two panes side by side in one window, next to a sidebar. CCManager: two processes inside the app, with no tmux." loading="lazy">
+        <figcaption>The same two agents in each tool: sessions, windows, panes, or no tmux at all.</figcaption>
+      </figure>
+
+      <h2>Agent Deck: the closest match</h2>
+      <p><a href="https://github.com/asheshgoplani/agent-deck">Agent Deck</a> also keeps a list with a live preview, and marks each session running, waiting, idle or error. It adds groups, forked conversations and a <a href="https://github.com/asheshgoplani/agent-deck/blob/main/docs/guide/remote-and-web.md">web UI</a> protected by a token. Two things to know: the README calls it a research preview, and unless you use Homebrew, it <a href="https://github.com/asheshgoplani/agent-deck/blob/main/docs/guide/install.md">installs its own updates</a> by default.</p>
+
+      <h2>workmux: your own tmux, plus worktrees</h2>
+      <p><a href="https://github.com/raine/workmux">workmux</a> has no app to live in. One command makes the branch, the worktree and a window in the tmux session you are in:</p>
+<pre>workmux add fix-login -a claude
+workmux merge fix-login   # merge, then delete worktree, window and branch</pre>
+      <p>Its <a href="https://github.com/raine/workmux#configuration">configuration</a> can copy <code>.env</code> and run install commands, <code>workmux setup</code> adds <a href="https://github.com/raine/workmux#agent-status-tracking">working, waiting and finished icons</a> to window names, and agents can run in a <a href="https://workmux.dev/guide/sandbox/">container or VM</a>. One caution: the author says in the <a href="https://github.com/raine/workmux">README</a> that they no longer use it, although a <a href="https://github.com/raine/workmux/releases">release</a> came out on December 21.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Run <code>workmux add</code> inside a tmux session named <code>main</code> and remotty, our own tool, lists its windows as tabs in one browser page, on the devices you pair. Claude Squad's agents don't show up, since each has its own session. remotty creates no worktrees and merges nothing. Needs Linux, WSL2 or macOS, tmux 3.2+, Go 1.24+ and Tailscale.</p>
+<pre>tmux new -s main        # run workmux add in here; the rest goes in another terminal
+go install github.com/pablowinck/remotty/cmd/remotty@latest
+remotty hooks install   # amber and green tabs, for Claude Code sessions started after this
+tailscale serve --bg 7681
+remotty serve
+remotty pair            # in a third terminal; scan the QR code</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>dmux: every agent on one screen</h2>
+      <p><a href="https://github.com/standardagents/dmux">dmux</a> asks for a prompt, lets you pick one or more agents, and opens a pane for each. It can merge a branch or open a pull request from the pane menu. The cost is width: on a 180-column terminal, two agents got 69 columns each.</p>
+      <p>Check one setting before you start. dmux launches agents with permission prompts off: the <a href="https://github.com/standardagents/dmux/blob/main/docs/src/content/configuration.js">default <code>permissionMode</code></a> is <code>bypassPermissions</code>, and in our run Claude started with <code>--dangerously-skip-permissions</code>. Set it to an empty string to use each agent's own defaults.</p>
+
+      <h2>CCManager: no tmux</h2>
+      <p><a href="https://github.com/kbwo/ccmanager">CCManager</a> runs agents inside its own process and shows each as busy, waiting or idle. The trade-off is in its README: closing it kills the agents. On the next start it offers to launch the same commands again, but not the conversations. Run it inside tmux if you work over SSH.</p>
+
+      <h2>Claude Code alone</h2>
+      <p>If every agent is Claude, try the built-in route first. <a href="https://code.claude.com/docs/en/worktrees"><code>claude --worktree fix-login</code></a> starts a session in its own worktree, and <a href="https://code.claude.com/docs/en/agent-view"><code>claude agents</code></a> lists background sessions with the ones that need you on top. Agent view is a research preview. The details are in <a href="/blog/multiple-claude-code-agents">running multiple Claude Code agents</a>.</p>
+
+      <h2>How to switch without losing work</h2>
+      <p>Pause sessions; don't kill them. In our test, <code>D</code> deleted the worktree and its branch, including a commit that was never pushed. Pausing has a gap too: it removes the worktree, and gitignored files such as <code>.env</code> go with it.</p>
+      <ol>
+        <li>Ask each agent to write what is left to do in a file on its branch, and wait until it is idle. The conversation does not move with the code.</li>
+        <li>Run <code>git status</code> in each worktree: it should be on its own branch. Copy out the gitignored files you need.</li>
+        <li>Press <code>c</code> on every session. It <a href="https://github.com/smtg-ai/claude-squad#menu">commits the changes and pauses</a>. If a help box opens, press Enter.</li>
+        <li><strong>Check that every pause worked.</strong> Each session must show <code>⏸</code>, and <code>git worktree list</code>, run in each repository, must show nothing under <code>~/.claude-squad</code>. If a commit fails, the session stays active, and the next steps would delete its files.</li>
+        <li>Check that <code>git show --stat</code> lists the agent's latest work on each branch, then push it.</li>
+        <li>Quit with <code>q</code> and run <code>cs reset</code> inside the repository.</li>
+        <li>Open the branch in the new tool, for example <code>workmux add dev/fix-login -a claude</code> inside tmux (<code>dev/</code> was our username), and copy the ignored files back.</li>
+      </ol>
+
+      <h2>Which one to pick</h2>
+      <ul>
+        <li><strong>You like the list and want better status:</strong> Agent Deck.</li>
+        <li><strong>You already live in tmux:</strong> workmux. <a href="/blog/tmux-panes-vs-windows">One window per agent</a> also scales better than panes.</li>
+        <li><strong>You compare agents side by side:</strong> dmux.</li>
+        <li><strong>You don't want tmux:</strong> CCManager, or Claude Code's agent view.</li>
+        <li><strong>You check agents from a phone:</strong> Agent Deck's web UI, or workmux with <a href="/">remotty</a>.</li>
+      </ul>
+
+      <h2>FAQ</h2>
+      <h3>Is Claude Squad still maintained?</h3>
+      <p>Slowly. As of December 23, 2026, the latest <a href="https://github.com/smtg-ai/claude-squad/releases">release</a> is 1.0.20, from August 20, and the last <a href="https://github.com/smtg-ai/claude-squad/commits/main">commit</a> on main is from November 13.</p>
+      <h3>Does Claude Squad work on Windows?</h3>
+      <p>Not natively, according to an <a href="https://github.com/smtg-ai/claude-squad/issues/275">open issue</a>: the app opens, but creating a session fails. It needs tmux, so run it inside WSL. <a href="https://github.com/asheshgoplani/agent-deck/blob/main/docs/guide/install.md">Agent Deck</a> also asks for WSL.</p>
+      <h3>Are these tools free?</h3>
+      <p>The five third-party tools are free and open source; Claude Code is <a href="https://github.com/anthropics/claude-code/blob/main/LICENSE.md">not open source</a>. Claude Squad uses the <a href="https://github.com/smtg-ai/claude-squad/blob/main/LICENSE.md">AGPL-3.0</a>; <a href="https://github.com/asheshgoplani/agent-deck/blob/main/LICENSE">Agent Deck</a>, <a href="https://github.com/raine/workmux/blob/main/LICENSE">workmux</a>, <a href="https://github.com/standardagents/dmux#license">dmux</a> and <a href="https://github.com/kbwo/ccmanager/blob/main/LICENSE">CCManager</a> use the MIT license. You still pay for the agents they run.</p>
+      <h3>Can I use them with Codex or Gemini?</h3>
+      <p>Yes. The READMEs of <a href="https://github.com/smtg-ai/claude-squad">Claude Squad</a>, <a href="https://github.com/asheshgoplani/agent-deck">Agent Deck</a>, <a href="https://github.com/raine/workmux#agent-status-tracking">workmux</a>, <a href="https://github.com/standardagents/dmux">dmux</a> and <a href="https://github.com/kbwo/ccmanager">CCManager</a> all list Codex and Gemini CLI. Claude Code's <a href="https://code.claude.com/docs/en/agents">built-in options</a> run Claude sessions only.</p>
+    </article>
+    <section class="rate" data-rate="claude-squad-alternatives" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

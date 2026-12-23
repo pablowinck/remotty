@@ -59,6 +59,7 @@ function wirePasteFiles(deps) {
     const data = e.clipboardData;
     if (!data?.files.length || data.types.includes('text/plain')) return;
     e.preventDefault();
+    e.stopPropagation(); // or xterm sends an empty paste, and Claude Code then attaches the clipboard's image again
     attachAll([...data.files], deps);
   }, true);
 }

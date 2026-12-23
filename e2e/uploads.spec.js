@@ -120,6 +120,17 @@ test('pasting a copied file attaches it', async ({ page, host }) => {
   expect(readFileSync(path, 'utf8')).toBe('ogg-colado');
 });
 
+// xterm must not see that paste too: it would send an empty bracketed paste, and
+// Claude Code answers one by reading the clipboard itself, attaching the image twice.
+test('pasting an image reaches the program as one paste, the path', async ({ page, host }) => {
+  await pair(page, host);
+  const window = host.windows()[0].id;
+  host.tmux('send-keys', '-t', window, `printf '\\033[?2004h'; echo ready-$((2*3)); IFS= read -rsd ' ' x; printf 'got:%s\\n' "$x" | cat -v`, 'Enter');
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('ready-6');
+  await pasteInTerminal(page, "dt.items.add(new File(['x'], 'image.png', { type: 'image/png' }))");
+  await expect.poll(() => host.capture(window)).toMatch(/got:\^\[\[200~\/\S+image\.png\^\[\[201~/);
+});
+
 // Copying from a document brings an image along with the text: that is a text paste.
 test('pasting text that carries a file pastes the text and uploads nothing', async ({ page, host }) => {
   await pair(page, host);

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>claude --dangerously-skip-permissions With Many Agents</title>
+  <meta name="description" content="Running claude --dangerously-skip-permissions on several agents? Give each one a container and its own clone. Tested commands, limits and safe cleanup.">
+  <link rel="canonical" href="https://remotty.tech/blog/claude-dangerously-skip-permissions">
+  <link rel="alternate" type="text/markdown" href="/blog/claude-dangerously-skip-permissions.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="claude --dangerously-skip-permissions With Many Agents">
+  <meta property="og:description" content="Running claude --dangerously-skip-permissions on several agents? Give each one a container and its own clone. Tested commands, limits and safe cleanup.">
+  <meta property="og:url" content="https://remotty.tech/blog/claude-dangerously-skip-permissions">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/claude-dangerously-skip-permissions#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/claude-dangerously-skip-permissions",
+    "headline": "claude --dangerously-skip-permissions With Many Agents",
+    "description": "Running claude --dangerously-skip-permissions on several agents? Give each one a container and its own clone. Tested commands, limits and safe cleanup.",
+    "datePublished": "2026-12-24",
+    "dateModified": "2026-12-24",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Is --dangerously-skip-permissions safe inside a git worktree?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. A worktree gives the agent its own files and branch, but the process still runs as you, so it can read and change anything your account can. Use a container or a VM that holds only that task's clone."}},
+      {"@type": "Question", "name": "Why does Claude Code still ask with --dangerously-skip-permissions?", "acceptedAnswer": {"@type": "Answer", "text": "A few actions are never auto-approved by default: tools matched by an explicit ask rule, tools that need your answer, and rm or rmdir commands that Claude Code recognizes as aimed at a critical path such as your home directory."}},
+      {"@type": "Question", "name": "Is auto mode the same as --dangerously-skip-permissions?", "acceptedAnswer": {"@type": "Answer", "text": "No. In auto mode a classifier model reviews actions and blocks the ones it judges risky. With --dangerously-skip-permissions most tool calls run unreviewed."}},
+      {"@type": "Question", "name": "Can I run --dangerously-skip-permissions as root in Docker?", "acceptedAnswer": {"@type": "Answer", "text": "No. On Linux and macOS Claude Code refuses to start with this flag as root. Switch to a normal user in the Dockerfile; the official node image already has one called node."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>claude --dangerously-skip-permissions With Many Agents</h1>
+      <p class="meta"><time datetime="2026-12-24">December 24, 2026</time></p>
+      <p><code>claude --dangerously-skip-permissions</code> runs almost every tool call without asking, so with many agents the real limit is where each one runs. Give every agent its own container, a non-root user and its own clone, and mount nothing else from your machine. Without containers, use auto mode instead.</p>
+
+      <h2>What the flag still stops</h2>
+      <p>The flag equals <a href="https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode"><code>--permission-mode bypassPermissions</code></a>. A short list of <a href="https://code.claude.com/docs/en/permission-modes#actions-no-mode-auto-approves">actions no mode auto-approves</a> survives it, such as tools you put under an explicit <code>ask</code> rule.</p>
+      <p>It also catches an <code>rm</code> aimed at your home or working directory: the terminal asks, and an unanswered prompt can <a href="https://code.claude.com/docs/en/permission-modes#time-limits-and-denials-in-auto-and-bypasspermissions-modes">end in a denial after two minutes</a>. But the docs warn that <a href="https://code.claude.com/docs/en/permission-modes#critical-paths">the check can miss some commands</a>. Treat it as a seat belt, not a wall.</p>
+
+      <h2>What changes with many agents</h2>
+      <p>One bypassed agent can damage what your account can reach. Several also reach each other. In our test, a shell in one tmux window typed a command into the next window with <a href="https://man.openbsd.org/tmux"><code>tmux send-keys</code></a>, and it ran. So one agent without prompts can press Enter for a careful one.</p>
+      <table>
+        <caption>What one bad command can reach, by where the agent runs</caption>
+        <thead><tr><th scope="col">Where it runs</th><th scope="col">Other agents' files</th><th scope="col">Your home and keys</th><th scope="col">Network</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://code.claude.com/docs/en/worktrees">Git worktree</a> on your machine</th><td>Yes, at least through shell commands</td><td>Yes</td><td>Open</td></tr>
+          <tr><th scope="row"><a href="https://code.claude.com/docs/en/sandboxing">Bash sandbox</a> on your machine</th><td>Readable; sandboxed shell commands can't write to them, but file tools and unsandboxed retries can</td><td>Most files readable; file tools and unsandboxed retries can also write</td><td>Open: no prompt in this mode</td></tr>
+          <tr><th scope="row">Container with its own clone</th><td>No, not mounted</td><td>No, not mounted</td><td><a href="https://docs.docker.com/engine/network/">Open by default</a></td></tr>
+          <tr><th scope="row"><a href="https://code.claude.com/docs/en/sandbox-environments#virtual-machine">Virtual machine</a> with its own clone</th><td>No</td><td>No</td><td>Depends on your VM setup; own kernel</td></tr>
+        </tbody>
+      </table>
+      <p>Anthropic's guidance is direct: <a href="https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes">always run these sessions</a> inside a container, a VM or its sandbox runtime. The Bash sandbox alone is, in the same guide, not sufficient for unattended runs.</p>
+
+      <h2>Run claude --dangerously-skip-permissions in one container per agent</h2>
+      <p>We ran these steps on Linux with Claude Code 2.1.358, stopping short of a real sign-in. Save this as <code>claude-box/Dockerfile</code>. The settings line makes Claude Code <a href="https://code.claude.com/docs/en/terminal-config#get-a-terminal-bell-or-notification">ring the terminal bell</a> when it finishes or waits while you are away.</p>
+<pre>FROM node:22
+RUN npm install -g @anthropic-ai/claude-code
+USER node
+RUN mkdir -p ~/.claude &amp;&amp; echo '{"preferredNotifChannel":"terminal_bell"}' &gt; ~/.claude/settings.json
+WORKDIR /work</pre>
+<pre>docker build -t claude-box claude-box</pre>
+      <p>Then make one clone per task, on its own branch:</p>
+<pre>cd ~/code/app
+git clone --no-hardlinks . ../boxes/fix-login
+git -C ../boxes/fix-login switch -c fix-login
+git -C ../boxes/fix-login config user.name "agent"
+git -C ../boxes/fix-login config user.email "agent@localhost"</pre>
+      <p>Why not a worktree? Its <code>.git</code> is a file pointing at the main repository, so with only that folder mounted, git failed in our test with "not a git repository". Mounting the main <code>.git</code> as well would hand every agent your real repository.</p>
+      <p>The <a href="https://git-scm.com/docs/git-clone"><code>--no-hardlinks</code></a> option matters too: a local clone shares object files with the original by default. In our test, a container that overwrote them corrupted the original repository.</p>
+      <p>Start the agent in a window of a running tmux session called <code>main</code> (<code>tmux new -s main</code>):</p>
+<pre>tmux new-window -t main: -n fix-login "docker run -it --rm \
+  -e CLAUDE_CONFIG_DIR=/home/node/.claude \
+  -v claude-fix-login:/home/node/.claude \
+  -v $HOME/code/boxes/fix-login:/work \
+  claude-box claude --dangerously-skip-permissions"</pre>
+      <p>The first run asks you to sign in, trust <code>/work</code> and <a href="https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode">accept the bypass warning</a>. The <a href="https://code.claude.com/docs/en/devcontainer#persist-authentication-and-settings-across-rebuilds">named volume keeps that</a> for the next run. Use one volume per agent, so none can edit another's settings.</p>
+      <p>On Linux, <code>node</code> is <a href="https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md#non-root-user">user 1000</a>; if <code>id -u</code> prints something else, git and file writes in <code>/work</code> can fail, so build the image with a matching user.</p>
+      <figure>
+        <img src="/media/blog/claude-dangerously-skip-permissions-containers.webp" width="1200" height="600" alt="Diagram. On the left, your machine holds the main repository at ~/code/app, your SSH keys and the tmux session main. On the right, three containers named fix-login, billing and docs each hold only their own clone, mounted at /work, and their own settings volume. An arrow labelled git fetch goes from the fix-login container back to the main repository. A dashed line marks the network, open unless you add a firewall." loading="lazy">
+        <figcaption>Each container sees one clone and one settings volume; work comes back only when you fetch it.</figcaption>
+      </figure>
+      <aside class="cta" aria-label="Try remotty">
+        <p><a href="/">remotty</a> shows the windows of that <code>main</code> session as tabs on devices you pair over your tailnet, and a tab turns red when a container rings the bell. Its amber and green hooks do not reach out of a container, and it sandboxes nothing.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+tailscale serve --bg 7681
+remotty serve
+remotty pair   # in another shell; scan the QR code</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Bring the work back without trusting the folder</h2>
+      <p>Fetch the branch from your own checkout, with <code>main</code> checked out, and read it there:</p>
+<pre>cd ~/code/app
+git fetch --no-tags ../boxes/fix-login refs/heads/fix-login:refs/heads/fix-login
+git diff main...fix-login</pre>
+      <p>The long form is on purpose. By default <a href="https://git-scm.com/docs/git-fetch"><code>git fetch</code> also brings tags</a> that point into the fetched history. In our test, a commit tagged <code>main</code> in the box vanished from the diff after a plain fetch, yet still came in with the merge.</p>
+      <p>Don't open the box folder on your machine or run <code>git status</code> there. The agent can write to its <code>.git</code>, and git's docs say <a href="https://git-scm.com/docs/git-upload-pack#_security">most commands should not be run in an untrusted one</a>. In our test, a <code>core.fsmonitor</code> script planted in the container ran on the host at the first <code>git status</code>. The fetch above did not trigger it.</p>
+      <p>Read the diff before running the branch, too: its tests and package scripts run as you.</p>
+      <p>Before deleting anything, stop the agent and fetch again; if git rejects that because the agent rewrote its branch, fetch into a new name. Then list, from inside a container, uncommitted files and the commits made in the box, including kept stashes and commits removed by a reset:</p>
+<pre>docker run --rm -v $HOME/code/boxes/fix-login:/work claude-box \
+  sh -c "git status --short --ignored; git log --oneline --all --reflog --not --remotes"</pre>
+      <p>Merged commits stay on that list, and a stash the agent dropped is not on it. Delete only when the branch is merged and you need nothing else there. The second command also removes that agent's sign-in and session history:</p>
+<pre>rm -rf ~/code/boxes/fix-login
+docker volume rm claude-fix-login</pre>
+
+      <h2>What a container does not fix</h2>
+      <ul>
+        <li><strong>Leaks.</strong> Containers <a href="https://docs.docker.com/engine/network/">can make outgoing connections by default</a>. Anthropic warns that a malicious project can still <a href="https://code.claude.com/docs/en/devcontainer">exfiltrate anything inside the container</a>, including the Claude Code credentials. Its <a href="https://code.claude.com/docs/en/devcontainer#restrict-network-egress">reference dev container</a> adds an outbound firewall.</li>
+        <li><strong>Secrets you mount.</strong> Leave out <code>~/.ssh</code> and cloud credentials, and give the clone test-only values.</li>
+        <li><strong>The Docker socket.</strong> Whoever controls the daemon <a href="https://docs.docker.com/engine/security/#docker-daemon-attack-surface">can mount your whole disk</a> in a new container. Never pass it in.</li>
+      </ul>
+
+      <h2>If you stay on your own machine</h2>
+      <p>Use <code>claude --permission-mode auto</code>. A classifier reviews actions before they run, and it is the <a href="https://code.claude.com/docs/en/permission-modes#which-mode-a-session-starts-in">starting mode in recent versions</a>. Anthropic says it <a href="https://code.claude.com/docs/en/permission-modes#eliminate-prompts-with-auto-mode">reduces prompts but does not guarantee safety</a>, though isolation <a href="https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes">is not required the way it is</a> for the bypass flag.</p>
+      <p>Worktrees fit well there: see <a href="/blog/multiple-claude-code-agents">how to run multiple Claude Code agents</a>. To lock yourself out of bypass mode on the host, set <a href="https://code.claude.com/docs/en/permissions#managed-settings"><code>permissions.disableBypassPermissionsMode</code></a> to <code>"disable"</code> in your settings.</p>
+
+      <h2>FAQ</h2>
+      <h3>Is --dangerously-skip-permissions safe inside a git worktree?</h3>
+      <p>Not by itself. A <a href="https://code.claude.com/docs/en/worktrees">worktree</a> gives the agent its own files and branch, but the process still runs as you, so it can read and change anything your account can. Use a container or a VM that holds only that task's clone.</p>
+      <h3>Why does Claude Code still ask with --dangerously-skip-permissions?</h3>
+      <p>A few actions are <a href="https://code.claude.com/docs/en/permission-modes#actions-no-mode-auto-approves">never auto-approved by default</a>: tools matched by an explicit ask rule, tools that need your answer, and rm or rmdir commands that Claude Code recognizes as aimed at a critical path such as your home directory.</p>
+      <h3>Is auto mode the same as --dangerously-skip-permissions?</h3>
+      <p>No. In <a href="https://code.claude.com/docs/en/permission-modes#eliminate-prompts-with-auto-mode">auto mode</a> a classifier model reviews actions and blocks the ones it judges risky. With --dangerously-skip-permissions <a href="https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode">most tool calls run unreviewed</a>.</p>
+      <h3>Can I run --dangerously-skip-permissions as root in Docker?</h3>
+      <p>No. On Linux and macOS Claude Code <a href="https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes">refuses to start with this flag as root</a>. Switch to a normal user in the Dockerfile; the <a href="https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md#non-root-user">official node image</a> already has one called node.</p>
+    </article>
+    <section class="rate" data-rate="claude-dangerously-skip-permissions" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

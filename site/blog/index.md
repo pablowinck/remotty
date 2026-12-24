@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-23
+datePublished: 2026-12-24
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [claude --dangerously-skip-permissions With Many Agents](https://remotty.tech/blog/claude-dangerously-skip-permissions)
+
+One container and one clone per agent, how to bring the work back safely, and when auto mode is the better choice.
 
 ## [Claude Squad Alternatives: 5 Terminal Tools Compared](https://remotty.tech/blog/claude-squad-alternatives)
 

@@ -39,6 +39,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [claude --dangerously-skip-permissions With Many Agents](https://remotty.tech/blog/claude-dangerously-skip-permissions.md)
 - [Claude Squad Alternatives: 5 Terminal Tools Compared](https://remotty.tech/blog/claude-squad-alternatives.md)
 - [tmux Panes vs Windows: Which to Use for Coding Agents](https://remotty.tech/blog/tmux-panes-vs-windows.md)
 - [How to Manage Multiple AI Coding Agents at Once](https://remotty.tech/blog/manage-multiple-ai-coding-agents.md)
@@ -51,6 +52,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 
 ## Blog
 
+- [claude --dangerously-skip-permissions With Many Agents](https://remotty.tech/blog/claude-dangerously-skip-permissions): one container and one clone per agent, safe review and cleanup, and what a container does not fix
 - [Claude Squad Alternatives: 5 Terminal Tools Compared](https://remotty.tech/blog/claude-squad-alternatives): Claude Squad, Agent Deck, workmux, dmux and CCManager tested side by side, Claude Code from its docs, plus a safe way to switch
 - [tmux Panes vs Windows: Which to Use for Coding Agents](https://remotty.tech/blog/tmux-panes-vs-windows): one window per agent, a pane for its shell, and break-pane to convert a grid
 - [How to Manage Multiple AI Coding Agents at Once](https://remotty.tech/blog/manage-multiple-ai-coding-agents): named windows, signals from Claude Code, Codex and tmux, triage and a review cap

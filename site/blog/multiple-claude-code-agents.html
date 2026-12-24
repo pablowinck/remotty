@@ -28,7 +28,7 @@
     "headline": "Run Multiple Claude Code Agents With tmux and Worktrees",
     "description": "Run multiple Claude Code agents in parallel without collisions: one git worktree and one tmux window per agent, plus alerts, shared ports and cleanup.",
     "datePublished": "2026-12-20",
-    "dateModified": "2026-12-23",
+    "dateModified": "2026-12-24",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -117,6 +117,7 @@ remotty hooks install   # amber and green from Claude Code's own hooks</pre>
 
       <h2>What worktrees do not isolate</h2>
       <ul>
+        <li><strong>Your account.</strong> Every agent runs as you and can reach your whole home folder. Before you turn permission prompts off, read <a href="/blog/claude-dangerously-skip-permissions">claude --dangerously-skip-permissions with many agents</a>.</li>
         <li><strong>Ports.</strong> Two dev servers on port 3000 still collide. Give each worktree its own port.</li>
         <li><strong>Databases.</strong> Agents running migrations against one local database step on each other. Use a database per branch or a throwaway one per test run.</li>
         <li><strong>Docker Compose.</strong> The <a href="https://docs.docker.com/compose/how-tos/project-name/">project name</a> comes from the directory name unless the file sets a top-level <code>name:</code>. With a fixed name, every worktree shares one project, so <code>up</code> in one recreates the other's containers; pass <code>-p</code> with a unique name.</li>

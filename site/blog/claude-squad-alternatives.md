@@ -3,7 +3,7 @@ title: "Claude Squad Alternatives: 5 Terminal Tools Compared"
 description: "Claude Squad alternatives for the terminal: Agent Deck, workmux, dmux, CCManager and Claude Code itself. What each leaves in tmux and git, and how to switch."
 url: https://remotty.tech/blog/claude-squad-alternatives
 datePublished: 2026-12-23
-dateModified: 2026-12-23
+dateModified: 2026-12-26
 ---
 
 # Claude Squad Alternatives: 5 Terminal Tools Compared
@@ -97,6 +97,7 @@ Pause sessions; don't kill them. In our test, `D` deleted the worktree and its b
 - **You compare agents side by side:** dmux.
 - **You don't want tmux:** CCManager, or Claude Code's agent view.
 - **You check agents from a phone:** Agent Deck's web UI, or workmux with [remotty](https://remotty.tech/).
+- **Someone told you “use ccmux”:** that is [at least four different tools](https://remotty.tech/blog/ccmux).
 
 ## FAQ
 

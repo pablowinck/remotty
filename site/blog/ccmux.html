@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ccmux: Which One? Four Tools With the Same Name Compared</title>
+  <meta name="description" content="ccmux is the name of at least four tools for running coding agents. How to tell which one you have, what each does in tmux and git, and which one to install.">
+  <link rel="canonical" href="https://remotty.tech/blog/ccmux">
+  <link rel="alternate" type="text/markdown" href="/blog/ccmux.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="ccmux: Which One? Four Tools With the Same Name Compared">
+  <meta property="og:description" content="ccmux is the name of at least four tools for running coding agents. How to tell which one you have, what each does in tmux and git, and which one to install.">
+  <meta property="og:url" content="https://remotty.tech/blog/ccmux">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/ccmux#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/ccmux",
+    "headline": "ccmux: Which One? Four Tools With the Same Name Compared",
+    "description": "ccmux is the name of at least four tools for running coding agents. How to tell which one you have, what each does in tmux and git, and which one to install.",
+    "datePublished": "2026-12-26",
+    "dateModified": "2026-12-26",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Is ccmux the same as cmux?", "acceptedAnswer": {"@type": "Answer", "text": "No. cmux, with one c, is a macOS terminal app based on Ghostty, with vertical tabs and notifications for coding agents."}},
+      {"@type": "Question", "name": "Does ccmux work with Codex?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the author. epilande and skzv list Codex among many agents. TheHumbleTransistor's is built for Claude Code. Its ccmux.toml can launch another command, but support for other agents is still an open request."}},
+      {"@type": "Question", "name": "What happens to my agents if I close the terminal?", "acceptedAnswer": {"@type": "Answer", "text": "With the three tmux versions, they kept running in our tests. With the npm version, the shells inside the app ended with it."}},
+      {"@type": "Question", "name": "Is there an npm package called ccmux?", "acceptedAnswer": {"@type": "Answer", "text": "Not on December 26, 2026. The npm package is ccmux-cli, by Shin-sibainu. The package named ccmux on PyPI is TheHumbleTransistor's, and the one in Homebrew is epilande's."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>ccmux: Which One? Four Tools With the Same Name Compared</h1>
+      <p class="meta"><time datetime="2026-12-26">December 26, 2026</time></p>
+
+      <p>ccmux is not one tool. More than <a href="https://github.com/search?q=ccmux+in%3Aname">30 GitHub repositories</a> have it in their name, and at least four install a command called <code>ccmux</code>, from Homebrew, an install script, PyPI or npm. Three of those run your coding agents in tmux; the npm one replaces tmux. Check the author first, because one can overwrite another.</p>
+
+      <h2>Which ccmux is which</h2>
+      <p>We installed all four in clean Linux containers on December 26, 2026, with a small program standing in for Claude Code, and looked at what each left in tmux and git.</p>
+      <table>
+        <caption>Four tools that install a ccmux command</caption>
+        <thead><tr><th scope="col">Author (version)</th><th scope="col">Install</th><th scope="col">Where agents run</th><th scope="col">Worktrees</th><th scope="col">Terminal closed</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/epilande/ccmux">epilande</a> (1.4.8)</th><td><code>brew install ccmux</code></td><td>Windows in your own tmux session</td><td>Optional, in <code>.claude/worktrees/</code></td><td>Agents keep running</td></tr>
+          <tr><th scope="row"><a href="https://github.com/skzv/ccmux">skzv</a> (0.8.0)</th><td>Install script, or <code>brew</code> from its own tap</td><td>One tmux session per agent</td><td>Optional, in <code>.worktrees/</code></td><td>Agents keep running</td></tr>
+          <tr><th scope="row"><a href="https://github.com/TheHumbleTransistor/ccmux">TheHumbleTransistor</a> (0.11.1)</th><td><code>pipx install ccmux</code></td><td>Windows in a tmux session it owns</td><td>Optional, in <code>.ccmux/worktrees/</code></td><td>Agents keep running</td></tr>
+          <tr><th scope="row"><a href="https://github.com/Shin-sibainu/ccmux">Shin-sibainu</a> (0.6.2)</th><td><code>npm install -g ccmux-cli</code></td><td>Panes in the app, no tmux</td><td>None</td><td>Its shells end</td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="/media/blog/ccmux-four-tools.webp" width="1200" height="600" alt="Diagram of two agents, login and docs, in four tools. Homebrew version by epilande: two windows inside your tmux session main. skzv: two tmux sessions, c-api-login and c-api-docs. PyPI version by TheHumbleTransistor: two windows in its own session, ccmux-inner. npm version by Shin-sibainu: two panes inside one app process, with no tmux." loading="lazy">
+        <figcaption>The first three survive a closed terminal because tmux holds the agents.</figcaption>
+      </figure>
+
+      <h2>Already have one? Find out which</h2>
+      <p>List every copy on your PATH, then ask the first one who it is:</p>
+<pre>type -a ccmux
+ccmux --help</pre>
+      <p>The first lines of the help text differ:</p>
+      <ul>
+        <li><strong>“Track all your AI coding agents”:</strong> epilande.</li>
+        <li><strong>“starting, resuming, and supervising Claude Code sessions”:</strong> skzv.</li>
+        <li><strong>“Manage Claude Code sessions in a shared workspace”:</strong> TheHumbleTransistor.</li>
+        <li><strong>“not a directory: --help”:</strong> Shin-sibainu. It reads the flag as a folder name. A <code>GLIBC</code> error also points to this one.</li>
+      </ul>
+
+      <h2>epilande: keep your own tmux</h2>
+      <p>This one adds a layer to the tmux you already use. Its README says it <a href="https://github.com/epilande/ccmux#-why">discovers agents already running in your panes</a> and marks each one idle, working or waiting. In our test it listed two stand-in agents as idle, one of them started by hand; we did not test working or waiting.</p>
+      <p>Run inside tmux, this starts an agent in its own worktree and adds a window to your session:</p>
+<pre>ccmux spawn claude --worktree fix-login</pre>
+      <p>For Claude Code, <code>ccmux setup</code> adds three hooks to <code>~/.claude/settings.json</code>. They stay there after <code>brew uninstall</code>, so run <code>ccmux setup --uninstall</code> first.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Run that <code>spawn</code> inside a tmux session named <code>main</code> and <a href="/">remotty</a>, our own tool, shows its windows as a list in a browser page, on the devices you pair. By default, agents from skzv's and TheHumbleTransistor's versions don't show up: they live in other sessions. Needs Linux, WSL2 or macOS, tmux 3.2+, Go 1.24+, and Tailscale on both ends.</p>
+<pre>tmux new -A -s main     # spawn agents in here; the rest goes in another terminal
+go install github.com/pablowinck/remotty/cmd/remotty@latest
+tailscale serve --bg 7681
+remotty serve
+remotty pair            # in a third terminal; scan the QR code</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>skzv: one dashboard for several machines</h2>
+      <p>Here every agent gets a tmux session named after its project, such as <code>c-blog</code>. The dashboard also <a href="https://github.com/skzv/ccmux#%EF%B8%8F-multi-machine-auto-discovered">finds other machines on your tailnet</a> that run its daemon with <code>listen_tailnet = true</code>, and the README has a <a href="https://github.com/skzv/ccmux#-mobile-setup">phone setup</a> through a separate app, Moshi.</p>
+      <p>Two things to know. The project <a href="https://github.com/skzv/ccmux#status">calls itself alpha</a>. And its license is the <a href="https://github.com/skzv/ccmux/blob/main/LICENSE">Functional Source License</a>, which forbids offering it as a competing commercial product; each release becomes MIT after two years.</p>
+
+      <h2>TheHumbleTransistor: a sidebar for Claude Code</h2>
+      <p>Run <code>ccmux</code> in a repository and you get a session list, Claude Code and a shell on one screen. A window narrower than 100 columns gets a <a href="https://github.com/TheHumbleTransistor/ccmux#small-screens-and-the-auto-hiding-sidebar">one-pane layout with buttons</a>, meant for a phone over SSH.</p>
+      <p>Watch the worktrees. <code>ccmux new -w</code> checks out a commit, not a branch. When we committed there and ran <code>ccmux remove</code>, no branch held that commit any more, and the prompt had not mentioned it. Create a branch in the worktree before the agent commits; with one, the work stayed. If Git says the name already exists, pick another:</p>
+<pre>git switch -c my-new-branch</pre>
+
+      <h2>Shin-sibainu: no tmux, and Windows support</h2>
+      <p>The npm package is a terminal multiplexer of its own: split panes, tabs, a file tree and a file preview.</p>
+      <p>On Linux it needs glibc 2.39 or newer: it ran on Debian 13 and failed on Debian 12 with <code>GLIBC_2.39' not found</code>. It is the only one of the four with a <a href="https://github.com/Shin-sibainu/ccmux#download-binary">native Windows build</a>. Its <a href="https://github.com/Shin-sibainu/ccmux/releases">last release</a> is from May 7, 2026.</p>
+      <p>npm 12 blocks the package's install script, and the command then says <code>ccmux binary not found</code>. This fixed it for us:</p>
+<pre>npm install -g --allow-scripts=ccmux-cli ccmux-cli</pre>
+      <p>The price is persistence: when we closed the terminal, the shell inside it ended too.</p>
+
+      <h2>Don't install two</h2>
+      <p>They share a command name, and two of them share a config folder. In our tests:</p>
+      <ul>
+        <li><strong>Homebrew refuses.</strong> With epilande's version installed, the one from skzv's tap stops with an error.</li>
+        <li><strong>The skzv script does not.</strong> It replaced the <code>pipx</code> command in <code>~/.local/bin</code> without a warning.</li>
+        <li><strong>npm depends on its folder.</strong> With Homebrew's Node, it stopped with <code>EEXIST</code> because epilande's command was already there; don't add <code>--force</code>, which overwrites files. With another npm folder, you get a second copy, and your PATH order decides which one runs.</li>
+        <li><strong>Uninstalling reaches too far.</strong> skzv's <code>ccmux uninstall</code> deleted <code>~/.config/ccmux</code>, with the settings of epilande's version inside. Its README documents a <a href="https://github.com/skzv/ccmux#uninstall"><code>--keep-config</code></a> flag that spares the folder.</li>
+      </ul>
+
+      <h2>Which one to pick</h2>
+      <ul>
+        <li><strong>You live in tmux and use several agents:</strong> epilande.</li>
+        <li><strong>Your agents are spread over machines on a tailnet:</strong> skzv.</li>
+        <li><strong>You only use Claude Code and want a ready-made layout:</strong> TheHumbleTransistor.</li>
+        <li><strong>You are on Windows without WSL:</strong> Shin-sibainu.</li>
+        <li><strong>None fits:</strong> we also tested <a href="/blog/claude-squad-alternatives">Claude Squad, workmux and dmux</a>.</li>
+      </ul>
+      <p>In all three tmux versions, a new worktree came without our gitignored <code>.env</code>, so copy it before the agent runs your tests. Two can do it for you: epilande's with a <code>.worktreeinclude</code> file that names it (tested), TheHumbleTransistor's with a <a href="https://github.com/TheHumbleTransistor/ccmux#worktree-configuration"><code>post_create</code> step</a>. For the second, this <code>ccmux.toml</code> worked in our test:</p>
+<pre>[worktree]
+post_create = ["cp $CCMUX_REPO_ROOT/.env ."]</pre>
+      <p>Don't copy the README's <code>.env</code> line: it uses <code>CCMUX_INSTANCE_PATH</code>, which version 0.11.1 doesn't set, so the file never reached our worktree.</p>
+
+      <h2>FAQ</h2>
+      <h3>Is ccmux the same as cmux?</h3>
+      <p>No. <a href="https://github.com/manaflow-ai/cmux">cmux</a>, with one c, is a macOS terminal app based on Ghostty, with vertical tabs and notifications for coding agents.</p>
+      <h3>Does ccmux work with Codex?</h3>
+      <p>It depends on the author. <a href="https://github.com/epilande/ccmux#-why">epilande</a> and <a href="https://github.com/skzv/ccmux#-every-agent-one-workflow">skzv</a> list Codex among many agents. TheHumbleTransistor's is built for Claude Code. Its <code>ccmux.toml</code> <a href="https://github.com/TheHumbleTransistor/ccmux/pull/61">can launch another command</a>, but support for other agents is still an <a href="https://github.com/TheHumbleTransistor/ccmux/issues/52">open request</a>.</p>
+      <h3>What happens to my agents if I close the terminal?</h3>
+      <p>With the three tmux versions, they kept running in our tests. With the npm version, the shells inside the app ended with it.</p>
+      <h3>Is there an npm package called ccmux?</h3>
+      <p>Not on December 26, 2026. The npm package is <a href="https://github.com/Shin-sibainu/ccmux#via-npm-recommended">ccmux-cli</a>, by Shin-sibainu. The package named ccmux <a href="https://pypi.org/project/ccmux/">on PyPI</a> is TheHumbleTransistor's, and the one <a href="https://formulae.brew.sh/formula/ccmux">in Homebrew</a> is epilande's.</p>
+    </article>
+    <section class="rate" data-rate="ccmux" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

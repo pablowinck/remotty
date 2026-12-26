@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-24
+datePublished: 2026-12-26
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [ccmux: Which One? Four Tools With the Same Name Compared](https://remotty.tech/blog/ccmux)
+
+How to tell which ccmux you have, where each one runs your agents, and why two of them on one machine is trouble.
 
 ## [claude --dangerously-skip-permissions With Many Agents](https://remotty.tech/blog/claude-dangerously-skip-permissions)
 

@@ -17,6 +17,7 @@ func (t Tmux) Routes(mux *http.ServeMux, wrap func(http.HandlerFunc) http.Handle
 	mux.HandleFunc("DELETE /api/windows/{id}", wrap(t.handleClose))
 	mux.HandleFunc("POST /api/windows/{id}/move", wrap(t.handleMove))
 	mux.HandleFunc("POST /api/windows/{id}/duplicate", wrap(t.handleDuplicate))
+	mux.HandleFunc("POST /api/windows/{id}/paste", wrap(t.handlePaste))
 	mux.HandleFunc("PUT /api/windows/{id}/folder", wrap(t.handleSetFolder))
 	mux.HandleFunc("PUT /api/windows/{id}/pinned", wrap(t.handleSetPinned))
 	mux.HandleFunc("GET /api/folders", wrap(t.handleFolders))
@@ -77,6 +78,18 @@ type moveBody struct {
 func (t Tmux) handleMove(w http.ResponseWriter, r *http.Request) {
 	var req moveBody
 	if decode(w, r, &req) && respond(w, t.Move(r.PathValue("id"), req.Target, req.After)) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// handlePaste types an attachment's path into a window that is no longer the one
+// on screen, as the page does on the one that is: a paste, then a space.
+func (t Tmux) handlePaste(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Text string `json:"text"`
+	}
+	id := r.PathValue("id")
+	if decode(w, r, &req) && respond(w, t.SendText(id, req.Text, false)) && respond(w, t.SendKeys(id, []string{"Space"})) {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }

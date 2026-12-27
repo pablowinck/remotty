@@ -1,4 +1,4 @@
-import { test, expect, pair } from './fixtures.js';
+import { test, expect, pair, typeInTerminal } from './fixtures.js';
 import { mkdirSync, readFileSync, readdirSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -80,6 +80,54 @@ test('attaching several files types every path', async ({ page, host }) => {
   ]);
   const window = host.windows()[0].id;
   await expect.poll(() => host.capture(window)).toMatch(/\/uploads\/\S+um\.png \S+\/uploads\/\S+dois\.txt/);
+});
+
+// Uploads take seconds on a phone. Opening another agent meanwhile must not
+// hand it the files: they go to the agent that was on screen when they were picked.
+test('files still uploading reach the agent they were attached to, not the one opened since', async ({ page, host }) => {
+  host.tmux('new-window', '-d', '-t', '=main:', '-n', 'outro-agente');
+  await pair(page, host);
+  const [first, other] = host.windows();
+  const uploads = [];
+  await page.route(/\/api\/uploads\?/, (route) => uploads.push(route)); // held until the switch
+  await page.locator('#attach-input').setInputFiles([
+    { name: 'um.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'dois.txt', mimeType: 'text/plain', buffer: Buffer.from('segundo') },
+  ]);
+  await expect.poll(() => uploads.length).toBe(1);
+  await page.locator('#tab-list .name', { hasText: 'outro-agente' }).click();
+  await typeInTerminal(page, 'echo aqui-$((3*5))\n');
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('aqui-15'); // the other agent is open and typed into
+  await uploads[0].continue();
+  await expect.poll(() => uploads.length).toBe(2);
+  await uploads[1].continue();
+
+  await expect.poll(() => host.capture(first.id) + host.capture(other.id)).toMatch(/dois\.txt/);
+  expect(host.capture(first.id)).toMatch(/\/uploads\/\S+um\.png \S+\/uploads\/\S+dois\.txt/);
+  expect(host.capture(other.id)).toContain('aqui-15');
+  expect(host.capture(other.id)).not.toContain('/uploads/');
+  await page.locator('#tab-list li').first().click();
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('dois.txt');
+});
+
+// The agent can be gone by then: the page says where the file is, and the agent
+// now on screen still gets nothing.
+test('an upload whose agent was closed meanwhile says where the file is', async ({ page, host }) => {
+  host.tmux('new-window', '-d', '-t', '=main:', '-n', 'outro-agente');
+  await pair(page, host);
+  const [first, other] = host.windows();
+  let held;
+  await page.route(/\/api\/uploads\?/, (route) => (held = route));
+  await page.locator('#attach-input').setInputFiles({ name: 'orfa.png', mimeType: 'image/png', buffer: PNG });
+  await expect.poll(() => Boolean(held)).toBe(true);
+  await page.locator('#tab-list .name', { hasText: 'outro-agente' }).click();
+  await typeInTerminal(page, 'echo aqui-$((3*5))\n');
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('aqui-15');
+  host.tmux('kill-window', '-t', first.id);
+  await held.continue();
+
+  await expect(page.locator('#status')).toContainText(/The file is at \S+orfa\.png/);
+  expect(host.capture(other.id)).not.toContain('/uploads/');
 });
 
 // Dropping files from the desktop onto the page attaches them like the picker.

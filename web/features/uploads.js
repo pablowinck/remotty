@@ -1,5 +1,7 @@
 // Attach: send a photo or file to the host and type its path into the
 // terminal, where an agent can read it ("look at /path/to/photo.png").
+import { api } from './api.js';
+
 export function wireUploads(deps) {
   const input = document.getElementById('attach-input');
   document.querySelector('[data-action="attach"]').addEventListener('click', () => input.click());
@@ -15,7 +17,8 @@ export function wireUploads(deps) {
 
 // One at a time, so the paths reach the prompt in the order they were chosen.
 async function attachAll(files, deps) {
-  for (const file of files) await attach(file, file.name, deps);
+  const target = deps.windowId();
+  for (const file of files) await attach(file, file.name, target, deps);
 }
 
 // Files dragged from the desktop and dropped anywhere on the page attach like
@@ -88,11 +91,22 @@ async function upload(blob, name, { onStatus }) {
 // can hold spaces or parentheses, escaped as a desktop terminal does.
 // Pasted, as a desktop terminal pastes a dropped file: Claude Code attaches a
 // pasted image path as the image, and leaves a typed one as plain text.
-async function attach(blob, name, deps) {
+// target is the agent on screen when the file was chosen: an upload takes
+// seconds, and another agent may be open by the time it ends.
+async function attach(blob, name, target, deps) {
   const path = await upload(blob, name, deps);
   if (!path) return;
-  deps.paste(path.replace(/[\s\\'"`$!&|;<>()[\]{}*?#]/g, '\\$&'));
-  deps.send(' ');
+  const text = path.replace(/[\s\\'"`$!&|;<>()[\]{}*?#]/g, '\\$&');
+  if (target && target !== deps.windowId()) {
+    try {
+      await api('POST', `/api/windows/${encodeURIComponent(target)}/paste`, { text });
+    } catch {
+      return deps.onStatus(`Could not reach the agent you attached it to. The file is at ${path}`);
+    }
+  } else {
+    deps.paste(text);
+    deps.send(' ');
+  }
   deps.onStatus('');
 }
 
@@ -147,7 +161,7 @@ function wireRecorder(button, deps) {
       if (!blob.size || (why && Date.now() - started < 500)) return deps.onStatus(nothingRecorded(why));
       const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
       const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
-      attach(blob, `voice-${stamp}.${ext}`, deps);
+      attach(blob, `voice-${stamp}.${ext}`, deps.windowId(), deps);
     };
     recorder.start();
     setRecording(true);

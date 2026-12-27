@@ -214,7 +214,7 @@ export function createTerminal({ onStatus, isShortcut = () => false, look = 'gra
   wireTouchHold(screen, wireCopySheet(term, onStatus));
   wireTouchScroll(screen, term, () => document.getElementById('copy-sheet').open);
   wireWheel(term);
-  wireUploads({ send, paste: (text) => term.paste(text), onStatus });
+  wireUploads({ send, paste: (text) => term.paste(text), windowId: () => windowId, onStatus });
 
   // By touch, the soft keyboard stays as it was: down after tapping a tab, up
   // (into the terminal) after typing in the finder.

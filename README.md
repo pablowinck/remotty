@@ -148,7 +148,8 @@ remotty revoke ID   # unpair; its open terminals close within a second
   copied: the host finds it in your home folder by name and size and pastes its
   own path (so this works for files dropped on the host itself). Pick
   several at once, drop files from the desktop anywhere on the page, or paste a
-  copied file with Ctrl+V (a WhatsApp voice note copies as a file).
+  copied file with Ctrl+V (a WhatsApp voice note copies as a file). The path goes
+  to the agent you attached it to, even if you open another while it uploads.
 - 🎤 records a voice note: tap to start (the button pulses), tap again to stop.
   It is uploaded like an attachment and its path is typed at the prompt; what
   reads the audio is up to whatever runs in the terminal.

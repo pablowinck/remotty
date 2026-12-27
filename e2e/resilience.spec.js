@@ -119,6 +119,61 @@ test('a handshake that hangs is retried, without switching agents', async ({ pag
   expect(attempts).toBeGreaterThanOrEqual(3); // anchor: the hung one was really held
 });
 
+// A reconnect while you type in the finder must leave the focus there: the rest
+// of the name, and its Enter, went to the agent, which ran it.
+test('a terminal that reconnects does not take the keyboard from the finder', async ({ page, host }) => {
+  let attempts = 0;
+  let open;
+  const gate = new Promise((r) => (open = r));
+  let first;
+  await page.routeWebSocket(/\/tty(\?|$)/, async (ws) => {
+    if (attempts++ === 0) return void ((first = ws), ws.connectToServer());
+    await gate;
+    ws.connectToServer();
+  });
+  await pair(page, host);
+  await typeInTerminal(page, 'echo antes-$((2+2))\n');
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('antes-4');
+  await first.close();
+  await expect(page.locator('#status')).toContainText(/Reconnecting/i);
+  await page.keyboard.press('Control+Shift+K');
+  await page.keyboard.type('revi');
+  open();
+  await expect(page.locator('#status')).toBeEmpty(); // the terminal is back
+  await page.keyboard.type('sor\n');
+  await expect(page.locator('#tab-list li[aria-current="true"] .name')).toHaveText('revisor');
+  expect(host.capture(host.windows()[0].id)).not.toContain('sor');
+  // Chosen in the finder, the new agent has the keyboard.
+  await page.keyboard.type('echo aqui-$((3*5))\n');
+  await expect(page.locator('#terminal .xterm-rows')).toContainText('aqui-15');
+});
+
+test('a terminal that reconnects leaves the focus in an open menu or dialog', async ({ page, host }) => {
+  let tty;
+  await page.routeWebSocket(/\/tty(\?|$)/, (ws) => {
+    tty = ws;
+    ws.connectToServer();
+  });
+  await pair(page, host);
+  const focusIn = (selector) => page.evaluate((s) => Boolean(document.activeElement.closest(s)), selector);
+  const reconnect = async () => {
+    const old = tty;
+    await old.close();
+    await expect.poll(() => tty !== old).toBe(true);
+    await expect(page.locator('#status')).toBeEmpty();
+  };
+  await expect.poll(() => focusIn('#terminal')).toBe(true); // anchor: opening does focus the terminal
+  await page.getByRole('button', { name: /^Options for/ }).first().click();
+  await expect.poll(() => focusIn('[popover]')).toBe(true);
+  await reconnect();
+  expect(await focusIn('[popover]')).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.locator('#open-settings').click();
+  await expect.poll(() => focusIn('dialog')).toBe(true);
+  await reconnect();
+  expect(await focusIn('dialog')).toBe(true);
+});
+
 // The list's poll and the terminal fail apart. An error from a poll that failed
 // once must go away when the next one works, not stay until you switch agents.
 test('an error from one failed poll clears once the host answers again', async ({ page, host }) => {

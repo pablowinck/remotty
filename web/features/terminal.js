@@ -157,7 +157,9 @@ export function createTerminal({ onStatus, isShortcut = () => false, look = 'gra
       // would take them for typed text ("1;2c0;276;0c" at the agent's prompt).
       pending.filter((bytes) => !isReply(bytes)).forEach((bytes) => ws.send(bytes));
       pending = [];
-      if (!byTouch()) term.focus();
+      // Not from the finder or a menu: a reconnect there sent the rest of the
+      // typed name, and its Enter, to the agent. A modal dialog keeps its own focus.
+      if (!byTouch() && !document.activeElement?.closest('input, textarea, [popover]')) term.focus();
     };
     ws.onmessage = (e) => term.write(new Uint8Array(e.data));
     ws.onclose = () => {

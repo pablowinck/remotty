@@ -406,15 +406,17 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   // or the list would drag a tab. The order lives in tmux (window indexes), so a
   // drop moves the window on the host and every client sees the new order.
   // An agent held still and let go, by finger or mouse, starts a selection.
+  // One pointer owns the press: a second finger neither takes it over nor ends it.
   let drag = null;
   let dragged = false;
+  const owns = (e) => e.pointerId === drag?.pointerId;
   const DRAG_PX = 8;
   const HOLD_MS = 350;
   const MOUSE_HOLD_MS = 500; // a slow click still opens
 
   list.addEventListener('pointerdown', (e) => {
     const li = e.target.closest('li[data-id], li.folder');
-    if (!li || e.button !== 0 || e.target.closest('.more') || selection.on()) return;
+    if (!li || !e.isPrimary || e.button !== 0 || e.target.closest('.more') || selection.on()) return;
     const fixed = Boolean(query()) || recentFirst(); // filtered, or an automatic order: hold selects, nothing drags
     drag = { li, x: e.clientX, y: e.clientY, on: false, moved: false, fixed, pointerId: e.pointerId };
     dragged = false;
@@ -422,7 +424,7 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
     if (touch || li.dataset.id) drag.hold = setTimeout(startDrag, touch ? HOLD_MS : MOUSE_HOLD_MS);
   });
   list.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!owns(e)) return;
     const travel = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
     if (!drag.on) {
       if (e.pointerType === 'touch' || drag.fixed) {
@@ -454,8 +456,8 @@ export function createSessions({ onSelect, onError, onStatus = () => {}, focusTe
   }
 
   // On the document: a button let go just outside the list ends the press too.
-  document.addEventListener('pointerup', finishDrag);
-  document.addEventListener('pointercancel', () => finishDrag(null));
+  document.addEventListener('pointerup', (e) => owns(e) && finishDrag(e));
+  document.addEventListener('pointercancel', (e) => owns(e) && finishDrag(null));
   list.addEventListener('dragstart', (e) => e.preventDefault()); // no native ghost image
 
   // The row under the pointer, and whether the drop lands after its middle.

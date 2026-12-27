@@ -135,6 +135,52 @@ test.describe('on a phone', () => {
     await expect.poll(() => host.windows()).toEqual(before); // the same windows, still running, in order
   });
 
+  // The list stops polling while a row is held. A second finger landing on
+  // another row took over the press, and the polling never came back.
+  test('a second finger on the list while one holds a tab leaves the list live', async ({ page, host }) => {
+    setup(host);
+    await pair(page, host);
+    await page.getByRole('button', { name: 'Agents' }).tap();
+    await expect(page.locator('#tabs')).toBeInViewport({ ratio: 1 });
+    const centre = async (name, id) => {
+      const b = await row(page, name).boundingBox();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2, id };
+    };
+    const [one, two] = [await centre('dois', 1), await centre('tres', 2)];
+    const cdp = await page.context().newCDPSession(page);
+    const fingers = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await fingers('touchStart', [one]);
+    await expect(page.locator('#tab-list li.dragging')).toHaveCount(1); // anchor: the hold took
+    await fingers('touchStart', [one, two]);
+    await fingers('touchEnd', [one]); // CDP lists the fingers that lift
+    await fingers('touchEnd', []);
+    await expect(page.locator('#tab-list li.dragging')).toHaveCount(0);
+    await expect(page.locator('#select-count')).toHaveText('1 selected');
+    await expect(row(page, 'dois').getByRole('checkbox')).toBeChecked(); // the held one, not the second
+    host.tmux('rename-window', '-t', host.windows()[0].id, 'renomeado');
+    await expect(row(page, 'renomeado')).toBeVisible();
+  });
+
+  test('lifting a second finger does not end the hold of the first', async ({ page, host }) => {
+    setup(host);
+    await pair(page, host);
+    await page.getByRole('button', { name: 'Agents' }).tap();
+    await expect(page.locator('#tabs')).toBeInViewport({ ratio: 1 });
+    const b = await row(page, 'dois').boundingBox();
+    const one = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+    const cdp = await page.context().newCDPSession(page);
+    const fingers = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await fingers('touchStart', [one]);
+    await expect(page.locator('#tab-list li.dragging')).toHaveCount(1);
+    const two = { x: one.x, y: one.y + 300, id: 2 }; // off the rows
+    await fingers('touchStart', [one, two]);
+    await fingers('touchEnd', [two]);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#tab-list li.dragging')).toHaveCount(1); // still held
+    await fingers('touchEnd', []);
+    await expect(page.locator('#select-count')).toHaveText('1 selected'); // anchor: its own lift does end it
+  });
+
   test('a quick tap on a tab opens it, without selecting', async ({ page, host }) => {
     setup(host);
     await pair(page, host);

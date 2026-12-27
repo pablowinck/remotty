@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mosh vs SSH: Which One for a Phone and Coding Agents</title>
+  <meta name="description" content="Mosh vs SSH, tested: what each does when your phone changes network or goes offline, why mosh still needs tmux, and when plain SSH over Tailscale is enough.">
+  <link rel="canonical" href="https://remotty.tech/blog/mosh-vs-ssh">
+  <link rel="alternate" type="text/markdown" href="/blog/mosh-vs-ssh.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Mosh vs SSH: Which One for a Phone and Coding Agents">
+  <meta property="og:description" content="Mosh vs SSH, tested: what each does when your phone changes network or goes offline, why mosh still needs tmux, and when plain SSH over Tailscale is enough.">
+  <meta property="og:url" content="https://remotty.tech/blog/mosh-vs-ssh">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/mosh-vs-ssh#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/mosh-vs-ssh",
+    "headline": "Mosh vs SSH: Which One for a Phone and Coding Agents",
+    "description": "Mosh vs SSH, tested: what each does when your phone changes network or goes offline, why mosh still needs tmux, and when plain SSH over Tailscale is enough.",
+    "datePublished": "2026-12-27",
+    "dateModified": "2026-12-27",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Is mosh more secure than SSH?", "acceptedAnswer": {"@type": "Answer", "text": "Neither replaces the other. Mosh logs in through SSH with the same keys or password, then encrypts its own packets with AES-128. It does need a reachable UDP port."}},
+      {"@type": "Question", "name": "Why can't I scroll up in mosh?", "acceptedAnswer": {"@type": "Answer", "text": "Mosh synchronizes only the visible screen, so its site suggests screen or tmux on the server. In tmux, press the prefix, then [, then Page Up."}},
+      {"@type": "Question", "name": "What does “Nothing received from server on UDP port” mean?", "acceptedAnswer": {"@type": "Answer", "text": "The SSH login worked, but UDP packets are not getting through, usually because of a firewall. Open the port range mosh uses, or use a private network that carries UDP."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Mosh vs SSH: Which One for a Phone and Coding Agents</h1>
+      <p class="meta"><time datetime="2026-12-27">December 27, 2026</time></p>
+
+      <p>Mosh vs SSH comes down to your connection. SSH is fine while the network holds. Mosh logs in through SSH, then switches to UDP, so <a href="https://manpages.debian.org/stable/mosh/mosh.1.en.html">its connection stays up</a> through sleep, a new IP address and a bad signal. For a coding agent, run tmux under either one: it is what keeps the agent alive.</p>
+
+      <h2>Mosh vs SSH: what we measured</h2>
+      <p>We put a client and a server in two containers (OpenSSH 9.6, mosh 1.4.0, tmux 3.4) and broke the link between them. Rows marked “measured” come from that test; the rest is in mosh's <a href="https://manpages.debian.org/stable/mosh/mosh.1.en.html">manual</a>.</p>
+      <table>
+        <caption>SSH and mosh compared</caption>
+        <thead><tr><th scope="col">Situation</th><th scope="col">SSH</th><th scope="col">Mosh</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Client gets a new IP (measured)</th><td>Frozen, still dead after 65 s</td><td>Answered within 5 s</td></tr>
+          <tr><th scope="row">30 s offline, same IP (measured)</th><td>Back after about 25 s more</td><td>Back in about 1 s</td></tr>
+          <tr><th scope="row">50 s offline, same IP (measured)</th><td>Back after about 5 s more</td><td>Back in about 2 s</td></tr>
+          <tr><th scope="row">2 min offline, same IP (measured)</th><td>Back after about 98 s more</td><td>Back in about 1 s</td></tr>
+          <tr><th scope="row">500 lines printed at once (measured)</th><td>All 500 in the scrollback</td><td>Only the last screen</td></tr>
+          <tr><th scope="row">Slow link</th><td>Each key waits for the server</td><td>Most keys echo at once</td></tr>
+          <tr><th scope="row">Port forwarding, sshfs</th><td>Yes</td><td>No</td></tr>
+          <tr><th scope="row">Needs</th><td>One TCP port</td><td>SSH, a UDP port, mosh on both ends</td></tr>
+        </tbody>
+      </table>
+      <p>For the offline rows we typed a line with the network down and timed how long it took to run afterwards, three times each. An agent printing during a 2-minute gap froze SSH for about as long (94 s). With nothing sent either way, SSH answered in under a second.</p>
+      <p>SSH's wait is partly luck. TCP <a href="https://www.rfc-editor.org/rfc/rfc6298#section-5">doubles its wait after every failed retry</a>, so after a long outage the next try may be seconds away or more than a minute.</p>
+
+      <h2>Why mosh survives a network change</h2>
+      <p>An SSH session is one TCP connection, tied to its starting address. Mosh sends <a href="https://mosh.org/#techinfo">encrypted UDP packets with increasing sequence numbers</a>, and the server replies to wherever the newest valid packet came from.</p>
+      <figure>
+        <img src="/media/blog/mosh-vs-ssh-roaming.webp" width="1200" height="600" alt="Diagram of a phone that changes network. Top: the ssh connection, tied to the old address, is cut. Bottom: mosh-client sends UDP from the new address and mosh-server keeps the same screen. tmux on the computer holds the agents in both cases." loading="lazy">
+        <figcaption>Mosh keeps your view of the session. tmux keeps the session.</figcaption>
+      </figure>
+      <p>It also sends the current screen instead of every byte. That is why <a href="https://mosh.org/#techinfo">Ctrl+C still works</a> while a program floods the terminal, and why <a href="https://mosh.org/#faq">only the visible screen is synchronized</a>: whatever scrolled past is not in your phone's scrollback.</p>
+
+      <h2>Mosh does not replace tmux</h2>
+      <p>The standard mosh client protects against a lost network, not a lost app. When we killed both clients, as can happen when a phone closes a background app, the program started over plain SSH died. The one started over mosh kept running, but a new <code>mosh</code> login opened a fresh shell.</p>
+      <p>Inside tmux, it was one attach away. So start both together:</p>
+<pre>mosh you@box -- tmux new -A -s main</pre>
+      <p><code>new -A</code> attaches to the session <code>main</code>, or <a href="https://man.openbsd.org/tmux">creates it if it doesn't exist</a>. tmux also keeps the lines mosh skips, up to its history limit: scroll with <code>prefix [</code> and Page Up. The exception is a full-screen program such as Claude Code in <a href="https://code.claude.com/docs/en/fullscreen">fullscreen rendering</a>: it keeps its own history, so press Page Up inside it.</p>
+
+      <h2>Do you still need mosh over Tailscale?</h2>
+      <p>Less often. Tailscale's docs say an SSH session <a href="https://tailscale.com/docs/reference/ssh-over-tailscale#smoothly-switch-between-networks">may pause briefly but will stay connected</a> when the phone moves from Wi-Fi to cellular, if the switch is quick. Two cases still favor mosh, which runs over UDP:</p>
+      <ul>
+        <li><strong>Longer gaps.</strong> A tunnel or a lift is the “same IP” case in the table: if you typed or the agent printed during the gap, SSH can stay silent long after the signal is back.</li>
+        <li><strong>Android.</strong> One user's <a href="https://github.com/tailscale/tailscale/issues/22336">open Tailscale issue</a> reports that TCP connections, SSH included, opened on mobile data close about two seconds after the phone joins Wi-Fi, with the developer option “Mobile data always active” on.</li>
+      </ul>
+      <p>Mosh uses a UDP port <a href="https://mosh.org/#usage">between 60000 and 61000</a>. With Tailscale you <a href="https://tailscale.com/docs/reference/faq/firewall-ports">usually don't need to open any firewall ports</a>.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Is the link fine but tmux keys are hard on a touch screen? <a href="/">remotty</a>, our own tool, lists the windows of the tmux session <code>main</code> in a browser tab. It runs over TCP, so on a lossy link prefer mosh. You need Linux, WSL2 or macOS with tmux 3.2+, Go 1.24+ and Tailscale, plus Tailscale on the phone.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+tailscale serve --bg 7681
+remotty serve
+remotty pair   # in another shell; scan the QR code</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Set up mosh for a phone</h2>
+      <ol>
+        <li>Install mosh on the computer: <code>sudo apt-get install mosh</code> or <code>brew install mosh</code>. On a Mac, SSH often <a href="https://mosh.org/#faq">can't find <code>mosh-server</code></a>; the line below fixes that for <a href="https://docs.brew.sh/Installation">Homebrew on Apple silicon</a>.</li>
+        <li>On the phone, use an app that speaks mosh. The <a href="https://mosh.org/#getting">mosh site</a> lists Blink Shell for iOS and Termux for Android. A Blink maintainer says <a href="https://github.com/blinksh/blink/issues/528#issuecomment-1942066867">even an iOS update won't kill your mosh session</a> there.</li>
+        <li>Behind a firewall, open a small UDP port range and pass it with <code>-p</code>.</li>
+        <li>Give abandoned sessions an end. By default <code>mosh-server</code> <a href="https://manpages.debian.org/stable/mosh/mosh-server.1.en.html">waits forever</a> for a client that never returns.</li>
+      </ol>
+      <p>The Mac line, run once on the Mac (it covers tmux too):</p>
+<pre>echo 'export PATH=/opt/homebrew/bin:$PATH' &gt;&gt; ~/.zshenv</pre>
+      <p>Steps 3 and 4 in one command, with a limit of one week:</p>
+<pre>mosh -p 60000:60010 \
+  --server="env MOSH_SERVER_NETWORK_TMOUT=604800 mosh-server" \
+  you@box -- tmux new -A -s main</pre>
+      <p>When the limit passes, only <code>mosh-server</code> exits. We tested with 15 seconds: tmux and the program inside it kept running.</p>
+      <p>Eleven ports allow eleven sessions, and each killed client holds one until the limit. If mosh says “Address already in use”, run <code>ssh you@box pkill mosh-server</code> and wait a few seconds. That ends every mosh session you have there, not tmux.</p>
+
+      <h2>When plain SSH is enough</h2>
+      <p>Stay with SSH on a stable network, for <code>scp</code>, port forwarding and scripts, or where UDP is blocked. Two lines in <code>~/.ssh/config</code> (put your host's name for <code>box</code>) make a dead session end by itself:</p>
+<pre>Host box
+  ServerAliveInterval 15</pre>
+      <p>With the default count of 3, <code>ssh</code> <a href="https://man.openbsd.org/ssh_config#ServerAliveCountMax">disconnects after about 45 seconds</a> without an answer. Then reconnect and attach to tmux. For the rest of the setup, see <a href="/blog/run-claude-code-from-phone">how to run Claude Code from your phone</a>.</p>
+
+      <h2>FAQ</h2>
+      <h3>Is mosh more secure than SSH?</h3>
+      <p>Neither replaces the other. Mosh logs in through SSH with the same keys or password, then <a href="https://mosh.org/#techinfo">encrypts its own packets with AES-128</a>. It does need a reachable UDP port.</p>
+      <h3>Why can't I scroll up in mosh?</h3>
+      <p>Mosh <a href="https://mosh.org/#faq">synchronizes only the visible screen</a>, so its site suggests screen or tmux on the server. In tmux, press the prefix, then [, then Page Up.</p>
+      <h3>What does “Nothing received from server on UDP port” mean?</h3>
+      <p>The SSH login worked, but UDP packets are not getting through, <a href="https://mosh.org/#faq">usually because of a firewall</a>. Open the port range mosh uses, or use a private network that carries UDP.</p>
+    </article>
+    <section class="rate" data-rate="mosh-vs-ssh" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

@@ -3,7 +3,7 @@ title: "How to run Claude Code from your phone"
 description: "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch."
 url: https://remotty.tech/blog/run-claude-code-from-phone
 datePublished: 2026-12-15
-dateModified: 2026-12-20
+dateModified: 2026-12-27
 ---
 
 # How to run Claude Code from your phone
@@ -34,7 +34,7 @@ With the session alive and the machine reachable, you need a client on the phone
 
 ### An ssh app
 
-Termius, Blink Shell (iOS) or Termux (Android) connect over ssh, and you run `tmux attach`. It works, and it is the most universal answer: any server, any program. What gets in the way on a phone is tmux itself. Switching between ten windows means prefix keys on a touch keyboard, there is no list of which agent is waiting for you, and scrolling back through a long answer needs tmux's copy mode (or `set -g mouse on`). Mobile networks also drop ssh connections often; [mosh](https://mosh.org/) helps with that.
+Termius, Blink Shell (iOS) or Termux (Android) connect over ssh, and you run `tmux attach`. It works, and it is the most universal answer: any server, any program. What gets in the way on a phone is tmux itself. Switching between ten windows means prefix keys on a touch keyboard, there is no list of which agent is waiting for you, and scrolling back through a long answer needs tmux's copy mode (or `set -g mouse on`). Mobile networks also drop ssh connections often; [mosh](https://mosh.org/) helps with that (see [mosh vs SSH, tested](https://remotty.tech/blog/mosh-vs-ssh)).
 
 ### A browser tab
 

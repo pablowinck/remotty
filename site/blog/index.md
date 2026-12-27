@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-26
+datePublished: 2026-12-27
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Mosh vs SSH: Which One for a Phone and Coding Agents](https://remotty.tech/blog/mosh-vs-ssh)
+
+What each one does when the phone changes network or goes offline, measured, and why the agent still belongs in tmux.
 
 ## [ccmux: Which One? Four Tools With the Same Name Compared](https://remotty.tech/blog/ccmux)
 

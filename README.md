@@ -89,7 +89,11 @@ remotty revoke ID   # unpair; its open terminals close within a second
   out. Red is a terminal bell. Claude Code's own hooks set amber and green, so
   they never depend on the model remembering; install them once with
   `remotty hooks install` (it adds to `~/.claude/settings.json` and keeps what is
-  there). Sessions started before that do not light up.
+  there). Sessions started before that do not light up. A question lights the
+  tab at once, a permission prompt after about 6 seconds without typing. If you
+  installed the hooks before v1.7.4, run it again: it takes out a
+  `PermissionRequest` hook that kept Claude Code's
+  `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` from working.
 - **Keyboard first.** `Alt+1`…`Alt+9` open the first nine agents as the list
   shows them, top to bottom (each tab shows its chip; collapsing a folder or
   typing in the finder renumbers them), `Alt+↓` / `Alt+↑` go to the next or previous one. `Ctrl+Shift+K`

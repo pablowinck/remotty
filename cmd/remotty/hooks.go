@@ -47,7 +47,9 @@ func tmuxSocketOf(env string) string {
 // The harness fires them, so the dot does not depend on the model remembering.
 var attentionHooks = []struct{ event, matcher, state string }{
 	{"PreToolUse", "AskUserQuestion", "ask"}, // a question it waits on
-	{"PermissionRequest", "", "ask"},         // a permission prompt
+	// A permission prompt, about 6 s after it opens. Not PermissionRequest: any hook
+	// there voids the user's CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS.
+	{"Notification", "permission_prompt", "ask"},
 	// Answered, maybe by another agent's send_keys. Not every tool: a background
 	// subagent's calls would put out the question its parent still waits on.
 	{"PostToolUse", "AskUserQuestion", "clear"},
@@ -57,7 +59,7 @@ var attentionHooks = []struct{ event, matcher, state string }{
 }
 
 // hooks installs attentionHooks into Claude Code's user settings, keeping
-// every other setting and hook. Running it again adds nothing.
+// every other setting and hook. Running it again changes nothing.
 func hooks(args []string, out io.Writer) error {
 	if len(args) != 1 || args[0] != "install" {
 		return errors.New("usage: remotty hooks install")
@@ -71,11 +73,11 @@ func hooks(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	added, err := installHooks(path, exe)
+	changed, err := installHooks(path, exe)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Added %d hooks to %s. Claude Code sessions started from now on light their tab.\n", added, path)
+	fmt.Fprintf(out, "Changed %d hooks in %s. Claude Code sessions started from now on light their tab.\n", changed, path)
 	return nil
 }
 
@@ -104,7 +106,10 @@ func installHooks(path, exe string) (int, error) {
 			return 0, fmt.Errorf("%s: hooks: %w", path, err)
 		}
 	}
-	added := 0
+	changed, err := dropPermissionRequest(&events)
+	if err != nil {
+		return 0, fmt.Errorf("%s: hooks.PermissionRequest: %w", path, err)
+	}
 	for _, h := range attentionHooks {
 		var groups []json.RawMessage // the user's own groups go back byte for byte
 		if raw := events.get(h.event); raw != nil {
@@ -117,13 +122,47 @@ func installHooks(path, exe string) (int, error) {
 		}
 		group, _ := marshal(hookGroup{Matcher: h.matcher, Hooks: []hookCommand{{Type: "command", Command: strconv.Quote(exe) + " attention " + h.state}}})
 		events.set(h.event, append(groups, group))
-		added++
+		changed++
 	}
-	if added == 0 {
+	if changed == 0 {
 		return 0, nil
 	}
 	settings.set("hooks", events)
-	return added, writeJSON(path, settings)
+	return changed, writeJSON(path, settings)
+}
+
+// dropPermissionRequest removes the hook installs before v1.7.4 added there, and
+// the event itself once empty. It returns how many it removed.
+func dropPermissionRequest(events *orderedObject) (int, error) {
+	raw := events.get("PermissionRequest")
+	if raw == nil {
+		return 0, nil
+	}
+	var groups []json.RawMessage
+	if err := json.Unmarshal(raw, &groups); err != nil {
+		return 0, err
+	}
+	kept := slices.DeleteFunc(slices.Clone(groups), isOldAskGroup)
+	removed := len(groups) - len(kept)
+	if len(kept) > 0 && removed > 0 {
+		events.set("PermissionRequest", kept)
+	} else if removed > 0 {
+		events.remove("PermissionRequest")
+	}
+	return removed, nil
+}
+
+// isOldAskGroup matches only what an install wrote: a group with one command,
+// the quoted binary and " attention ask". A user's own command that also calls
+// remotty does not unquote, so it stays.
+func isOldAskGroup(raw json.RawMessage) bool {
+	var g hookGroup
+	if json.Unmarshal(raw, &g) != nil || len(g.Hooks) != 1 {
+		return false
+	}
+	quoted, ok := strings.CutSuffix(g.Hooks[0].Command, " attention ask")
+	exe, err := strconv.Unquote(quoted)
+	return ok && err == nil && strings.Contains(filepath.Base(exe), "remotty")
 }
 
 // hookGroup is one entry of settings.json's hooks, keys in Claude Code's order.
@@ -219,6 +258,15 @@ func (o *orderedObject) set(key string, v any) {
 		key   string
 		value json.RawMessage
 	}{key, raw})
+}
+
+func (o *orderedObject) remove(key string) {
+	for i := range *o {
+		if (*o)[i].key == key {
+			*o = append((*o)[:i], (*o)[i+1:]...)
+			return
+		}
+	}
 }
 
 func (o *orderedObject) UnmarshalJSON(b []byte) error {

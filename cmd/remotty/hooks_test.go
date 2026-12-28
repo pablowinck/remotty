@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -97,6 +98,55 @@ func TestInstallHooksKeepsTheUserSettings(t *testing.T) {
 	}
 	if ask := s.Hooks["PreToolUse"]; len(ask) != 2 || ask[1].Matcher != "AskUserQuestion" || ask[1].Hooks[0].Command != `"/opt/bin/remotty" attention ask` {
 		t.Fatalf("PreToolUse hooks: %+v", ask)
+	}
+	if n := s.Hooks["Notification"]; len(n) != 1 || n[0].Matcher != "permission_prompt" || n[0].Hooks[0].Command != `"/opt/bin/remotty" attention ask` {
+		t.Fatalf("Notification hooks: %+v", n)
+	}
+	if strings.Contains(got, "PermissionRequest") { // any hook there voids the skip-permissions variable
+		t.Fatalf("PermissionRequest installed:\n%s", got)
+	}
+}
+
+const oldAsk = `{"matcher":"","hooks":[{"type":"command","command":"\"/old/bin/remotty\" attention ask"}]}`
+
+// An install before v1.7.4 left a PermissionRequest hook: the next one takes it
+// out, also when every other hook is already there.
+func TestInstallHooksRemovesTheOldPermissionRequest(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if _, err := installHooks(path, "/opt/bin/remotty"); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := os.ReadFile(path)
+	old := strings.Replace(string(want), `"hooks": {`, `"hooks": {"PermissionRequest": [`+oldAsk+`],`, 1)
+	os.WriteFile(path, []byte(old), 0o644)
+	changed, err := installHooks(path, "/opt/bin/remotty")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); changed != 1 || string(got) != string(want) {
+		t.Fatalf("changed %d, want 1 and the old hook gone:\n%s", changed, got)
+	}
+}
+
+func TestInstallHooksKeepsTheUserPermissionRequests(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	mine := `{"matcher":"Bash","hooks":[{"type":"command","command":"approve.sh && echo ok","timeout":10}]}`
+	chained := `{"matcher":"","hooks":[{"type":"command","command":"\"/x/log.sh\" && \"/old/bin/remotty\" attention ask"}]}`
+	os.WriteFile(path, []byte(`{"hooks":{"PermissionRequest":[`+mine+`,`+oldAsk+`,`+chained+`]}}`), 0o644)
+	if _, err := installHooks(path, "/opt/bin/remotty"); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(path)
+	var s struct {
+		Hooks map[string]json.RawMessage `json:"hooks"`
+	}
+	if err := json.Unmarshal(b, &s); err != nil {
+		t.Fatal(err)
+	}
+	var got bytes.Buffer
+	json.Compact(&got, s.Hooks["PermissionRequest"])
+	if want := `[` + mine + `,` + chained + `]`; got.String() != want {
+		t.Fatalf("PermissionRequest = %s\nwant %s", got.String(), want)
 	}
 }
 

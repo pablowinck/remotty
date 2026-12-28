@@ -105,7 +105,7 @@ git branch -d auth
 
 Sessions started with `claude --worktree` ask on exit whether to keep a worktree that has changes. A clean one is removed with its branch, unless you gave the session a name (`/rename`); then it asks first.
 
-To check on them from a phone, see [how to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone).
+To [check on them from a phone](https://remotty.tech/blog/claude-code-remote-control-vs-ssh), see [how to run Claude Code from your phone](https://remotty.tech/blog/run-claude-code-from-phone).
 
 ## FAQ
 

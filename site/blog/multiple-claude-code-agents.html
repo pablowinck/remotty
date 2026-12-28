@@ -131,7 +131,7 @@ git worktree remove ../app-auth
 git branch -d auth</pre>
       <p><code>git worktree remove</code> refuses a worktree with uncommitted or untracked files unless you pass <code>--force</code>, which protects work an agent forgot to commit. After deleting a folder by hand, run <code>git worktree prune</code>.</p>
       <p>Sessions started with <code>claude --worktree</code> ask on exit whether to keep a worktree that has changes. A clean one is removed with its branch, unless you gave the session a name (<code>/rename</code>); then it asks first.</p>
-      <p>To check on them from a phone, see <a href="/blog/run-claude-code-from-phone">how to run Claude Code from your phone</a>.</p>
+      <p>To <a href="/blog/claude-code-remote-control-vs-ssh">check on them from a phone</a>, see <a href="/blog/run-claude-code-from-phone">how to run Claude Code from your phone</a>.</p>
 
       <h2>FAQ</h2>
       <h3>What does claude --worktree do?</h3>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resume Claude Code Sessions After a Reboot, All at Once</title>
+  <meta name="description" content="How to resume Claude Code sessions after a reboot or crash: what survives, why --continue mixes up agents, and a tested script that reopens each one in tmux.">
+  <link rel="canonical" href="https://remotty.tech/blog/resume-claude-code-sessions">
+  <link rel="alternate" type="text/markdown" href="/blog/resume-claude-code-sessions.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Resume Claude Code Sessions After a Reboot, All at Once">
+  <meta property="og:description" content="How to resume Claude Code sessions after a reboot or crash: what survives, why --continue mixes up agents, and a tested script that reopens each one in tmux.">
+  <meta property="og:url" content="https://remotty.tech/blog/resume-claude-code-sessions">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/resume-claude-code-sessions#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/resume-claude-code-sessions",
+    "headline": "Resume Claude Code Sessions After a Reboot, All at Once",
+    "description": "How to resume Claude Code sessions after a reboot or crash: what survives, why --continue mixes up agents, and a tested script that reopens each one in tmux.",
+    "datePublished": "2026-12-28",
+    "dateModified": "2026-12-28",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Does a restart delete my Claude Code conversation?", "acceptedAnswer": {"@type": "Answer", "text": "No. Transcripts are files under ~/.claude/projects and stay there across a restart. By default Claude Code deletes them after 30 days; the cleanupPeriodDays setting changes that."}},
+      {"@type": "Question", "name": "What is the difference between claude --continue and claude --resume?", "acceptedAnswer": {"@type": "Answer", "text": "claude --continue opens the most recent session in the current folder. claude --resume opens a list to choose from, or goes straight to one session if you add its name or ID."}},
+      {"@type": "Question", "name": "Why can't I find my session after a restart?", "acceptedAnswer": {"@type": "Answer", "text": "The list shows the current worktree by default. Press Ctrl+A to see every project on the machine. Sessions made with claude -p are left out, but claude --resume with the session ID still opens them."}},
+      {"@type": "Question", "name": "Does tmux-resurrect restore Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "Not the conversation. By default it brings back the window and folder with a shell. Told to restore claude, it started the original command again in our test, which opened a new conversation."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Resume Claude Code Sessions After a Reboot, All at Once</h1>
+      <p class="meta"><time datetime="2026-12-28">December 28, 2026</time></p>
+
+      <p>To resume Claude Code sessions after a reboot, run <code>claude --continue</code> in each project folder, or <code>claude --resume</code> to pick from a list. The conversations are on disk; only the processes and tmux windows are gone. With several agents open, save the list of sessions beforehand and reopen each one by its ID, as shown below.</p>
+
+      <h2>What a reboot takes and what it leaves</h2>
+      <p>Claude Code <a href="https://code.claude.com/docs/en/sessions#resume-a-session">saves each session continuously</a> to a transcript file under <code>~/.claude/projects/</code>, and deletes it <a href="https://code.claude.com/docs/en/claude-directory#cleaned-up-automatically">after 30 days by default</a>. tmux windows are not saved: after a restart <a href="https://github.com/tmux-plugins/tmux-resurrect">you lose the running programs, directories and layouts</a>.</p>
+      <p>We ran Claude Code 2.1.358 in tmux 3.5a on Debian 13, killed everything, both abruptly and with a normal stop signal, and brought it back:</p>
+      <ul>
+        <li><strong>Back:</strong> the messages, the session name and the model's context.</li>
+        <li><strong>Interrupted:</strong> a shell command that was running. It is marked as interrupted or cut off, and did not run again by itself.</li>
+        <li><strong>Gone:</strong> the tmux windows.</li>
+      </ul>
+      <p>A power cut can cost a little more. The transcript is <a href="https://code.claude.com/docs/en/hooks#common-input-fields">written asynchronously and may lag</a> behind the conversation, so check the last message before you go on.</p>
+
+      <h2>Ways to resume Claude Code sessions, compared</h2>
+      <p>The test had three agents: two in the same folder, one in another.</p>
+      <table>
+        <caption>What each route brought back after the crash</caption>
+        <thead><tr><th scope="col">Route</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>claude --continue</code> in each window</th><td>Both windows in the shared folder opened the same conversation</td></tr>
+          <tr><th scope="row"><code>claude --resume</code></th><td>The conversation you pick from the list, one at a time</td></tr>
+          <tr><th scope="row">tmux-resurrect, default settings</th><td>Windows, names and folders, with an empty shell in each</td></tr>
+          <tr><th scope="row">tmux-resurrect told to restore <code>claude</code></th><td>Claude Code started again with new, empty conversations</td></tr>
+          <tr><th scope="row">Saved list of session IDs (below)</th><td>Each window with its own conversation</td></tr>
+          <tr><th scope="row">remotty's Restore button (from its README, not part of this test)</th><td>Conversations from the last 24 hours, one window each</td></tr>
+        </tbody>
+      </table>
+      <p>The first row is the trap. <code>--continue</code> opens the <a href="https://code.claude.com/docs/en/sessions#resume-a-session">most recent session in the current directory</a>, so two agents in one folder become one conversation open twice. Claude Code warned us about it on screen. Its docs say both copies <a href="https://code.claude.com/docs/en/sessions#branch-a-session">write to one transcript</a>, and messages can later be missing.</p>
+      <p><a href="https://github.com/tmux-plugins/tmux-resurrect">tmux-resurrect</a> restores, by default, only <a href="https://github.com/tmux-plugins/tmux-resurrect/blob/master/docs/restoring_programs.md">a conservative list of programs</a>, and Claude Code is not on it. <a href="https://github.com/timvw/tmux-assistant-resurrect">tmux-assistant-resurrect</a> is an add-on that saves session IDs for it; we have not tested it.</p>
+
+      <h2>Bring every agent back in its own window</h2>
+      <p><a href="https://code.claude.com/docs/en/agent-view#list-sessions-as-json"><code>claude agents --json</code></a> prints the running sessions with their ID, folder and name. Save that every ten minutes, and after a reboot one script reopens them. You need tmux, <code>jq</code> and a running cron.</p>
+      <figure>
+        <img src="/media/blog/resume-claude-code-sessions-reboot.webp" width="1200" height="600" alt="Diagram. Before the reboot, three Claude Code agents named api, tests and docs run in tmux, two of them in the same folder. On disk there are the transcripts, saved by Claude Code, and the session list, saved by a cron job. After the reboot, three tmux windows with the same names each run claude --resume with a different ID." loading="lazy">
+        <figcaption>The transcripts hold what was said. The list holds which agents were open, and where.</figcaption>
+      </figure>
+      <p>Save this as <code>~/.local/bin/agents-save</code> (create the folder if you don't have it). It skips an empty list, and writes one file per time of day, so you keep about a day of them:</p>
+<pre>#!/bin/sh
+PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+mkdir -p ~/.agents
+list=$(claude agents --json) &amp;&amp; [ "$list" != "[]" ] &amp;&amp;
+  printf '%s\n' "$list" &gt; ~/.agents/"$(date +%H%M)".json</pre>
+      <p>And this as <code>~/.local/bin/agents-open</code>:</p>
+<pre>#!/bin/sh
+# usage: agents-open ~/.agents/0220.json
+[ -s "$1" ] || { echo "no such list: $1" &gt;&amp;2; exit 1; }
+running=$(claude agents --json) || exit 1
+# also count windows where Claude Code is still starting
+running="$running $(tmux list-panes -a -F "#{pane_start_command}" 2&gt;/dev/null)"
+tmux has-session -t =main 2&gt;/dev/null || tmux new-session -d -s main
+# "##" is a literal # to tmux, which would run a #(command) in a name
+jq -r '.[] | select(.kind == "interactive" and .sessionId)
+  | [.sessionId, .cwd, .name // "claude"]
+  | map(gsub("#"; "##")) | @tsv' "$1" |
+while IFS="$(printf '\t')" read -r id dir name; do
+  case $running in *"$id"*) continue ;; esac  # already open
+  running="$running $id"
+  tmux new-window -d -t main: -n "$name" -c "$dir" \
+    "claude --resume $id; exec \$SHELL"
+done</pre>
+      <p>Then make both executable and schedule the first one:</p>
+<pre>chmod +x ~/.local/bin/agents-save ~/.local/bin/agents-open</pre>
+      <p>Run <code>crontab -e</code> and add this line:</p>
+<pre>*/10 * * * * ~/.local/bin/agents-save</pre>
+      <p>Ten minutes later, check that <code>~/.agents</code> has a file with your agents in it. No file? Run <code>command -v claude</code> and add its folder to the <code>PATH</code> line. After a reboot, pick the newest one from before it and open it:</p>
+<pre>ls -lt ~/.agents | head
+~/.local/bin/agents-open ~/.agents/0220.json
+tmux attach -t main</pre>
+      <p>A second run skips every session that is running or still has its restored window; close that window first if you want it reopened. An agent you started after the last save is not in the file: find it with <code>claude --resume</code>.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p>Prefer a button? <a href="/">remotty</a>, our own tool, shows the windows of the tmux session <code>main</code> in a browser tab, and its Restore reopens the stopped Claude Code conversations you tick. It needs Linux, WSL2 or macOS, tmux 3.2+ and Go 1.24+, plus Tailscale to reach it from other devices. The last command prints a pairing QR code.</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+tailscale serve --bg 7681
+remotty install
+remotty pair</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>What to check before you type “continue”</h2>
+      <ul>
+        <li><strong>Permission mode.</strong> A session that ran with <code>--dangerously-skip-permissions</code> <a href="https://code.claude.com/docs/en/sessions#permission-mode-on-resume">comes back in your default mode</a>. To change that, add the flag to the <code>claude --resume</code> line in the script; it then applies to every window. Read <a href="/blog/claude-dangerously-skip-permissions">the risks with many agents</a> first.</li>
+        <li><strong>Other flags.</strong> <code>--mcp-config</code>, <code>--add-dir</code>, <code>--settings</code> and a few more <a href="https://code.claude.com/docs/en/sessions#flags-to-pass-again-when-you-resume">must be passed again</a>.</li>
+        <li><strong>The interrupted command.</strong> It may have done half its work. Ask the agent to check the state, with <code>git status</code> for example, before it repeats a migration or a deploy.</li>
+        <li><strong>Agents you never wrote to.</strong> They have no transcript, so that window says “No conversation found” and leaves you a shell.</li>
+        <li><strong>A trust question.</strong> An agent in your home folder, or whose folder was deleted, waits at “Trust this folder?” until you answer.</li>
+        <li><strong>Background sessions.</strong> The script skips them. After a restart, open <code>claude agents</code> and <a href="https://code.claude.com/docs/en/agent-view#sessions-show-as-failed-after-shutdown">attach or reply</a> to continue one.</li>
+      </ul>
+      <p>Do agents share a folder? Give each its own checkout: see <a href="/blog/multiple-claude-code-agents">running multiple Claude Code agents with worktrees</a>. In our test, a session started with <code>--worktree</code> came back in its worktree.</p>
+
+      <h2>FAQ</h2>
+      <h3>Does a restart delete my Claude Code conversation?</h3>
+      <p>No. Transcripts are files under ~/.claude/projects and stay there across a restart. By default Claude Code deletes them after 30 days; the cleanupPeriodDays setting changes that.</p>
+      <h3>What is the difference between claude --continue and claude --resume?</h3>
+      <p>claude --continue opens the most recent session in the current folder. claude --resume opens a list to choose from, or goes straight to one session if you add its name or ID.</p>
+      <h3>Why can't I find my session after a restart?</h3>
+      <p>The list shows <a href="https://code.claude.com/docs/en/sessions#where-the-session-picker-looks">the current worktree by default</a>. Press Ctrl+A to see every project on the machine. Sessions made with claude -p are left out, but claude --resume with the session ID still opens them.</p>
+      <h3>Does tmux-resurrect restore Claude Code?</h3>
+      <p>Not the conversation. By default it brings back the window and folder with a shell. Told to restore claude, it started the original command again in our test, which opened a new conversation.</p>
+    </article>
+    <section class="rate" data-rate="resume-claude-code-sessions" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

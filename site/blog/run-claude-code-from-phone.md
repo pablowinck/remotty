@@ -3,7 +3,7 @@ title: "How to run Claude Code from your phone"
 description: "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch."
 url: https://remotty.tech/blog/run-claude-code-from-phone
 datePublished: 2026-12-15
-dateModified: 2026-12-27
+dateModified: 2026-12-29
 ---
 
 # How to run Claude Code from your phone
@@ -59,7 +59,7 @@ Claude Code asks before running commands it is not allowed to run on its own. Fr
 
 ## Pasting screenshots and files
 
-Claude Code reads an image when its file path appears in the prompt. From a phone, the file first has to reach the machine. Options are a shared folder (Syncthing, a cloud drive) or a client that uploads it: remotty's 📎 button saves the file on the host and pastes its path at the prompt, the way a desktop terminal pastes a dropped file.
+Claude Code reads an image when its file path appears in the prompt. From a phone, the file first has to reach the machine. Options are a shared folder (Syncthing, a cloud drive) or a client that uploads it: remotty's 📎 button saves the file on the host and pastes its path at the prompt, the way a desktop terminal pastes a dropped file. For speech, see [talking to Claude Code on a remote machine](https://remotty.tech/blog/claude-code-voice-mode-over-ssh).
 
 ## A setup that holds up
 

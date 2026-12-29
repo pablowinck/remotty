@@ -28,7 +28,7 @@
     "headline": "How to run Claude Code from your phone",
     "description": "Keep Claude Code running on your own machine and drive it from a phone: tmux for persistence, a private network for access, and a screen built for touch.",
     "datePublished": "2026-12-15",
-    "dateModified": "2026-12-27",
+    "dateModified": "2026-12-29",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -75,7 +75,7 @@ remotty pair              # scan the QR code with the phone</pre>
       <p>Claude Code asks before running commands it is not allowed to run on its own. From a phone those prompts are a menu with numbered options: answer with the digit, or the arrow keys and Enter. If you approve the same things every time, add them to the allow list in <code>.claude/settings.json</code> instead of answering from a train. Be careful with skipping permissions entirely on a machine that holds credentials; nothing in a remote viewer sandboxes the agent.</p>
 
       <h2>Pasting screenshots and files</h2>
-      <p>Claude Code reads an image when its file path appears in the prompt. From a phone, the file first has to reach the machine. Options are a shared folder (Syncthing, a cloud drive) or a client that uploads it: remotty's 📎 button saves the file on the host and pastes its path at the prompt, the way a desktop terminal pastes a dropped file.</p>
+      <p>Claude Code reads an image when its file path appears in the prompt. From a phone, the file first has to reach the machine. Options are a shared folder (Syncthing, a cloud drive) or a client that uploads it: remotty's 📎 button saves the file on the host and pastes its path at the prompt, the way a desktop terminal pastes a dropped file. For speech, see <a href="/blog/claude-code-voice-mode-over-ssh">talking to Claude Code on a remote machine</a>.</p>
 
       <h2>A setup that holds up</h2>
       <ul>

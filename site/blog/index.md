@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-28
+datePublished: 2026-12-29
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Claude Code Voice Mode Over SSH: What Works Instead](https://remotty.tech/blog/claude-code-voice-mode-over-ssh)
+
+Why /voice fails on a server, even after you install SoX, and three ways to talk to a remote agent: local dictation, a forwarded microphone, or voice notes.
 
 ## [Resume Claude Code Sessions After a Reboot, All at Once](https://remotty.tech/blog/resume-claude-code-sessions)
 

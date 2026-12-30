@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code VPS or Home Machine? RAM, Cost and Crashes</title>
+  <meta name="description" content="Claude Code VPS, home machine or cloud session: what each costs, how much RAM the agents use, and how to stop one build from closing every tmux window.">
+  <link rel="canonical" href="https://remotty.tech/blog/claude-code-vps">
+  <link rel="alternate" type="text/markdown" href="/blog/claude-code-vps.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code VPS or Home Machine? RAM, Cost and Crashes">
+  <meta property="og:description" content="Claude Code VPS, home machine or cloud session: what each costs, how much RAM the agents use, and how to stop one build from closing every tmux window.">
+  <meta property="og:url" content="https://remotty.tech/blog/claude-code-vps">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/claude-code-vps#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/claude-code-vps",
+    "headline": "Claude Code VPS or Home Machine? RAM, Cost and Crashes",
+    "description": "Claude Code VPS, home machine or cloud session: what each costs, how much RAM the agents use, and how to stop one build from closing every tmux window.",
+    "datePublished": "2026-12-30",
+    "dateModified": "2026-12-30",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Can Claude Code run on a VPS with 1 GB of RAM?", "acceptedAnswer": {"@type": "Answer", "text": "Four idle sessions fit on our 1 GB Debian 13 test server and left about half a gigabyte for builds. Anthropic asks for 4 GB, and the installer can be killed on small servers; one documented fix is swap."}},
+      {"@type": "Question", "name": "Does Claude Code keep running after I close SSH?", "acceptedAnswer": {"@type": "Answer", "text": "Inside tmux, it did in our test on Ubuntu 24.04 and Debian 13. A reboot ends it."}},
+      {"@type": "Question", "name": "Is a VPS safer than my own computer?", "acceptedAnswer": {"@type": "Answer", "text": "For your personal files, yes, as long as the server cannot reach your computer over a tailnet. The repository, keys and Claude login on it are still within an agent's reach."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Claude Code VPS or Home Machine? RAM, Cost and Crashes</h1>
+      <p class="meta"><time datetime="2026-12-30">December 30, 2026</time></p>
+
+      <p>A Claude Code VPS makes sense when your agents must keep working through a power cut at home, or should stay away from your personal files. If you already own a computer that can stay on, it costs only electricity. Either way, size the memory for your builds, which need far more than an idle session.</p>
+
+      <h2>Claude Code VPS vs home machine vs cloud sessions</h2>
+      <table>
+        <caption>Where to run Claude Code around the clock. Prices checked on December 30, 2026, before tax</caption>
+        <thead><tr><th scope="col">Question</th><th scope="col">Home machine</th><th scope="col">VPS</th><th scope="col">Anthropic's cloud sessions</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Monthly cost</th><td>Electricity</td><td>4 GB: $24 at <a href="https://www.digitalocean.com/pricing/droplets">DigitalOcean</a> or <a href="https://aws.amazon.com/lightsail/pricing/">Lightsail</a>. 8 GB: $48 and $44. <a href="https://www.hetzner.com/cloud/regular-performance">Hetzner Regular Performance</a>: from €16.99 and €30.49</td><td><a href="https://code.claude.com/docs/en/claude-code-on-the-web">No separate charge</a>; counts toward your plan's limits</td></tr>
+          <tr><th scope="row">Memory</th><td>What you own</td><td>What you rent</td><td><a href="https://code.claude.com/docs/en/cloud-environments#resource-limits">16 GB, 4 vCPUs</a></td></tr>
+          <tr><th scope="row">Stops when</th><td>Power or internet fails, or it sleeps</td><td>The server reboots or runs out of memory</td><td>Idle: the VM <a href="https://code.claude.com/docs/en/cloud-environments#time-limits">pauses after a few minutes</a></td></tr>
+          <tr><th scope="row">An agent can reach</th><td>Your files, your home network, the internet</td><td>What you put there, the internet, and your tailnet if it joins one</td><td>Your repository and, <a href="https://code.claude.com/docs/en/cloud-environments#network-access">by default</a>, a list of allowed domains</td></tr>
+        </tbody>
+      </table>
+      <p>Apple rates an M4 Mac mini at <a href="https://support.apple.com/en-us/103253">4 W idle and 65 W at most</a>. At $0.20 per kWh, that is about $0.60 to $9.40 of electricity a month.</p>
+
+      <h2>Which one to pick</h2>
+      <ul>
+        <li><strong>Home</strong>, if you have a machine that can stay on, or need a Mac. Turn off automatic sleep, and set a Mac desktop to <a href="https://support.apple.com/guide/mac-help/change-energy-settings-on-a-mac-desktop-mchlp1168/mac">start up after a power failure</a>.</li>
+        <li><strong>VPS</strong>, if your power or internet is unreliable, or your agents <a href="/blog/claude-dangerously-skip-permissions">skip permission prompts</a> and should not sit next to your personal files.</li>
+        <li><strong>Cloud sessions</strong>, if the work is one repository and one task.</li>
+      </ul>
+
+      <h2>Set up the server</h2>
+      <p>If your provider logs you in as <code>root</code>, create a user first:</p>
+<pre>adduser dev
+usermod -aG sudo dev
+install -d -m 700 -o dev -g dev /home/dev/.ssh
+install -m 600 -o dev -g dev ~/.ssh/authorized_keys /home/dev/.ssh/</pre>
+      <ol>
+        <li>Log in as a normal user with sudo rights. Claude Code <a href="https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode">refuses to skip permissions as root</a>.</li>
+        <li>Install Tailscale, test an SSH login through it, and then close the public SSH port. Its <a href="https://tailscale.com/docs/how-to/secure-ubuntu-server-with-ufw">ufw guide</a> also covers key expiry, which can lock you out.</li>
+        <li>In your tailnet's access rules, stop the server from opening connections to your other devices. By default, <a href="https://tailscale.com/docs/reference/examples/acls#allow-all-default-acl">every device can reach all the others</a>, your home computer included.</li>
+        <li>Install Claude Code and open tmux, as below. Then run <code>claude</code> inside it.</li>
+      </ol>
+<pre>sudo apt update &amp;&amp; sudo apt install -y tmux curl
+curl -fsSL https://claude.ai/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+tmux new -A -s main</pre>
+      <p>With no browser on the server, <a href="https://code.claude.com/docs/en/authentication#log-in-to-claude-code">press <code>c</code> to copy the login URL</a> or select it, open it on your computer and paste the code back. The login is <a href="https://code.claude.com/docs/en/authentication#credential-management">stored in a file on the server</a>, so protect the VPS like your account.</p>
+
+      <aside class="cta" aria-label="Try remotty">
+        <p><a href="/">remotty</a>, our own tool, shows the windows of the tmux session <code>main</code> in a browser tab on your phone or tablet. It needs Linux, WSL2 or macOS, tmux 3.2+, <a href="https://go.dev/dl/">Go 1.24+</a>, and Tailscale on both ends, with Serve approved once in its admin console. On Linux:</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+sudo tailscale serve --bg 7681
+~/go/bin/remotty install
+loginctl enable-linger
+~/go/bin/remotty pair</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>How much RAM Claude Code needs</h2>
+      <p>Anthropic asks for <a href="https://code.claude.com/docs/en/setup#system-requirements">4 GB or more</a>. We ran Claude Code 2.1.358 on virtual machines with 2 vCPUs and 4 GB, with a local stand-in for Anthropic's API. The first idle session took about 125 MB, and each of the next three about 40 MB more.</p>
+      <p>Long sessions grow: Claude Code <a href="https://code.claude.com/docs/en/troubleshooting#high-cpu-or-memory-usage">shows a warning past 2.5 GB of heap memory</a>. The bigger risk is what agents start, such as compilers and test suites.</p>
+
+      <h2>What happens when a build fills the memory</h2>
+      <p>On a 4 GB Ubuntu 24.04 server, we opened three agents in tmux and let one start 12 processes of 500 MB each. In all three runs, every window was gone, idle agents included.</p>
+      <p>The kernel log showed why: Linux killed the user's D-Bus daemon and systemd manager before any build process, and the windows went down with them. A 2 GB swap file gave the same result three times.</p>
+      <figure>
+        <img src="/media/blog/claude-code-vps-memory.webp" width="1200" height="600" alt="Diagram of a 4 GB server with three tmux windows, one agent in each. Without a limit, agent A's build fills all the memory and the three windows close. With a 2 GB limit per pane, only processes in agent A's window are killed, and agents B and C keep running." loading="lazy">
+        <figcaption>The same build, without and with a limit per pane.</figcaption>
+      </figure>
+
+      <h2>Limit the memory of each tmux pane</h2>
+      <p>On Ubuntu 24.04, tmux puts each pane in its own systemd scope, so one small file can cap them all. An unsplit window is one pane.</p>
+      <p><strong>Let large builds finish first.</strong> The limit also hits panes already open: in our test, it killed a running 2.5 GB process at once. Pick a number that suits your server, then run this as the agents' user:</p>
+<pre>mkdir -p ~/.config/systemd/user/tmux-spawn-.scope.d
+cat > ~/.config/systemd/user/tmux-spawn-.scope.d/memory.conf &lt;&lt;'EOF'
+[Scope]
+MemoryMax=2G
+MemorySwapMax=0
+OOMPolicy=continue
+EOF
+systemctl --user daemon-reload</pre>
+      <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html#MemoryMax=bytes"><code>MemoryMax</code></a> is the limit, and <code>MemorySwapMax=0</code> keeps the pane out of swap. <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.scope.html"><code>OOMPolicy=continue</code></a> keeps the rest of the pane when one process is killed. Without the file, one oversized process also closed its agent. Check with tmux open:</p>
+<pre>systemctl --user show 'tmux-spawn-*' -p MemoryMax -p OOMPolicy</pre>
+      <p>For 2G, each pane should print <code>MemoryMax=2147483648</code> and <code>OOMPolicy=continue</code>. With the file, the kernel killed build processes, and the three agents survived all three runs.</p>
+      <p>If nothing is printed, tmux is not using scopes. On Ubuntu 22.04 and Debian 12, the packaged tmux is built without systemd support, so this file has no effect. Debian 13's cloud image lacked one package. Installing it takes a reboot, which ends open sessions:</p>
+<pre>sudo apt install dbus-user-session
+sudo reboot</pre>
+
+      <h3>What the limit does not do</h3>
+      <ul>
+        <li><strong>It counts per pane.</strong> On a 4 GB server, two builds limited to 1.9 GB each still closed every window; at 1.5 GB they did not. Keep the sum well under your RAM.</li>
+        <li><strong>It can kill the agent.</strong> With two builds at 1.5 GB per pane, two runs of three killed both building agents. A long session can reach the limit too. <a href="/blog/resume-claude-code-sessions">Resume them</a> from their saved conversations.</li>
+        <li><strong>It does not cover Docker.</strong> Containers run outside the pane, <a href="https://docs.docker.com/engine/containers/resource_constraints/">without a memory limit by default</a>. Set one with <code>--memory</code>.</li>
+      </ul>
+
+      <h2>FAQ</h2>
+      <h3>Can Claude Code run on a VPS with 1 GB of RAM?</h3>
+      <p>Four idle sessions fit on our 1 GB Debian 13 test server and left about half a gigabyte for builds. Anthropic asks for 4 GB, and the installer <a href="https://code.claude.com/docs/en/troubleshoot-install#install-killed-on-low-memory-linux-servers">can be killed on small servers</a>; one documented fix is swap.</p>
+      <h3>Does Claude Code keep running after I close SSH?</h3>
+      <p>Inside tmux, it did in our test on Ubuntu 24.04 and Debian 13. A reboot ends it.</p>
+      <h3>Is a VPS safer than my own computer?</h3>
+      <p>For your personal files, yes, as long as the server cannot reach your computer over a tailnet. The repository, keys and Claude login on it are still within an agent's reach.</p>
+    </article>
+    <section class="rate" data-rate="claude-code-vps" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

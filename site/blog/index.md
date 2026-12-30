@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-29
+datePublished: 2026-12-30
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Claude Code VPS or Home Machine? RAM, Cost and Crashes](https://remotty.tech/blog/claude-code-vps)
+
+Three places to keep agents running around the clock, the memory we measured per session, and a small systemd file that keeps one heavy build from closing every tmux window.
 
 ## [Claude Code Voice Mode Over SSH: What Works Instead](https://remotty.tech/blog/claude-code-voice-mode-over-ssh)
 

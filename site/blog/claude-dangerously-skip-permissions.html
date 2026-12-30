@@ -28,7 +28,7 @@
     "headline": "claude --dangerously-skip-permissions With Many Agents",
     "description": "Running claude --dangerously-skip-permissions on several agents? Give each one a container and its own clone. Tested commands, limits and safe cleanup.",
     "datePublished": "2026-12-24",
-    "dateModified": "2026-12-24",
+    "dateModified": "2026-12-30",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -72,7 +72,7 @@
           <tr><th scope="row"><a href="https://code.claude.com/docs/en/sandbox-environments#virtual-machine">Virtual machine</a> with its own clone</th><td>No</td><td>No</td><td>Depends on your VM setup; own kernel</td></tr>
         </tbody>
       </table>
-      <p>Anthropic's guidance is direct: <a href="https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes">always run these sessions</a> inside a container, a VM or its sandbox runtime. The Bash sandbox alone is, in the same guide, not sufficient for unattended runs.</p>
+      <p>Anthropic's guidance is direct: <a href="https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes">always run these sessions</a> inside a container, a VM or its sandbox runtime. The Bash sandbox alone is, in the same guide, not sufficient for unattended runs. If that VM is a rented server, see <a href="/blog/claude-code-vps">how to size a VPS for Claude Code</a>.</p>
 
       <h2>Run claude --dangerously-skip-permissions in one container per agent</h2>
       <p>We ran these steps on Linux with Claude Code 2.1.358, stopping short of a real sign-in. Save this as <code>claude-box/Dockerfile</code>. The settings line makes Claude Code <a href="https://code.claude.com/docs/en/terminal-config#get-a-terminal-bell-or-notification">ring the terminal bell</a> when it finishes or waits while you are away.</p>

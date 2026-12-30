@@ -3,7 +3,7 @@ title: "claude --dangerously-skip-permissions With Many Agents"
 description: "Running claude --dangerously-skip-permissions on several agents? Give each one a container and its own clone. Tested commands, limits and safe cleanup."
 url: https://remotty.tech/blog/claude-dangerously-skip-permissions
 datePublished: 2026-12-24
-dateModified: 2026-12-24
+dateModified: 2026-12-30
 ---
 
 # claude --dangerously-skip-permissions With Many Agents
@@ -29,7 +29,7 @@ What one bad command can reach, by where the agent runs
 | Container with its own clone | No, not mounted | No, not mounted | [Open by default](https://docs.docker.com/engine/network/) |
 | [Virtual machine](https://code.claude.com/docs/en/sandbox-environments#virtual-machine) with its own clone | No | No | Depends on your VM setup; own kernel |
 
-Anthropic's guidance is direct: [always run these sessions](https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes) inside a container, a VM or its sandbox runtime. The Bash sandbox alone is, in the same guide, not sufficient for unattended runs.
+Anthropic's guidance is direct: [always run these sessions](https://code.claude.com/docs/en/sandbox-environments#how-isolation-relates-to-permission-modes) inside a container, a VM or its sandbox runtime. The Bash sandbox alone is, in the same guide, not sufficient for unattended runs. If that VM is a rented server, see [how to size a VPS for Claude Code](https://remotty.tech/blog/claude-code-vps).
 
 ## Run claude --dangerously-skip-permissions in one container per agent
 

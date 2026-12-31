@@ -39,6 +39,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [Codex Remote Control: Phone Setup, Linux and tmux](https://remotty.tech/blog/codex-remote-control.md)
 - [Claude Code VPS or Home Machine? RAM, Cost and Crashes](https://remotty.tech/blog/claude-code-vps.md)
 - [Claude Code Voice Mode Over SSH: What Works Instead](https://remotty.tech/blog/claude-code-voice-mode-over-ssh.md)
 - [Resume Claude Code Sessions After a Reboot, All at Once](https://remotty.tech/blog/resume-claude-code-sessions.md)
@@ -57,6 +58,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 
 ## Blog
 
+- [Codex Remote Control: Phone Setup, Linux and tmux](https://remotty.tech/blog/codex-remote-control): the desktop app, the experimental CLI pairing and a terminal compared, reports from Linux, what closing the window does, and the settings that make Codex ring in tmux
 - [Claude Code VPS or Home Machine? RAM, Cost and Crashes](https://remotty.tech/blog/claude-code-vps): home machine, VPS and cloud sessions compared, memory measured per session, and a memory limit so one build does not close every tmux window
 - [Claude Code Voice Mode Over SSH: What Works Instead](https://remotty.tech/blog/claude-code-voice-mode-over-ssh): why /voice fails on a server, and local dictation, microphone forwarding and transcribed voice notes compared
 - [Resume Claude Code Sessions After a Reboot, All at Once](https://remotty.tech/blog/resume-claude-code-sessions): what a crash leaves on disk, the ways back compared, and a script that reopens each agent in its own tmux window

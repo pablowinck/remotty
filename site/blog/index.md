@@ -2,12 +2,16 @@
 title: "Blog · remotty"
 description: "Notes on running coding agents in tmux and driving them from a tablet, phone or watch: sessions, private networks, notifications and setups that hold up."
 url: https://remotty.tech/blog
-datePublished: 2026-12-30
+datePublished: 2026-12-31
 ---
 
 # Blog
 
 One problem per post about running coding agents in tmux and reaching them from a tablet, phone or watch, with a setup that holds up.
+
+## [Codex Remote Control: Phone Setup, Linux and tmux](https://remotty.tech/blog/codex-remote-control)
+
+Three ways to reach Codex from a phone, what is known about pairing on Linux, and what we saw when we closed the window in the middle of a task.
 
 ## [Claude Code VPS or Home Machine? RAM, Cost and Crashes](https://remotty.tech/blog/claude-code-vps)
 

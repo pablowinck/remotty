@@ -3,7 +3,7 @@ title: "How to Manage Multiple AI Coding Agents at Once"
 description: "Manage multiple AI coding agents without babysitting: one task per named window, signals from Claude Code, Codex and tmux, one triage pass and a review cap."
 url: https://remotty.tech/blog/manage-multiple-ai-coding-agents
 datePublished: 2026-12-21
-dateModified: 2026-12-21
+dateModified: 2026-12-31
 ---
 
 # How to Manage Multiple AI Coding Agents at Once
@@ -70,7 +70,7 @@ Then add the hooks to `~/.claude/settings.json`:
 
 `notify-send` is the Linux command from Claude Code's [hooks guide](https://code.claude.com/docs/en/hooks-guide), which also has the macOS and Windows lines; it needs a desktop session, so swap in a push service to reach your phone. The [`idle_prompt`](https://code.claude.com/docs/en/hooks#notification) matcher adds a reminder when an agent has sat idle about 60 seconds after answering.
 
-For Codex CLI, the [advanced configuration page](https://learn.chatgpt.com/docs/config-file/config-advanced) shows `notify = ["python3", "/path/to/notify.py"]` in `config.toml`; the program receives one JSON argument, and today the only event is `agent-turn-complete`.
+For Codex CLI, the [advanced configuration page](https://learn.chatgpt.com/docs/config-file/config-advanced) shows `notify = ["python3", "/path/to/notify.py"]` in `config.toml`; the program receives one JSON argument, and today the only event is `agent-turn-complete`. Codex can also ring the terminal bell for approvals, but inside tmux it may need [two settings](https://remotty.tech/blog/codex-remote-control) first.
 
 For anything else in tmux, the [manual](https://man.openbsd.org/tmux)'s `monitor-silence` option does it: `tmux set -wg monitor-silence 30` flags a window that printed nothing for 30 seconds, and the status line shows the flags.
 

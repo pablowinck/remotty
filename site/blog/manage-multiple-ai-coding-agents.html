@@ -28,7 +28,7 @@
     "headline": "How to Manage Multiple AI Coding Agents at Once",
     "description": "Manage multiple AI coding agents without babysitting: one task per named window, signals from Claude Code, Codex and tmux, one triage pass and a review cap.",
     "datePublished": "2026-12-21",
-    "dateModified": "2026-12-21",
+    "dateModified": "2026-12-31",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -98,7 +98,7 @@ notify-send "$(basename "$dir")" "$msg"</pre>
   }
 }</pre>
       <p><code>notify-send</code> is the Linux command from Claude Code's <a href="https://code.claude.com/docs/en/hooks-guide">hooks guide</a>, which also has the macOS and Windows lines; it needs a desktop session, so swap in a push service to reach your phone. The <a href="https://code.claude.com/docs/en/hooks#notification"><code>idle_prompt</code></a> matcher adds a reminder when an agent has sat idle about 60 seconds after answering.</p>
-      <p>For Codex CLI, the <a href="https://learn.chatgpt.com/docs/config-file/config-advanced">advanced configuration page</a> shows <code>notify = ["python3", "/path/to/notify.py"]</code> in <code>config.toml</code>; the program receives one JSON argument, and today the only event is <code>agent-turn-complete</code>.</p>
+      <p>For Codex CLI, the <a href="https://learn.chatgpt.com/docs/config-file/config-advanced">advanced configuration page</a> shows <code>notify = ["python3", "/path/to/notify.py"]</code> in <code>config.toml</code>; the program receives one JSON argument, and today the only event is <code>agent-turn-complete</code>. Codex can also ring the terminal bell for approvals, but inside tmux it may need <a href="/blog/codex-remote-control">two settings</a> first.</p>
       <p>For anything else in tmux, the <a href="https://man.openbsd.org/tmux">manual</a>'s <code>monitor-silence</code> option does it: <code>tmux set -wg monitor-silence 30</code> flags a window that printed nothing for 30 seconds, and the status line shows the flags.</p>
 
       <figure>

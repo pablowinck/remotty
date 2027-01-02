@@ -39,6 +39,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 - [Privacy](https://remotty.tech/privacy.md)
 - [Contact](https://remotty.tech/contact.md)
 - [Blog](https://remotty.tech/blog/index.md)
+- [Claude Code Scroll in tmux: Fix the Wheel and Page Up](https://remotty.tech/blog/claude-code-scroll-tmux.md)
 - [Codex Remote Control: Phone Setup, Linux and tmux](https://remotty.tech/blog/codex-remote-control.md)
 - [Claude Code VPS or Home Machine? RAM, Cost and Crashes](https://remotty.tech/blog/claude-code-vps.md)
 - [Claude Code Voice Mode Over SSH: What Works Instead](https://remotty.tech/blog/claude-code-voice-mode-over-ssh.md)
@@ -58,6 +59,7 @@ Each page has a plain Markdown twin at the same path with `.md`:
 
 ## Blog
 
+- [Claude Code Scroll in tmux: Fix the Wheel and Page Up](https://remotty.tech/blog/claude-code-scroll-tmux): what the mouse wheel does in the classic and fullscreen renderers with tmux mouse on and off, the keys for each, and the 2000-line history limit
 - [Codex Remote Control: Phone Setup, Linux and tmux](https://remotty.tech/blog/codex-remote-control): the desktop app, the experimental CLI pairing and a terminal compared, reports from Linux, what closing the window does, and the settings that make Codex ring in tmux
 - [Claude Code VPS or Home Machine? RAM, Cost and Crashes](https://remotty.tech/blog/claude-code-vps): home machine, VPS and cloud sessions compared, memory measured per session, and a memory limit so one build does not close every tmux window
 - [Claude Code Voice Mode Over SSH: What Works Instead](https://remotty.tech/blog/claude-code-voice-mode-over-ssh): why /voice fails on a server, and local dictation, microphone forwarding and transcribed voice notes compared

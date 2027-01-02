@@ -28,7 +28,7 @@
     "headline": "tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes",
     "description": "tmux on iPad works best with tmux on your computer and the iPad as a client. Fix the missing Escape and Ctrl keys, scrolling, copy and paste, and sleep.",
     "datePublished": "2026-12-18",
-    "dateModified": "2026-12-18",
+    "dateModified": "2027-01-02",
     "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
     "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
     "image": "https://remotty.tech/media/og.png"
@@ -92,7 +92,7 @@ bind ` send-prefix -2    # press ` twice to type a real backtick</pre>
 
       <h2>Fix 3: scrolling back</h2>
       <p>The history lives in tmux, not in the iPad app, so you scroll it with copy mode. From the keyboard: prefix, then <code>[</code>, then Page Up, or Ctrl+u in vi mode. <code>q</code> leaves.</p>
-      <p>For touch and trackpad, add <code>set -g mouse on</code>. tmux then turns mouse wheel input into copy mode, unless the program in the pane uses the mouse or, since 3.6, runs full screen. Whether a finger swipe arrives as wheel input depends on the app; if it does nothing, the keyboard route still works.</p>
+      <p>For touch and trackpad, add <code>set -g mouse on</code>. tmux then turns mouse wheel input into copy mode, unless the program in the pane uses the mouse or, since 3.6, runs full screen. Whether a finger swipe arrives as wheel input depends on the app; if it does nothing, the keyboard route still works. Claude Code can keep the conversation outside tmux's history, so it <a href="/blog/claude-code-scroll-tmux">scrolls differently</a>.</p>
 
       <aside class="cta" aria-label="Try remotty">
         <p>Want the browser route with the keys an iPad lacks? remotty puts your tmux windows in a Safari tab, adds an Esc, Tab, sticky Ctrl and arrow bar, and runs on your own computer.</p>

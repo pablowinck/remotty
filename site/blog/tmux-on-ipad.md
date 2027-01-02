@@ -3,7 +3,7 @@ title: "tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes"
 description: "tmux on iPad works best with tmux on your computer and the iPad as a client. Fix the missing Escape and Ctrl keys, scrolling, copy and paste, and sleep."
 url: https://remotty.tech/blog/tmux-on-ipad
 datePublished: 2026-12-18
-dateModified: 2026-12-18
+dateModified: 2027-01-02
 ---
 
 # tmux on iPad: Escape, Prefix, Scrolling and Copy Fixes
@@ -50,7 +50,7 @@ Ctrl+b keeps working from a hardware keyboard.
 
 The history lives in tmux, not in the iPad app, so you scroll it with copy mode. From the keyboard: prefix, then `[`, then Page Up, or Ctrl+u in vi mode. `q` leaves.
 
-For touch and trackpad, add `set -g mouse on`. tmux then turns mouse wheel input into copy mode, unless the program in the pane uses the mouse or, since 3.6, runs full screen. Whether a finger swipe arrives as wheel input depends on the app; if it does nothing, the keyboard route still works.
+For touch and trackpad, add `set -g mouse on`. tmux then turns mouse wheel input into copy mode, unless the program in the pane uses the mouse or, since 3.6, runs full screen. Whether a finger swipe arrives as wheel input depends on the app; if it does nothing, the keyboard route still works. Claude Code can keep the conversation outside tmux's history, so it [scrolls differently](https://remotty.tech/blog/claude-code-scroll-tmux).
 
 Want the browser route with the keys an iPad lacks? remotty puts your tmux windows in a Safari tab, adds an Esc, Tab, sticky Ctrl and arrow bar, and runs on your own computer.
 

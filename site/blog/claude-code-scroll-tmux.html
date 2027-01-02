@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code Scroll in tmux: Fix the Wheel and Page Up</title>
+  <meta name="description" content="Claude Code scroll not working in tmux? Check the renderer with /tui, then fix the mouse wheel, Page Up and lost history.">
+  <link rel="canonical" href="https://remotty.tech/blog/claude-code-scroll-tmux">
+  <link rel="alternate" type="text/markdown" href="/blog/claude-code-scroll-tmux.md">
+  <link rel="icon" href="/icon.svg">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code Scroll in tmux: Fix the Wheel and Page Up">
+  <meta property="og:description" content="Claude Code scroll not working in tmux? Check the renderer with /tui, then fix the mouse wheel, Page Up and lost history.">
+  <meta property="og:url" content="https://remotty.tech/blog/claude-code-scroll-tmux">
+  <meta property="og:image" content="https://remotty.tech/media/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="remotty: your agents, on every screen. The agent list in folders, one tab amber and one green.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": "https://remotty.tech/blog/claude-code-scroll-tmux#post",
+    "mainEntityOfPage": "https://remotty.tech/blog/claude-code-scroll-tmux",
+    "headline": "Claude Code Scroll in tmux: Fix the Wheel and Page Up",
+    "description": "Claude Code scroll not working in tmux? Check the renderer with /tui, then fix the mouse wheel, Page Up and lost history.",
+    "datePublished": "2027-01-02",
+    "dateModified": "2027-01-02",
+    "author": { "@type": "Person", "name": "Pablo Winck", "url": "https://github.com/pablowinck" },
+    "publisher": { "@type": "Organization", "name": "remotty", "url": "https://remotty.tech/" },
+    "image": "https://remotty.tech/media/og.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why does the mouse wheel show my old prompts in Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "Your terminal is sending arrow keys instead of wheel events, and Up recalls the previous prompt. In tmux, we saw it in classic with mouse off. Add set -g mouse on to ~/.tmux.conf and reload it, or run /tui fullscreen."}},
+      {"@type": "Question", "name": "How do I scroll up in Claude Code inside tmux?", "acceptedAnswer": {"@type": "Answer", "text": "Type /tui first. In classic, press Ctrl+b and then Page Up, or use the wheel with tmux mouse mode on. In fullscreen, use the wheel or Page Up, without the tmux prefix."}},
+      {"@type": "Question", "name": "How do I turn off fullscreen in Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "Run /tui default. Claude Code saves the setting and relaunches in classic with the same conversation. If you set CLAUDE_CODE_NO_FLICKER=1, unset it too: it overrides the setting."}}
+    ]
+  }
+  </script>
+  <script type="module" src="/rating.js"></script>
+</head>
+<body>
+  <main class="page">
+    <nav><a href="/">remotty</a><a href="/blog">Blog</a><a href="https://github.com/pablowinck/remotty">GitHub</a></nav>
+    <article>
+      <h1>Claude Code Scroll in tmux: Fix the Wheel and Page Up</h1>
+      <p class="meta"><time datetime="2027-01-02">January 2, 2027</time></p>
+      <p>Claude Code scroll in tmux depends on which renderer is running. In fullscreen, Claude Code scrolls its own conversation: use the mouse wheel or Page Up. In classic, the conversation sits in tmux's history: turn on tmux mouse mode, or press <code>Ctrl+b</code> and then Page Up. Type <code>/tui</code> to see which one you have.</p>
+      <p>We tested both renderers with Claude Code 2.1.358 on Linux, in tmux 3.5a, 3.6b and 3.8b, sending mouse wheel events to Xfce Terminal. A fake local API sent numbered lines, so we could see which were lost. We didn't test macOS.</p>
+
+      <h2>Find out which renderer you have</h2>
+      <p>Type <code>/tui</code> and press Enter. Claude Code prints <code>Current renderer: classic</code> or <code>Current renderer: fullscreen</code>. Which one you start in <a href="https://code.claude.com/docs/en/fullscreen#fullscreen-by-default">depends on your setup</a>.</p>
+      <p>To switch, run <code>/tui fullscreen</code> or <code>/tui default</code> (classic). Claude Code <a href="https://code.claude.com/docs/en/fullscreen#enable-fullscreen-rendering">saves the choice and relaunches with the same conversation</a>, except in a few restricted sessions. <code>CLAUDE_CODE_DISABLE_<wbr>ALTERNATE_SCREEN=1</code> forces classic, whatever you saved.</p>
+
+      <h2>What the mouse wheel does in each case</h2>
+      <table>
+        <caption>Wheel up in Claude Code inside tmux 3.5a, 3.6b and 3.8b, in Xfce Terminal</caption>
+        <thead><tr><th scope="col">Renderer</th><th scope="col">tmux <code>mouse off</code></th><th scope="col">tmux <code>mouse on</code></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Classic</th><td>Puts an old prompt in the input box</td><td>Scrolls the conversation in tmux copy mode</td></tr>
+          <tr><th scope="row">Fullscreen</th><td>Scrolls the conversation</td><td>Scrolls the conversation</td></tr>
+          <tr><th scope="row">Fullscreen with <code>CLAUDE_CODE_DISABLE_MOUSE=1</code></th><td>Puts an old prompt in the input box</td><td>Nothing useful (3.5a opens an empty copy mode)</td></tr>
+        </tbody>
+      </table>
+      <p>The old prompt appears because the terminal turns the wheel into arrow keys. xterm calls that <a href="https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h3-Wheel-mice">Alternate Scroll</a>. In Claude Code, Up <a href="https://code.claude.com/docs/en/interactive-mode#general-controls">goes back through your prompts</a>. In xterm with default settings (tmux 3.8b), the wheel did nothing in classic with the mouse off.</p>
+      <figure>
+        <img src="/media/blog/claude-code-scroll-tmux-renderers.webp" width="1200" height="600" alt="Diagram in two columns. Classic renderer: the conversation is in tmux's history, 2000 lines by default, so you scroll with tmux: the wheel with mouse on, or Ctrl+b then Page Up, and q to leave. Fullscreen renderer: the conversation is inside Claude Code and new messages don't go to tmux's history, so you scroll with Claude Code: the wheel, Page Up, or Ctrl+Home for the start." loading="lazy">
+        <figcaption>The program that holds the conversation is the one that scrolls it.</figcaption>
+      </figure>
+
+      <h2>Fix 1: turn on tmux mouse mode</h2>
+      <p>This fixes classic. Since tmux 3.8, <a href="https://github.com/tmux/tmux/blob/3.8b/CHANGES">mouse mode is on by default</a>; older versions need this line:</p>
+<pre>printf '\nset -g mouse on\n' >> ~/.tmux.conf
+tmux source-file ~/.tmux.conf</pre>
+      <p>It worked without restarting Claude Code. Press <code>q</code> to leave copy mode. Until then, what you type goes to tmux, not to Claude.</p>
+      <p>Dragging now selects text in tmux. To select with your terminal, hold <a href="https://github.com/tmux/tmux/wiki/FAQ">Shift on many Linux terminals, or Option in iTerm2</a>.</p>
+
+      <h2>Fix 2: scroll from the keyboard</h2>
+      <p>These work with the mouse on or off.</p>
+      <ul>
+        <li><strong>Classic:</strong> <code>Ctrl+b</code>, then Page Up. <code>q</code> leaves.</li>
+        <li><strong>Fullscreen:</strong> <a href="https://code.claude.com/docs/en/fullscreen#scroll-the-conversation">Page Up and Page Down</a> move half a screen, <code>Ctrl+Home</code> goes to the start and <code>Ctrl+End</code> to the latest message. On a MacBook, <code>Fn+↑</code> is Page Up, <code>Fn+←</code> is Home, and you click <strong>Jump to bottom</strong> instead of <code>Ctrl+End</code>.</li>
+      </ul>
+      <p>Don't use copy mode in fullscreen. Ours showed shell output from before Claude Code started, not the earlier conversation.</p>
+
+      <h2>Claude Code scroll on a phone</h2>
+      <p>A finger drag scrolls if your app turns it into wheel events; keep <code>mouse on</code> so both renderers can use them. Without Page Up, use <code>Ctrl+b</code>, <code>[</code> and the Up arrow in classic, or <code>Ctrl+o</code> and then <code>Ctrl+u</code> in fullscreen. <code>q</code> leaves both. See also <a href="/blog/tmux-on-ipad">tmux on iPad</a>.</p>
+      <aside class="cta" aria-label="Try remotty">
+        <p><a href="/">remotty</a>, our own tool, shows the windows of the tmux session <code>main</code> in the phone's browser, where a finger drag scrolled both renderers in our emulated phone test, with <code>mouse on</code>. It needs Linux, WSL2 or macOS, tmux 3.2+, <a href="https://go.dev/dl/">Go 1.24+</a>, and Tailscale on both devices, with Serve approved once in its admin console. On Linux:</p>
+<pre>go install github.com/pablowinck/remotty/cmd/remotty@latest
+sudo tailscale serve --bg 7681
+~/go/bin/remotty install
+loginctl enable-linger
+~/go/bin/remotty pair</pre>
+        <p><a href="https://github.com/pablowinck/remotty#quick-start">Quick start in the README</a></p>
+      </aside>
+
+      <h2>Fix 3: get back the start of a long conversation</h2>
+      <p>tmux keeps <a href="https://man.openbsd.org/tmux#BUFFERS">2000 lines per pane by default</a>. In classic, a 3000-line answer lost its first 991 lines. Claude Code still has them:</p>
+      <ol>
+        <li>Run <code>/tui fullscreen</code>, then press <code>Ctrl+Home</code>. In a 120-prompt classic conversation, this reached the first prompt.</li>
+        <li>To <a href="https://code.claude.com/docs/en/fullscreen#search-and-review-the-conversation">search or save it</a>, press <code>Ctrl+o</code>. Then <code>/</code> searches and <code>v</code> opens the text in <code>$VISUAL</code> or <code>$EDITOR</code>; close it and press <code>q</code> to return. After <code>/compact</code> in classic, our <code>v</code> file had only the newer prompts; <code>Ctrl+Home</code> reached the first on the second press.</li>
+        <li>Run <code>/tui default</code> to go back to classic.</li>
+      </ol>
+      <p>To keep more in classic, run <code>tmux show -gv history-limit</code>. If it prints less than 50000, add <code>set -g history-limit 50000</code> to <code>~/.tmux.conf</code>, reload it and open a new window. Don't lower a bigger limit: since tmux 3.7 <a href="https://github.com/tmux/tmux/blob/3.8b/CHANGES">a change reaches open panes too</a>, and older lines are deleted.</p>
+      <p>Resuming in classic may not be enough: <code>claude --resume</code> redrew 66 of the 120 prompts.</p>
+
+      <h2>If the wheel still does nothing</h2>
+      <ul>
+        <li><strong>iTerm2:</strong> if Page Up works and the wheel doesn't, <a href="https://code.claude.com/docs/en/fullscreen#mouse-wheel-scrolling">turn on Enable mouse reporting</a> in the profile's Terminal settings.</li>
+        <li><strong><code>tmux -CC</code>:</strong> iTerm2's integration mode <a href="https://code.claude.com/docs/en/fullscreen#use-with-tmux">doesn't work with fullscreen</a>. Use classic there.</li>
+        <li><strong>Split panes:</strong> to scroll a fullscreen Claude Code while another pane is active, <a href="https://code.claude.com/docs/en/fullscreen#use-with-tmux">you need <code>mouse on</code></a>.</li>
+        <li><strong>Mouse capture off:</strong> remove <code>CLAUDE_CODE_DISABLE_MOUSE</code> from your shell profile and the <a href="https://code.claude.com/docs/en/env-vars"><code>env</code> block of your Claude Code settings</a>. tmux <a href="https://man.openbsd.org/tmux#GLOBAL_AND_SESSION_ENVIRONMENT">copied your environment when it started</a>, so also run <code>tmux set-environment -gu CLAUDE_CODE_DISABLE_MOUSE</code>. Then start Claude Code in a new window.</li>
+        <li><strong>It works but crawls:</strong> in fullscreen, <a href="https://code.claude.com/docs/en/fullscreen#mouse-wheel-scrolling"><code>/scroll-speed</code></a> adjusts it.</li>
+      </ul>
+
+      <h2>FAQ</h2>
+      <h3>Why does the mouse wheel show my old prompts in Claude Code?</h3>
+      <p>Your terminal is sending arrow keys instead of wheel events, and Up recalls the previous prompt. In tmux, we saw it in classic with mouse off. Add set -g mouse on to ~/.tmux.conf and reload it, or run /tui fullscreen.</p>
+      <h3>How do I scroll up in Claude Code inside tmux?</h3>
+      <p>Type /tui first. In classic, press Ctrl+b and then Page Up, or use the wheel with tmux mouse mode on. In fullscreen, use the wheel or Page Up, without the tmux prefix.</p>
+      <h3>How do I turn off fullscreen in Claude Code?</h3>
+      <p>Run /tui default. Claude Code saves the setting and relaunches in classic with the same conversation. If you set <a href="https://code.claude.com/docs/en/env-vars">CLAUDE_CODE_NO_FLICKER=1</a>, unset it too: it overrides the setting.</p>
+    </article>
+    <section class="rate" data-rate="claude-code-scroll-tmux" data-nomd hidden>
+      <h2>Was this helpful?</h2>
+      <div role="group" aria-label="Rate this post from 1 to 5 stars">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+      <p role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
